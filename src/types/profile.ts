@@ -1,0 +1,102 @@
+export type Locale = "en" | "zh";
+
+export interface LocalizedText {
+  en: string;
+  zh: string;
+}
+
+export type AvailabilityStatus =
+  | "building"
+  | "open_to_work"
+  | "open_to_acquire"
+  | "seeking_cofounder"
+  | "sponsor_me";
+
+export type RevenueSource =
+  | "stripe_verified"
+  | "lemonsqueezy_verified"
+  | "public_reported";
+
+export type ProductStatus = "active" | "acquired" | "graveyard";
+
+export type ProfileTheme = "minimal" | "terminal" | "paper";
+
+export type StoryCategory =
+  | "solo_millionaire"
+  | "ai_pivot"
+  | "ship_fast"
+  | "seo_growth"
+  | "micro_saas_exit";
+
+export interface MakerProduct {
+  id: string;
+  name: string;
+  tagline: LocalizedText;
+  url?: string;
+  icon: string; // emoji or short monogram
+  accentColor: string;
+  status: ProductStatus;
+  mrr: number; // USD / month
+  exitPrice?: string; // e.g. "$150k"
+  users?: string; // e.g. "45k+ users"
+  launchedYear: number;
+  techStack: string[];
+  lesson?: LocalizedText; // especially useful for graveyard / acquired
+}
+
+export interface MilestoneItem {
+  year: string;
+  title: LocalizedText;
+  metric?: string;
+}
+
+export interface FounderStory {
+  slug: string;
+  category: StoryCategory;
+  readTimeMinutes: number;
+  headline: LocalizedText;
+  summary: LocalizedText;
+  howFirstDollar: LocalizedText;
+  growthPlaybook: LocalizedText[];
+  beginnerTakeaways: LocalizedText[];
+  featuredQuote: LocalizedText;
+  keyMetrics: {
+    label: LocalizedText;
+    value: string;
+  }[];
+}
+
+export interface MakerProfile {
+  username: string;
+  name: string;
+  avatarUrl?: string;
+  avatarInitials: string;
+  avatarGradient: string;
+  location: string;
+  bio: LocalizedText;
+  tagline: LocalizedText;
+  status: AvailabilityStatus;
+  theme: ProfileTheme;
+  isCurated: boolean;
+  isClaimed: boolean;
+  revenueSource: RevenueSource;
+  totalMrr: number;
+  mrrHistory: { month: string; mrr: number }[];
+  xHandle?: string;
+  githubHandle?: string;
+  website?: string;
+  githubStats: {
+    contributionsLastYear: number;
+    publicRepos: number;
+    totalStars: number;
+    /** 12 weeks x 7 days intensity (0-4) */
+    heatmap: number[];
+  };
+  techStack: string[];
+  products: MakerProduct[];
+  milestones: MilestoneItem[];
+  story?: FounderStory;
+  plan?: "free" | "pro" | "lifetime";
+  customDomain?: string;
+  hideBranding?: boolean;
+}

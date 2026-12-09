@@ -1,0 +1,183 @@
+-- indiehackers.cv Supabase Schema (Postgres + RLS)
+-- Run this inside your Supabase SQL Editor.
+
+create extension if not exists "pgcrypto";
+
+create table if not exists public.profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade unique,
+  username text not null unique check (username ~ '^[a-z0-9][a-z0-9-_]{1,31}$'),
+  name text not null,
+  avatar_url text,
+  location text default 'Remote',
+  tagline_en text default '',
+  tagline_zh text default '',
+  bio_en text default '',
+  bio_zh text default '',
+  status text not null default 'building'
+    check (status in ('building', 'open_to_work', 'open_to_acquire', 'seeking_cofounder', 'sponsor_me')),
+  theme text not null default 'minimal'
+    check (theme in ('minimal', 'terminal', 'paper')),
+  is_curated boolean not null default false,
+  is_claimed boolean not null default true,
+  revenue_source text not null default 'public_reported'
+    check (revenue_source in ('stripe_verified', 'lemonsqueezy_verified', 'public_reported')),
+  total_mrr integer not null default 0,
+  x_handle text,
+  github_handle text,
+  website text,
+  github_contributions integer not null default 0,
+  github_repos integer not null default 0,
+  github_stars integer not null default 0,
+  tech_stack text[] not null default '{}',
+  plan text not null default 'free'
+    check (plan in ('free', 'pro', 'lifetime')),
+  custom_domain text,
+  hide_branding boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  name text not null,
+  tagline_en text default '',
+  tagline_zh text default '',
+  url text,
+  icon text default '🚀',
+  accent_color text default '#10B981',
+  status text not null default 'active'
+    check (status in ('active', 'acquired', 'graveyard')),
+  mrr integer not null default 0,
+  exit_price text,
+  users_label text,
+  launched_year integer default extract(year from now())::integer,
+  tech_stack text[] not null default '{}',
+  lesson_en text,
+  lesson_zh text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_profiles_username on public.profiles (lower(username));
+create index if not exists idx_profiles_mrr on public.profiles (total_mrr desc);
+create index if not exists idx_products_profile_id on public.products (profile_id);
+
+-- Auto-update updated_at
+create or replace function public.set_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists trg_profiles_updated_at on public.profiles;
+create trigger trg_profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.set_updated_at();
+
+-- Row Level Security
+alter table public.profiles enable row level security;
+alter table public.products enable row level security;
+
+create policy "Profiles are publicly readable"
+  on public.profiles for select
+  using (true);
+
+create policy "Users can insert their own profile"
+  on public.profiles for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users can update their own profile"
+  on public.profiles for update
+  using (auth.uid() = user_id);
+
+create policy "Products are publicly readable"
+  on public.products for select
+  using (true);
+
+create policy "Users can manage products for their own profile"
+  on public.products for all
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = products.profile_id
+        and p.user_id = auth.uid()
+    )
+  );
+
+-- Lightweight Profile Analytics (Views & Outbound Clicks)
+create table if not exists public.profile_events (
+  id uuid primary key default gen_random_uuid(),
+  profile_username text not null,
+  event_type text not null
+    check (event_type in ('view', 'product_click', 'share_click')),
+  target_id text,
+  target_label text,
+  referrer text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_profile_events_username_created
+  on public.profile_events (lower(profile_username), created_at desc);
+
+alter table public.profile_events enable row level security;
+
+create policy "Anyone can record profile analytics events"
+  on public.profile_events for insert
+  with check (true);
+
+create policy "Profile analytics events are readable"
+  on public.profile_events for select
+  using (true);
+
+-- Community Maker Nominations & Submissions
+create table if not exists public.submissions (
+  id uuid primary key default gen_random_uuid(),
+  maker_name text not null,
+  username text not null,
+  website text,
+  x_handle text,
+  github_handle text,
+  mrr_estimate text,
+  story_pitch text not null,
+  submitted_by text,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.submissions enable row level security;
+
+create policy "Anyone can submit a maker nomination"
+  on public.submissions for insert
+  with check (true);
+
+-- Curated Profile Claim Verification Requests
+create table if not exists public.claim_requests (
+  id uuid primary key default gen_random_uuid(),
+  username text not null,
+  verification_token text not null,
+  verification_method text not null
+    check (verification_method in ('meta_tag', 'github_bio', 'x_bio')),
+  target_url text,
+  verified boolean not null default false,
+  claimed_by_user_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  verified_at timestamptz
+);
+
+create index if not exists idx_claim_requests_username
+  on public.claim_requests (lower(username));
+
+alter table public.claim_requests enable row level security;
+
+create policy "Anyone can create claim verification checks"
+  on public.claim_requests for insert
+  with check (true);
+
+create policy "Claim verification checks are readable"
+  on public.claim_requests for select
+  using (true);

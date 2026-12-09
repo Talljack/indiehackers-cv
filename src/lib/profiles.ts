@@ -1,0 +1,175 @@
+import { CURATED_MAKERS, getCuratedMaker } from "@/data/curated-makers";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { generateHeatmap } from "@/lib/utils";
+import type { MakerProfile, MakerProduct } from "@/types/profile";
+
+interface DbProfileRow {
+  username: string;
+  name: string;
+  avatar_url: string | null;
+  location: string | null;
+  tagline_en: string | null;
+  tagline_zh: string | null;
+  bio_en: string | null;
+  bio_zh: string | null;
+  status: MakerProfile["status"] | null;
+  theme: MakerProfile["theme"] | null;
+  is_curated: boolean | null;
+  is_claimed: boolean | null;
+  revenue_source: MakerProfile["revenueSource"] | null;
+  total_mrr: number | null;
+  x_handle: string | null;
+  github_handle: string | null;
+  website: string | null;
+  github_contributions: number | null;
+  github_repos: number | null;
+  github_stars: number | null;
+  tech_stack: string[] | null;
+  products?: DbProductRow[];
+}
+
+interface DbProductRow {
+  id: string;
+  name: string;
+  tagline_en: string | null;
+  tagline_zh: string | null;
+  url: string | null;
+  icon: string | null;
+  accent_color: string | null;
+  status: MakerProduct["status"] | null;
+  mrr: number | null;
+  exit_price: string | null;
+  users_label: string | null;
+  launched_year: number | null;
+  tech_stack: string[] | null;
+  lesson_en: string | null;
+  lesson_zh: string | null;
+}
+
+function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
+  const initials = row.name
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+
+  const products: MakerProduct[] = (row.products ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    tagline: {
+      en: p.tagline_en || "",
+      zh: p.tagline_zh || p.tagline_en || "",
+    },
+    url: p.url || undefined,
+    icon: p.icon || "🚀",
+    accentColor: p.accent_color || "#10B981",
+    status: p.status || "active",
+    mrr: p.mrr ?? 0,
+    exitPrice: p.exit_price || undefined,
+    users: p.users_label || undefined,
+    launchedYear: p.launched_year ?? new Date().getFullYear(),
+    techStack: p.tech_stack ?? [],
+    lesson:
+      p.lesson_en || p.lesson_zh
+        ? {
+            en: p.lesson_en || p.lesson_zh || "",
+            zh: p.lesson_zh || p.lesson_en || "",
+          }
+        : undefined,
+  }));
+
+  const mrr = row.total_mrr ?? 0;
+
+  return {
+    username: row.username,
+    name: row.name,
+    avatarUrl: row.avatar_url || undefined,
+    avatarInitials: initials || "IH",
+    avatarGradient: "from-emerald-500 to-cyan-600",
+    location: row.location || "Remote",
+    tagline: {
+      en: row.tagline_en || "Independent software maker",
+      zh: row.tagline_zh || row.tagline_en || "独立软件开发者",
+    },
+    bio: {
+      en: row.bio_en || "",
+      zh: row.bio_zh || row.bio_en || "",
+    },
+    status: row.status || "building",
+    theme: row.theme || "minimal",
+    isCurated: Boolean(row.is_curated),
+    isClaimed: row.is_claimed ?? true,
+    revenueSource: row.revenue_source || "public_reported",
+    totalMrr: mrr,
+    mrrHistory: [
+      { month: "Oct", mrr: Math.round(mrr * 0.65) },
+      { month: "Nov", mrr: Math.round(mrr * 0.72) },
+      { month: "Dec", mrr: Math.round(mrr * 0.8) },
+      { month: "Jan", mrr: Math.round(mrr * 0.88) },
+      { month: "Feb", mrr: Math.round(mrr * 0.94) },
+      { month: "Mar", mrr },
+    ],
+    xHandle: row.x_handle || undefined,
+    githubHandle: row.github_handle || undefined,
+    website: row.website || undefined,
+    githubStats: {
+      contributionsLastYear: row.github_contributions ?? 420,
+      publicRepos: row.github_repos ?? 12,
+      totalStars: row.github_stars ?? 85,
+      heatmap: generateHeatmap(row.username.length * 97 + 13, 0.7),
+    },
+    techStack: row.tech_stack ?? ["Next.js", "TypeScript", "Supabase"],
+    products,
+    milestones: [],
+  };
+}
+
+export async function getAllMakers(): Promise<MakerProfile[]> {
+  try {
+    const supabase = await createServerSupabase();
+    if (!supabase) return CURATED_MAKERS;
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*, products(*)")
+      .order("total_mrr", { ascending: false })
+      .limit(100);
+
+    if (error || !data) return CURATED_MAKERS;
+
+    const dbProfiles = (data as DbProfileRow[]).map(mapDbRowToProfile);
+    const dbUsernames = new Set(dbProfiles.map((p) => p.username.toLowerCase()));
+    const merged = [
+      ...dbProfiles,
+      ...CURATED_MAKERS.filter((c) => !dbUsernames.has(c.username.toLowerCase())),
+    ];
+    return merged.sort((a, b) => b.totalMrr - a.totalMrr);
+  } catch {
+    return CURATED_MAKERS;
+  }
+}
+
+export async function getMakerByUsername(
+  username: string
+): Promise<MakerProfile | null> {
+  const normalized = username.toLowerCase();
+  try {
+    const supabase = await createServerSupabase();
+    if (supabase) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("*, products(*)")
+        .eq("username", normalized)
+        .maybeSingle();
+
+      if (data) {
+        return mapDbRowToProfile(data as DbProfileRow);
+      }
+    }
+  } catch {
+    // Fallback to curated list
+  }
+
+  return getCuratedMaker(normalized) ?? null;
+}

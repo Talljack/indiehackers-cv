@@ -1,0 +1,1111 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BadgeCheck,
+  BookOpen,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  GitCommitHorizontal,
+  Globe,
+  Image as ImageIcon,
+  MapPin,
+  Share2,
+  Skull,
+  Sparkles,
+  Star,
+  Trophy,
+  X,
+} from "lucide-react";
+import type { MakerProfile, ProfileTheme } from "@/types/profile";
+import { useI18n } from "@/lib/i18n/context";
+import { useSiteTheme } from "@/lib/theme/context";
+import { trackProfileEvent } from "@/lib/analytics";
+import { cn, formatMrr, formatNumber } from "@/lib/utils";
+
+const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
+
+function InteractiveRevenueChart({
+  data,
+  dark,
+  activeIndex,
+  onHoverIndex,
+}: {
+  data: { month: string; mrr: number }[];
+  dark: boolean;
+  activeIndex: number | null;
+  onHoverIndex: (idx: number | null) => void;
+}) {
+  if (data.length < 2) return null;
+  const max = Math.max(...data.map((d) => d.mrr), 1);
+  const min = Math.min(...data.map((d) => d.mrr), 0);
+  const range = Math.max(max - min, 1);
+  const width = 340;
+  const height = 96;
+  const padY = 12;
+
+  const coords = data.map((d, i) => {
+    const x = (i / (data.length - 1)) * width;
+    const y = height - padY - ((d.mrr - min) / range) * (height - padY * 2);
+    return { x, y, ...d };
+  });
+
+  const linePoints = coords
+    .map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`)
+    .join(" ");
+  const areaPoints = `0,${height} ${linePoints} ${width},${height}`;
+  const selected = activeIndex !== null ? coords[activeIndex] : null;
+
+  return (
+    <div className="mt-4" onMouseLeave={() => onHoverIndex(null)}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-24 w-full overflow-visible"
+        role="img"
+        aria-label="Interactive MRR growth trend"
+      >
+        <defs>
+          <linearGradient id="mrrGradInteractive" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#34D399" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#34D399" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon points={areaPoints} fill="url(#mrrGradInteractive)" />
+        <polyline
+          fill="none"
+          stroke="#34D399"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={linePoints}
+        />
+
+        {selected && (
+          <line
+            x1={selected.x}
+            y1={0}
+            x2={selected.x}
+            y2={height}
+            stroke="#34D399"
+            strokeOpacity="0.35"
+            strokeDasharray="3 3"
+          />
+        )}
+
+        {coords.map((c, idx) => {
+          const isHot = activeIndex === idx;
+          return (
+            <g
+              key={c.month}
+              className="cursor-pointer"
+              onMouseEnter={() => onHoverIndex(idx)}
+            >
+              <rect
+                x={c.x - 24}
+                y={0}
+                width={48}
+                height={height}
+                fill="transparent"
+              />
+              {isHot && (
+                <circle
+                  cx={c.x}
+                  cy={c.y}
+                  r="9"
+                  fill="#34D399"
+                  fillOpacity="0.22"
+                />
+              )}
+              <circle
+                cx={c.x}
+                cy={c.y}
+                r={isHot ? "4.5" : "3"}
+                fill={dark ? "#0B0B0F" : "#FFFFFF"}
+                stroke="#34D399"
+                strokeWidth="2.5"
+              />
+            </g>
+          );
+        })}
+      </svg>
+
+      <div className="mt-1.5 flex justify-between font-mono text-[10px]">
+        {data.map((d, idx) => (
+          <button
+            key={d.month}
+            type="button"
+            onMouseEnter={() => onHoverIndex(idx)}
+            className={cn(
+              "transition-colors",
+              activeIndex === idx
+                ? "font-bold text-emerald-400"
+                : "opacity-45 hover:opacity-80"
+            )}
+          >
+            {d.month}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function InteractiveGithubHeatmap({
+  cells,
+  dark,
+}: {
+  cells: number[];
+  dark: boolean;
+}) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const paletteLight = [
+    "bg-zinc-100",
+    "bg-emerald-200",
+    "bg-emerald-400",
+    "bg-emerald-500",
+    "bg-emerald-700",
+  ];
+  const paletteDark = [
+    "bg-white/[0.05]",
+    "bg-emerald-950/90",
+    "bg-emerald-800/90",
+    "bg-emerald-500",
+    "bg-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.45)]",
+  ];
+  const palette = dark ? paletteDark : paletteLight;
+
+  return (
+    <div>
+      <div
+        className="mt-4 grid grid-flow-col grid-rows-7 gap-1.5"
+        aria-label="GitHub contribution heatmap"
+        onMouseLeave={() => setHovered(null)}
+      >
+        {cells.map((level, i) => (
+          <div
+            key={i}
+            onMouseEnter={() => setHovered(level)}
+            className={cn(
+              "aspect-square rounded-[3px] transition-transform duration-150 hover:scale-125",
+              palette[Math.min(4, Math.max(0, level))]
+            )}
+          />
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between font-mono text-[10px] opacity-55">
+        <span>
+          {hovered === null
+            ? "Last 12 weeks shipping pulse"
+            : hovered === 0
+              ? "Rest day"
+              : `${hovered * 3}–${hovered * 5} commits shipped`}
+        </span>
+        <div className="flex items-center gap-1">
+          <span>Less</span>
+          {[0, 1, 2, 3, 4].map((l) => (
+            <span key={l} className={cn("h-2 w-2 rounded-[2px]", palette[l])} />
+          ))}
+          <span>More</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function BentoProfileClient({
+  initialProfile,
+  requestedUsername,
+}: {
+  initialProfile: MakerProfile | null;
+  requestedUsername: string;
+}) {
+  const { dict, tText } = useI18n();
+  const { theme: siteTheme } = useSiteTheme();
+  const [profile, setProfile] = useState<MakerProfile | null>(initialProfile);
+  const [copied, setCopied] = useState(false);
+  const [copiedBadge, setCopiedBadge] = useState(false);
+  const [themeOverride, setThemeOverride] = useState<ProfileTheme | null>(null);
+  const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialProfile) return;
+    try {
+      const raw = localStorage.getItem(LOCAL_PROFILES_KEY);
+      if (!raw) return;
+      const map = JSON.parse(raw) as Record<string, MakerProfile>;
+      const localMatch = map[requestedUsername.toLowerCase()];
+      if (localMatch) {
+        setProfile(localMatch);
+        setThemeOverride(localMatch.theme);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [initialProfile, requestedUsername]);
+
+  useEffect(() => {
+    if (!profile?.username) return;
+    trackProfileEvent({
+      username: profile.username,
+      eventType: "view",
+    });
+  }, [profile?.username]);
+
+  if (!profile) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+          <Sparkles className="h-6 w-6" />
+        </div>
+        <h1 className="mt-4 font-mono text-2xl font-bold text-white">
+          indiehackers.cv/{requestedUsername}
+        </h1>
+        <p className="mt-2 text-sm text-zinc-400">
+          This handle is currently available! Claim it now and publish your
+          Bento Proof-of-Work CV in 2 minutes.
+        </p>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <Link
+            href={`/dashboard?claim=${encodeURIComponent(requestedUsername)}`}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-400 px-5 text-sm font-bold text-zinc-950 hover:bg-emerald-300"
+          >
+            <span>{dict.hero.claimBtn}</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 hover:bg-white/10"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const activeTheme: ProfileTheme =
+    themeOverride ?? (siteTheme === "light" ? "minimal" : "terminal");
+  const isDark = activeTheme === "terminal";
+  const isPaper = activeTheme === "paper";
+
+  const canvasClass = isDark
+    ? "bg-[#050507] text-zinc-100"
+    : isPaper
+      ? "bg-[#F6F2EA] text-stone-900"
+      : "bg-[#FAFAFA] text-zinc-950";
+
+  const cardClass = isDark
+    ? "border-white/[0.08] bg-[#0B0B0F]/95 text-zinc-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] hover:border-emerald-500/30"
+    : isPaper
+      ? "border-stone-300/80 bg-[#FFFDF9] text-stone-900 hover:border-stone-400"
+      : "border-zinc-200/90 bg-white text-zinc-950 hover:border-zinc-300";
+
+  const mutedText = isDark
+    ? "text-zinc-400"
+    : isPaper
+      ? "text-stone-600"
+      : "text-zinc-600";
+
+  const activeProducts = profile.products.filter((p) => p.status === "active");
+  const acquiredProducts = profile.products.filter(
+    (p) => p.status === "acquired"
+  );
+  const graveyardProducts = profile.products.filter(
+    (p) => p.status === "graveyard"
+  );
+
+  const displayedMrr =
+    hoveredMonthIdx !== null && profile.mrrHistory[hoveredMonthIdx]
+      ? profile.mrrHistory[hoveredMonthIdx].mrr
+      : profile.totalMrr;
+  const displayedMonthLabel =
+    hoveredMonthIdx !== null && profile.mrrHistory[hoveredMonthIdx]
+      ? profile.mrrHistory[hoveredMonthIdx].month
+      : null;
+
+  const ogCardUrl = `/api/og/${encodeURIComponent(profile.username)}?name=${encodeURIComponent(profile.name)}&mrr=${profile.totalMrr}&commits=${profile.githubStats.contributionsLastYear}&tagline=${encodeURIComponent(profile.tagline.en)}&verified=${profile.revenueSource !== "public_reported"}&products=${encodeURIComponent(profile.products.slice(0, 4).map((p) => p.name).join(","))}`;
+  const badgeUrl = `/api/badge/${encodeURIComponent(profile.username)}?mrr=${profile.totalMrr}`;
+
+  const handleCopyBadgeMarkdown = async () => {
+    const origin = window.location.origin;
+    const md = `[![${profile.name} on indiehackers.cv](${origin}${badgeUrl})](${origin}/${profile.username})`;
+    await navigator.clipboard.writeText(md);
+    setCopiedBadge(true);
+    setTimeout(() => setCopiedBadge(false), 1800);
+  };
+
+  const handleCopyLink = async () => {
+    const url = `${window.location.origin}/${profile.username}`;
+    await navigator.clipboard.writeText(url);
+    trackProfileEvent({
+      username: profile.username,
+      eventType: "share_click",
+      targetId: "copy_link",
+      targetLabel: "Copy Link",
+    });
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const handleShareX = () => {
+    const url = `${window.location.origin}/${profile.username}`;
+    const text = `Check out ${profile.name}'s Indie Hacker CV (${formatMrr(profile.totalMrr)}/mo MRR, ${profile.products.length} shipped products) on indiehackers.cv`;
+    trackProfileEvent({
+      username: profile.username,
+      eventType: "share_click",
+      targetId: "share_x",
+      targetLabel: "Share on X",
+    });
+    window.open(
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
+
+  return (
+    <div
+      className={cn(
+        "relative min-h-screen overflow-hidden pb-24 transition-colors",
+        canvasClass
+      )}
+    >
+      {/* Subtle ambient glow in dark mode */}
+      {isDark && (
+        <>
+          <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-50" />
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-[340px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
+        </>
+      )}
+
+      {/* Unclaimed Curated Banner */}
+      {profile.isCurated && !profile.isClaimed && (
+        <div
+          className={cn(
+            "relative z-10 border-b px-4 py-2.5 text-xs",
+            isDark
+              ? "border-emerald-500/20 bg-emerald-500/[0.07] text-emerald-200"
+              : "border-emerald-200/70 bg-emerald-50/80 text-emerald-900"
+          )}
+        >
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+            <span>{dict.profile.unclaimedBanner}</span>
+            <Link
+              href={`/dashboard?claim=${encodeURIComponent(profile.username)}`}
+              className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+            >
+              <span>{dict.profile.claimThisCv}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <div className="relative z-10 mx-auto max-w-5xl px-4 pt-8 sm:px-6">
+        {/* Top utility row */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/#directory"
+            className={cn(
+              "inline-flex items-center gap-1.5 text-xs font-medium hover:underline",
+              mutedText
+            )}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{dict.nav.explore}</span>
+          </Link>
+
+          <div className="flex items-center gap-1.5">
+            {/* Theme preview switcher */}
+            <div
+              className={cn(
+                "mr-1.5 inline-flex rounded-xl border p-0.5 font-mono text-[11px] font-medium",
+                isDark
+                  ? "border-white/10 bg-white/[0.04]"
+                  : "border-zinc-200 bg-white"
+              )}
+            >
+              {(
+                [
+                  ["terminal", "Obsidian"],
+                  ["minimal", "Minimal"],
+                  ["paper", "Paper"],
+                ] as const
+              ).map(([t, label]) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setThemeOverride(t)}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 transition-colors",
+                    activeTheme === t
+                      ? isDark
+                        ? "bg-emerald-400 font-bold text-zinc-950"
+                        : "bg-zinc-950 text-white"
+                      : "opacity-55 hover:opacity-100"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              aria-label={dict.profile.copyLink}
+              title={copied ? dict.profile.copied : dict.profile.copyLink}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors",
+                cardClass
+              )}
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              aria-label={dict.profile.downloadCard}
+              title={dict.profile.downloadCard}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors",
+                cardClass
+              )}
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              aria-label={dict.profile.shareOnX}
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-400 px-3 text-xs font-bold text-zinc-950 shadow-[0_0_18px_rgba(52,211,153,0.3)] transition-colors hover:bg-emerald-300"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>{dict.profile.shareOnX}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Main 12-Column Bento Grid */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          {/* 1. Identity Card */}
+          <div
+            className={cn(
+              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-7",
+              cardClass
+            )}
+          >
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div
+                    className={cn(
+                      "flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-xl font-bold text-white shadow-lg ring-1 ring-white/15",
+                      profile.avatarGradient
+                    )}
+                  >
+                    {profile.avatarInitials}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-2xl font-bold tracking-tight">
+                        {profile.name}
+                      </h1>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
+                        <BadgeCheck className="h-3.5 w-3.5" />
+                        {profile.revenueSource === "stripe_verified"
+                          ? dict.profile.verifiedStripe
+                          : profile.revenueSource === "lemonsqueezy_verified"
+                            ? dict.profile.verifiedLemon
+                            : dict.profile.publicReported}
+                      </span>
+                    </div>
+                    <div
+                      className={cn(
+                        "mt-1 flex flex-wrap items-center gap-3 font-mono text-xs",
+                        mutedText
+                      )}
+                    >
+                      <span className={isDark ? "text-emerald-400/90" : ""}>
+                        indiehackers.cv/{profile.username}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3 w-3" />
+                        {profile.location}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-5 text-base font-semibold leading-snug">
+                {tText(profile.tagline)}
+              </p>
+              <p className={cn("mt-2.5 text-sm leading-relaxed", mutedText)}>
+                {tText(profile.bio)}
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-current/10 pt-4">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+                {dict.profile.statusLabels[profile.status]}
+              </span>
+
+              <div className="flex items-center gap-2">
+                {profile.xHandle && (
+                  <a
+                    href={`https://x.com/${profile.xHandle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="X / Twitter"
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-emerald-500/40",
+                      cardClass
+                    )}
+                  >
+                    <span>𝕏</span>
+                    <span>@{profile.xHandle}</span>
+                  </a>
+                )}
+                {profile.githubHandle && (
+                  <a
+                    href={`https://github.com/${profile.githubHandle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub"
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-emerald-500/40",
+                      cardClass
+                    )}
+                  >
+                    <GitCommitHorizontal className="h-3.5 w-3.5" />
+                    <span>{profile.githubHandle}</span>
+                  </a>
+                )}
+                {profile.website && (
+                  <a
+                    href={profile.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Website"
+                    className={cn(
+                      "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors hover:border-emerald-500/40",
+                      cardClass
+                    )}
+                  >
+                    <Globe className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Interactive Verified MRR Card */}
+          <div
+            className={cn(
+              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
+              cardClass,
+              isDark && "border-emerald-500/25"
+            )}
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span
+                  className={cn(
+                    "font-mono text-[11px] font-semibold uppercase tracking-wider",
+                    mutedText
+                  )}
+                >
+                  {displayedMonthLabel
+                    ? `${displayedMonthLabel} MRR`
+                    : dict.profile.totalMrr}
+                </span>
+                <span className="font-mono text-xs font-semibold text-emerald-400">
+                  {dict.profile.arrEstimate}: {formatMrr(displayedMrr * 12)}
+                </span>
+              </div>
+              <div className="mt-2 font-mono text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+                <span className={isDark ? "text-emerald-400" : ""}>
+                  {formatMrr(displayedMrr)}
+                </span>
+                <span className={cn("text-base font-normal", mutedText)}>
+                  {dict.profile.perMonth}
+                </span>
+              </div>
+            </div>
+
+            <InteractiveRevenueChart
+              data={profile.mrrHistory}
+              dark={isDark}
+              activeIndex={hoveredMonthIdx}
+              onHoverIndex={setHoveredMonthIdx}
+            />
+          </div>
+
+          {/* 3. Interactive GitHub Shipping Heatmap */}
+          <div
+            className={cn(
+              "bento-card rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
+              cardClass
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className={cn(
+                  "font-mono text-[11px] font-semibold uppercase tracking-wider",
+                  mutedText
+                )}
+              >
+                {dict.profile.githubActivity}
+              </span>
+              <span className="font-mono text-xs font-semibold text-emerald-400">
+                {formatNumber(profile.githubStats.contributionsLastYear)}{" "}
+                {dict.profile.contributions}
+              </span>
+            </div>
+
+            <InteractiveGithubHeatmap
+              cells={profile.githubStats.heatmap}
+              dark={isDark}
+            />
+
+            <div
+              className={cn(
+                "mt-4 flex items-center gap-4 border-t border-current/10 pt-3 font-mono text-xs",
+                mutedText
+              )}
+            >
+              <span className="inline-flex items-center gap-1">
+                <Star className="h-3.5 w-3.5 text-amber-400" />
+                {formatNumber(profile.githubStats.totalStars)}{" "}
+                {dict.profile.stars}
+              </span>
+              <span>
+                {profile.githubStats.publicRepos} {dict.profile.repos}
+              </span>
+            </div>
+          </div>
+
+          {/* 4. Tech Stack & Founder Playbook Link */}
+          <div
+            className={cn(
+              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-7",
+              cardClass
+            )}
+          >
+            <div>
+              <span
+                className={cn(
+                  "font-mono text-[11px] font-semibold uppercase tracking-wider",
+                  mutedText
+                )}
+              >
+                {dict.profile.techStack}
+              </span>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {profile.techStack.map((tech) => (
+                  <span
+                    key={tech}
+                    className={cn(
+                      "rounded-xl border px-3 py-1.5 font-mono text-xs font-medium transition-colors",
+                      isDark
+                        ? "border-white/10 bg-white/[0.04] text-zinc-200 hover:border-emerald-500/40"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-800"
+                    )}
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {profile.story && (
+              <Link
+                href={`/stories/${profile.story.slug}`}
+                className="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 transition-all hover:border-emerald-400/50 hover:bg-emerald-500/15"
+              >
+                <div className="flex items-start gap-3">
+                  <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                  <div>
+                    <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                      {dict.profile.founderStoryCta}
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold leading-snug">
+                      {tText(profile.story.headline)}
+                    </div>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-emerald-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
+            )}
+          </div>
+
+          {/* 5. Active Shipped Products */}
+          <div
+            className={cn(
+              "rounded-3xl border p-6 backdrop-blur-md md:col-span-12",
+              cardClass
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-mono text-xs font-bold uppercase tracking-widest">
+                {dict.profile.activeProducts} ({activeProducts.length})
+              </h2>
+            </div>
+
+            <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
+              {activeProducts.map((product) => (
+                <div
+                  key={product.id}
+                  className={cn(
+                    "bento-card flex flex-col justify-between rounded-2xl border p-4.5",
+                    isDark
+                      ? "border-white/[0.08] bg-white/[0.025] hover:border-emerald-500/35"
+                      : "border-zinc-200/80 bg-zinc-50/50 hover:border-zinc-300"
+                  )}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={cn(
+                            "flex h-11 w-11 items-center justify-center rounded-xl text-xl ring-1",
+                            isDark
+                              ? "bg-white/[0.06] ring-white/10"
+                              : "bg-white ring-zinc-200/80"
+                          )}
+                        >
+                          {product.icon}
+                        </span>
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="font-bold">{product.name}</h3>
+                            {product.url && (
+                              <a
+                                href={product.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Visit ${product.name}`}
+                                onClick={() =>
+                                  trackProfileEvent({
+                                    username: profile.username,
+                                    eventType: "product_click",
+                                    targetId: product.id,
+                                    targetLabel: product.name,
+                                  })
+                                }
+                                className="opacity-50 transition-opacity hover:opacity-100"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            )}
+                          </div>
+                          <span
+                            className={cn("font-mono text-[11px]", mutedText)}
+                          >
+                            {dict.profile.launched} {product.launchedYear}
+                            {product.users ? ` · ${product.users}` : ""}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="font-mono text-base font-bold text-emerald-400">
+                          {formatMrr(product.mrr)}
+                          <span className="text-[11px] font-normal opacity-65">
+                            {dict.profile.perMonth}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className={cn("mt-3 text-xs leading-relaxed", mutedText)}>
+                      {tText(product.tagline)}
+                    </p>
+                  </div>
+
+                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                    {product.techStack.map((s) => (
+                      <span
+                        key={s}
+                        className={cn(
+                          "rounded-md px-2 py-0.5 font-mono text-[10px]",
+                          isDark
+                            ? "bg-white/[0.06] text-zinc-300"
+                            : "bg-zinc-200/70 text-zinc-700"
+                        )}
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 6. Acquired / Exits & Startup Graveyard */}
+          {(acquiredProducts.length > 0 || graveyardProducts.length > 0) && (
+            <>
+              {acquiredProducts.length > 0 && (
+                <div
+                  className={cn(
+                    "rounded-3xl border p-6 backdrop-blur-md",
+                    graveyardProducts.length > 0
+                      ? "md:col-span-6"
+                      : "md:col-span-12",
+                    cardClass
+                  )}
+                >
+                  <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">
+                    <Trophy className="h-4 w-4" />
+                    <span>{dict.profile.acquiredProducts}</span>
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {acquiredProducts.map((p) => (
+                      <div
+                        key={p.id}
+                        className={cn(
+                          "rounded-2xl border p-4",
+                          isDark
+                            ? "border-emerald-500/20 bg-emerald-500/[0.06]"
+                            : "border-emerald-200/70 bg-emerald-50/40"
+                        )}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 font-bold">
+                            <span>{p.icon}</span>
+                            <span>{p.name}</span>
+                          </div>
+                          {p.exitPrice && (
+                            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-300">
+                              {dict.profile.exitedFor} {p.exitPrice}
+                            </span>
+                          )}
+                        </div>
+                        <p className={cn("mt-1.5 text-xs", mutedText)}>
+                          {tText(p.tagline)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {graveyardProducts.length > 0 && (
+                <div
+                  className={cn(
+                    "rounded-3xl border p-6 backdrop-blur-md",
+                    acquiredProducts.length > 0
+                      ? "md:col-span-6"
+                      : "md:col-span-12",
+                    cardClass
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest",
+                      mutedText
+                    )}
+                  >
+                    <Skull className="h-4 w-4" />
+                    <span>{dict.profile.graveyardProducts}</span>
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {graveyardProducts.map((p) => (
+                      <div
+                        key={p.id}
+                        className={cn(
+                          "rounded-2xl border border-dashed p-4",
+                          isDark
+                            ? "border-white/15 bg-white/[0.02]"
+                            : "border-zinc-300 bg-zinc-50/60"
+                        )}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 font-semibold">
+                            <span>{p.icon}</span>
+                            <span className="line-through opacity-75">
+                              {p.name}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[11px] opacity-60">
+                            {p.launchedYear}
+                          </span>
+                        </div>
+                        <p className={cn("mt-1.5 text-xs", mutedText)}>
+                          {tText(p.tagline)}
+                        </p>
+                        {p.lesson && (
+                          <p className="mt-2 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+                            💡 {tText(p.lesson)}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* 7. Milestones Timeline */}
+          {profile.milestones.length > 0 && (
+            <div
+              className={cn(
+                "rounded-3xl border p-6 backdrop-blur-md md:col-span-12",
+                cardClass
+              )}
+            >
+              <h2 className="font-mono text-xs font-bold uppercase tracking-widest">
+                {dict.profile.milestones}
+              </h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {profile.milestones.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "rounded-2xl border p-4",
+                      isDark
+                        ? "border-white/[0.08] bg-white/[0.025]"
+                        : "border-zinc-200/80 bg-zinc-50/50"
+                    )}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-bold opacity-60">
+                        {m.year}
+                      </span>
+                      {m.metric && (
+                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-400">
+                          {m.metric}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed">
+                      {tText(m.title)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Tactile X Share Card Modal */}
+      {shareModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
+          onClick={() => setShareModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 bg-[#0C0C11] p-6 text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold">
+                  {dict.profile.downloadCard}
+                </h3>
+                <p className="font-mono text-xs text-zinc-400">
+                  indiehackers.cv/{profile.username} · 1200×630 PNG
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                aria-label="Close modal"
+                className="rounded-xl p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ogCardUrl}
+                alt={`${profile.name} X share card`}
+                className="aspect-[1200/630] w-full object-cover"
+              />
+            </div>
+
+            {/* Live GitHub README / Website SVG Badge */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[11px] text-zinc-400">
+                  GitHub / Site Badge
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={badgeUrl}
+                  alt="Verified Indie Badge"
+                  className="h-7"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyBadgeMarkdown}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 font-mono text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+              >
+                {copiedBadge ? (
+                  <Check className="h-3 w-3" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                <span>{copiedBadge ? "Copied MD!" : "Copy README MD"}</span>
+              </button>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copied ? dict.profile.copied : dict.profile.copyLink}</span>
+              </button>
+
+              <a
+                href={ogCardUrl}
+                download={`${profile.username}-indiehackers-cv.png`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download PNG</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={handleShareX}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-400 px-5 text-xs font-bold text-zinc-950 hover:bg-emerald-300"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>{dict.profile.shareOnX}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
