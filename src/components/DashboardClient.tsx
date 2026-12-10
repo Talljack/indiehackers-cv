@@ -366,6 +366,7 @@ export function DashboardClient() {
             ? String(row.custom_domain)
             : undefined,
           hideBranding: Boolean(row.hide_branding),
+          plan: (row.plan as "free" | "pro" | "lifetime") || "free",
           telegramChatId: row.telegram_chat_id
             ? String(row.telegram_chat_id)
             : undefined,
@@ -1094,6 +1095,29 @@ export function DashboardClient() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/pricing"
+            className={cn(
+              "inline-flex h-9 items-center gap-1 rounded-xl border px-3 font-mono text-[11px] font-bold uppercase",
+              profile.plan === "lifetime"
+                ? "border-amber-400/50 bg-amber-400/15 text-amber-300"
+                : profile.plan === "pro"
+                  ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
+                  : "border-white/15 bg-white/5 text-zinc-400 hover:border-amber-400/40 hover:text-amber-300"
+            )}
+          >
+            <Crown className="h-3.5 w-3.5" />
+            <span>
+              {profile.plan === "lifetime"
+                ? "LIFETIME"
+                : profile.plan === "pro"
+                  ? "PRO"
+                  : isZh
+                    ? "免费版 · 升级"
+                    : "FREE · UPGRADE"}
+            </span>
+          </Link>
+
           {supabaseReady &&
             (userEmail ? (
               <button
@@ -1875,15 +1899,49 @@ export function DashboardClient() {
                         </span>
                       </label>
                       {product.forSale && (
-                        <Link
-                          href={`/${profile.username}/${encodeURIComponent(product.slug || slugifyUsername(product.name) || product.id)}/sale`}
-                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 font-mono text-[11px] font-bold text-amber-300 hover:bg-amber-400/25"
-                        >
-                          <span>
-                            {isZh ? "打开尽调页" : "Open Data Room"}
-                          </span>
-                          <ExternalLink className="h-3 w-3" />
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/${profile.username}/${encodeURIComponent(product.slug || slugifyUsername(product.name) || product.id)}/sale`}
+                            className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 font-mono text-[11px] font-bold text-amber-300 hover:bg-amber-400/25"
+                          >
+                            <span>
+                              {isZh ? "打开尽调页" : "Open Data Room"}
+                            </span>
+                            <ExternalLink className="h-3 w-3" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch("/api/checkout", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  plan: "sale_boost",
+                                  username: profile.username,
+                                  productId: product.id,
+                                  productName: product.name,
+                                }),
+                              });
+                              const data = await res.json();
+                              if (data.checkoutUrl) {
+                                window.location.href = data.checkoutUrl;
+                              } else {
+                                setSaveMsg({
+                                  type: "ok",
+                                  text:
+                                    data.message ||
+                                    "Sale Boost ($29) checkout ready.",
+                                });
+                              }
+                            }}
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-amber-400 px-2.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+                          >
+                            <Crown className="h-3 w-3" />
+                            <span>
+                              {isZh ? "置顶加速 · $29" : "Boost · $29"}
+                            </span>
+                          </button>
+                        </div>
                       )}
                     </div>
                     {product.forSale && (

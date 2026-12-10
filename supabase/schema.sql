@@ -35,6 +35,9 @@ create table if not exists public.profiles (
   weekly_digest_enabled boolean not null default false,
   plan text not null default 'free'
     check (plan in ('free', 'pro', 'lifetime')),
+  pro_expires_at timestamptz,
+  payment_provider text,
+  payment_customer_id text,
   custom_domain text,
   hide_branding boolean not null default false,
   created_at timestamptz not null default now(),
@@ -64,6 +67,8 @@ create table if not exists public.products (
   revenue_history jsonb not null default '[]'::jsonb,
   handover_notes text,
   sale_verified boolean not null default false,
+  featured_sale boolean not null default false,
+  featured_until timestamptz,
   users_label text,
   launched_year integer default extract(year from now())::integer,
   tech_stack text[] not null default '{}',
@@ -277,3 +282,92 @@ create policy "Makers can insert their own weekly digests"
 create policy "Makers can delete their own weekly digests"
   on public.weekly_digests for delete
   using (auth.uid() = user_id);
+
+-- Monetization Orders (Pro / Lifetime / Sponsor Slots / Sale Boost / Launch Kit / DFY Submit)
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  email text,
+  profile_username text,
+  provider text not null default 'stripe'
+    check (provider in ('stripe', 'creem', 'lemonsqueezy', 'manual')),
+  provider_session_id text unique,
+  sku text not null
+    check (sku in ('monthly', 'yearly', 'lifetime', 'sponsor_week', 'sponsor_month', 'sale_boost', 'launch_kit', 'dfy_submit')),
+  amount_cents integer not null default 0,
+  currency text not null default 'usd',
+  status text not null default 'pending'
+    check (status in ('pending', 'paid', 'refunded', 'canceled')),
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+
+create index if not exists idx_orders_user_created
+  on public.orders (user_id, created_at desc);
+create index if not exists idx_orders_status
+  on public.orders (status);
+
+alter table public.orders enable row level security;
+
+create policy "Users can read their own orders"
+  on public.orders for select
+  using (auth.uid() = user_id);
+
+-- Self-Serve Featured Indie Sponsor Slots
+create table if not exists public.sponsor_slots (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid references public.orders(id) on delete set null,
+  user_id uuid references auth.users(id) on delete set null,
+  product_name text not null,
+  tagline text not null,
+  url text not null,
+  icon text not null default '🚀',
+  badge_text text not null default 'SPONSOR',
+  contact_email text not null,
+  slot_type text not null default 'weekly'
+    check (slot_type in ('weekly', 'monthly')),
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz not null default (now() + interval '7 days'),
+  status text not null default 'pending_payment'
+    check (status in ('pending_payment', 'active', 'expired')),
+  clicks integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_sponsor_slots_status_ends
+  on public.sponsor_slots (status, ends_at desc);
+
+alter table public.sponsor_slots enable row level security;
+
+create policy "Active sponsor slots are publicly readable"
+  on public.sponsor_slots for select
+  using (status = 'active' or auth.uid() = user_id);
+
+create policy "Anyone can draft a pending sponsor slot"
+  on public.sponsor_slots for insert
+  with check (status = 'pending_payment');
+
+-- Launch Kit Directory Submission Tracker
+create table if not exists public.launch_submissions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  product_name text not null default 'My Product',
+  directory_id text not null,
+  status text not null default 'todo'
+    check (status in ('todo', 'submitted', 'live', 'skipped')),
+  live_url text,
+  notes text,
+  updated_at timestamptz not null default now(),
+  unique (user_id, product_name, directory_id)
+);
+
+create index if not exists idx_launch_submissions_user
+  on public.launch_submissions (user_id, product_name);
+
+alter table public.launch_submissions enable row level security;
+
+create policy "Users manage own launch submissions"
+  on public.launch_submissions for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

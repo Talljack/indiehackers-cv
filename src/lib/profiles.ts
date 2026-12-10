@@ -1,7 +1,7 @@
 import { CURATED_MAKERS, getCuratedMaker } from "@/data/curated-makers";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { generateHeatmap } from "@/lib/utils";
-import type { MakerProfile, MakerProduct } from "@/types/profile";
+import type { MakerProfile, MakerProduct, SponsorSlotItem } from "@/types/profile";
 
 interface DbProfileRow {
   username: string;
@@ -28,6 +28,10 @@ interface DbProfileRow {
   milestones?: unknown;
   telegram_chat_id?: string | null;
   weekly_digest_enabled?: boolean | null;
+  plan?: "free" | "pro" | "lifetime" | null;
+  pro_expires_at?: string | null;
+  custom_domain?: string | null;
+  hide_branding?: boolean | null;
   products?: DbProductRow[];
 }
 
@@ -52,6 +56,7 @@ interface DbProductRow {
   revenue_history?: unknown;
   handover_notes?: string | null;
   sale_verified?: boolean | null;
+  featured_sale?: boolean | null;
   users_label: string | null;
   launched_year: number | null;
   tech_stack: string[] | null;
@@ -93,6 +98,7 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
       : undefined,
     handoverNotes: p.handover_notes || undefined,
     saleVerified: Boolean(p.sale_verified),
+    featuredSale: Boolean(p.featured_sale),
     users: p.users_label || undefined,
     launchedYear: p.launched_year ?? new Date().getFullYear(),
     techStack: p.tech_stack ?? [],
@@ -141,6 +147,10 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     website: row.website || undefined,
     telegramChatId: row.telegram_chat_id || undefined,
     weeklyDigestEnabled: Boolean(row.weekly_digest_enabled),
+    plan: row.plan || "free",
+    proExpiresAt: row.pro_expires_at || undefined,
+    customDomain: row.custom_domain || undefined,
+    hideBranding: Boolean(row.hide_branding),
     githubStats: {
       contributionsLastYear: row.github_contributions ?? 420,
       publicRepos: row.github_repos ?? 12,
@@ -204,4 +214,33 @@ export async function getMakerByUsername(
   }
 
   return getCuratedMaker(normalized) ?? null;
+}
+
+export async function getActiveSponsorSlots(): Promise<SponsorSlotItem[]> {
+  try {
+    const supabase = await createServerSupabase();
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from("sponsor_slots")
+      .select("id, product_name, tagline, url, icon, badge_text, slot_type, ends_at, clicks")
+      .eq("status", "active")
+      .gt("ends_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(6);
+
+    if (error || !data) return [];
+    return data.map((row) => ({
+      id: String(row.id),
+      productName: String(row.product_name),
+      tagline: String(row.tagline),
+      url: String(row.url),
+      icon: String(row.icon || "🚀"),
+      badgeText: String(row.badge_text || "SPONSOR"),
+      slotType: row.slot_type === "monthly" ? "monthly" : "weekly",
+      endsAt: String(row.ends_at),
+      clicks: Number(row.clicks || 0),
+    }));
+  } catch {
+    return [];
+  }
 }

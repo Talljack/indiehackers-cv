@@ -15,15 +15,17 @@ export const metadata: Metadata = {
 export default async function ForSaleMarketplacePage() {
   const makers = await getAllMakers();
 
-  const listings = makers.flatMap((maker) =>
-    maker.products
-      .filter((p) => p.forSale)
-      .map((product) => ({
-        maker,
-        product,
-        slug: product.slug || slugifyUsername(product.name),
-      }))
-  );
+  const listings = makers
+    .flatMap((maker) =>
+      maker.products
+        .filter((p) => p.forSale)
+        .map((product) => ({
+          maker,
+          product,
+          slug: product.slug || slugifyUsername(product.name),
+        }))
+    )
+    .sort((a, b) => Number(Boolean(b.product.featuredSale)) - Number(Boolean(a.product.featuredSale)));
 
   // If no community listings yet, showcase 3 curated example data rooms so visitors immediately see the format
   const demoSamples =
@@ -84,8 +86,13 @@ export default async function ForSaleMarketplacePage() {
                       {product.icon}
                     </span>
                     <div>
-                      <h2 className="font-bold text-zinc-950 group-hover:text-amber-500 dark:text-white dark:group-hover:text-amber-300">
-                        {product.name}
+                      <h2 className="flex items-center gap-1.5 font-bold text-zinc-950 group-hover:text-amber-500 dark:text-white dark:group-hover:text-amber-300">
+                        <span>{product.name}</span>
+                        {product.featuredSale && (
+                          <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase text-zinc-950">
+                            FEATURED
+                          </span>
+                        )}
                       </h2>
                       <div className="font-mono text-[11px] text-zinc-500">
                         by @{maker.username}

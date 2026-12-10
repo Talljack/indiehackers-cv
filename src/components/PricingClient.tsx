@@ -28,7 +28,9 @@ export function PricingClient() {
     text: string;
   } | null>(null);
 
-  const handleCheckout = async (plan: "monthly" | "yearly" | "lifetime") => {
+  const handleCheckout = async (
+    plan: "monthly" | "yearly" | "lifetime" | "sale_boost" | "launch_kit" | "dfy_submit"
+  ) => {
     setLoadingPlan(plan);
     setNotice(null);
     try {
@@ -49,7 +51,7 @@ export function PricingClient() {
         setNotice({
           type: "info",
           text: isZh
-            ? "Stripe Checkout 接口已就绪！配置 STRIPE_SECRET_KEY 与 STRIPE_PRICE_* 环境变量后即可直接跳转真实收款页。"
+            ? "Creem / Stripe 双通道收款接口已就绪！配置 CREEM_API_KEY（或 STRIPE_SECRET_KEY）后即可直接跳转真实收款页并自动解锁权益。"
             : data.message,
         });
       }
@@ -81,20 +83,20 @@ export function PricingClient() {
 
   const proFeatures = isZh
     ? [
-        "包含免费版全部功能",
-        "绑定自定义域名（如 cv.yourdomain.com）",
-        "隐藏页脚 indiehackers.cv 品牌水印",
-        "完整访客分析（趋势图 + 热门产品 CTR 排行）",
+        "包含免费版全部功能 + 6 大支付平台核验（含 Creem）",
+        "每周五自动战报机（GitHub + MRR + 16:9 & 3:4 双海报）",
+        "无限次 DeepSeek AI 生成 X / V2EX / 即刻 / PH 文案",
+        "绑定自定义域名（cv.yourdomain.com）+ 去除平台水印",
+        "完整访客趋势分析 & Launch Kit 完整发布包权限",
         "独立开发者名录 & 每日雷达优先曝光位",
-        "无限次 DeepSeek AI 中英双语履历润色",
       ]
     : [
-        "Everything in Free Forever",
-        "Custom domain binding (e.g. cv.yourdomain.com)",
-        "Remove indiehackers.cv footer branding",
-        "Full profile analytics (7d trends & top product CTR)",
+        "Everything in Free + 6 payment verifiers (incl. Creem)",
+        "Friday Auto-Digest Machine (GitHub + MRR + 16:9 & 3:4 posters)",
+        "Unlimited DeepSeek AI posts for X, V2EX, Jike & Product Hunt",
+        "Custom domain (cv.yourdomain.com) & white-label CV",
+        "Full profile conversion analytics & Launch Kit Pro access",
         "Priority placement in Maker Directory & Daily Radar",
-        "Unlimited DeepSeek AI bilingual bio polishing",
       ];
 
   const lifetimeFeatures = isZh
@@ -382,6 +384,105 @@ export function PricingClient() {
               {isZh ? "抢购早鸟终身版 ($79)" : "Claim Lifetime Pass ($79)"}
             </span>
           </button>
+        </div>
+      </div>
+
+      {/* High-ROI One-Time Growth Add-ons */}
+      <div className="mt-12">
+        <div className="text-center">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-amber-500">
+            {isZh ? "按需单次付费 · 无订阅压力" : "ONE-TIME GROWTH BOOSTERS"}
+          </span>
+          <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+            {isZh ? "新品冷启动 / 项目出售加速包" : "Launch, Promote, or Exit Faster"}
+          </h2>
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <Link
+            href="/sponsor"
+            className="group flex flex-col justify-between rounded-3xl border border-amber-500/35 bg-white p-6 transition-all hover:border-amber-400 dark:bg-[#0B0B0F]"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-bold uppercase text-amber-500">
+                  FEATURED SLOT
+                </span>
+                <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
+                  $49<span className="text-xs font-normal text-zinc-500">/wk</span>
+                </span>
+              </div>
+              <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
+                {isZh ? "首页 + 每日雷达精选推广位" : "Homepage & Radar Featured Slot"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {isZh
+                  ? "自助选排期，付款后自动上架首页黄金位 + 每日雷达头部 + DoFollow 外链。"
+                  : "Self-serve booking with instant activation on homepage, Daily Radar & DoFollow SEO backlink."}
+              </p>
+            </div>
+            <span className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-amber-500 group-hover:underline">
+              <span>{isZh ? "前往预订排期" : "Book Slot"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </span>
+          </Link>
+
+          <Link
+            href="/launch"
+            className="group flex flex-col justify-between rounded-3xl border border-emerald-500/35 bg-white p-6 transition-all hover:border-emerald-400 dark:bg-[#0B0B0F]"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-bold uppercase text-emerald-500">
+                  LAUNCH KIT & DFY
+                </span>
+                <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
+                  $19–$49
+                </span>
+              </div>
+              <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
+                {isZh ? "60+ 导航站代提交 & 发布工具包" : "50+ Directory Submission & Launch Kit"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {isZh
+                  ? "免费使用 60+ 高 DR 清单 + 6 平台 AI 文案 + PH 1270×760 海报；$49 帮你在 72h 内代提交 50+ 站。"
+                  : "Free 60+ directory tracker + 6-platform AI copy + PH poster, or $49 Done-For-You 50+ submission."}
+              </p>
+            </div>
+            <span className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-500 group-hover:underline">
+              <span>{isZh ? "打开 Launch Kit" : "Open Launch Kit"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </span>
+          </Link>
+
+          <div className="flex flex-col justify-between rounded-3xl border border-cyan-500/35 bg-white p-6 dark:bg-[#0B0B0F]">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-bold uppercase text-cyan-500">
+                  EXIT ACCELERATOR
+                </span>
+                <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
+                  $29<span className="text-xs font-normal text-zinc-500"> / listing</span>
+                </span>
+              </div>
+              <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
+                {isZh ? "Micro-SaaS 待售尽调页置顶加速" : "Micro-SaaS Sale Data Room Boost"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {isZh
+                  ? "金色 Featured Deal 徽章 + /for-sale 广场置顶 30 天 + 每日雷达推送 + 0% 成交佣金。"
+                  : "Gold Featured Deal badge, 30-day top placement on /for-sale, Daily Radar push & 0% commission."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleCheckout("sale_boost")}
+              disabled={loadingPlan !== null}
+              className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-cyan-500 hover:underline disabled:opacity-50"
+            >
+              <span>{isZh ? "立即加速我的待售项目 →" : "Boost My Listing →"}</span>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -52,6 +52,7 @@ export interface MakerProduct {
   revenueHistory?: { month: string; revenue: number }[];
   handoverNotes?: string;
   saleVerified?: boolean;
+  featuredSale?: boolean;
   users?: string; // e.g. "45k+ users"
   launchedYear: number;
   techStack: string[];
@@ -111,8 +112,21 @@ export interface MakerProfile {
   milestones: MilestoneItem[];
   story?: FounderStory;
   plan?: "free" | "pro" | "lifetime";
+  proExpiresAt?: string;
   customDomain?: string;
   hideBranding?: boolean;
   telegramChatId?: string;
   weeklyDigestEnabled?: boolean;
+}
+
+export interface SponsorSlotItem {
+  id: string;
+  productName: string;
+  tagline: string;
+  url: string;
+  icon: string;
+  badgeText: string;
+  slotType: "weekly" | "monthly";
+  endsAt: string;
+  clicks: number;
 }

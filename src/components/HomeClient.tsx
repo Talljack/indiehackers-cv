@@ -17,7 +17,7 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import type { MakerProfile } from "@/types/profile";
+import type { MakerProfile, SponsorSlotItem } from "@/types/profile";
 import type { DailyRadarFeed } from "@/lib/radar";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
@@ -79,9 +79,11 @@ function MiniSparkline({
 export function HomeClient({
   makers,
   radarFeed,
+  sponsorSlots = [],
 }: {
   makers: MakerProfile[];
   radarFeed?: DailyRadarFeed;
+  sponsorSlots?: SponsorSlotItem[];
 }) {
   const { dict, tText, locale } = useI18n();
   const router = useRouter();
@@ -920,12 +922,12 @@ export function HomeClient({
               </h3>
             </div>
             <Link
-              href="/pricing"
+              href="/sponsor"
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-1.5 font-mono text-xs font-bold text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
             >
               <span>
                 {locale === "zh"
-                  ? "预订推广位 · $49/周"
+                  ? "自助预订推广位 · $49/周"
                   : "Book a Slot · $49/wk"}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -933,20 +935,57 @@ export function HomeClient({
           </div>
 
           <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {sponsorSlots.map((slot) => (
+              <a
+                key={slot.id}
+                href={slot.url}
+                target="_blank"
+                rel="noopener"
+                onClick={() => {
+                  fetch("/api/sponsors", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ slotId: slot.id }),
+                  }).catch(() => {});
+                }}
+                className="group flex items-center justify-between gap-4 rounded-2xl border border-amber-500/35 bg-amber-500/[0.05] p-4 transition-all hover:border-amber-400"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-lg">
+                    {slot.icon}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-sm font-bold text-zinc-950 dark:text-white">
+                        {slot.productName}
+                      </span>
+                      <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
+                        {slot.badgeText}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-zinc-600 dark:text-zinc-400">
+                      {slot.tagline}
+                    </p>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </a>
+            ))}
+
             <Link
-              href="/dashboard"
+              href="/launch"
               className="group flex items-center justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 transition-all hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-white/[0.025] dark:hover:border-emerald-500/35"
             >
               <div className="flex items-center gap-3.5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-lg">
-                  ⚡
+                  🚀
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-zinc-950 dark:text-white">
                       {locale === "zh"
-                        ? "GitHub 一键生成 Proof-of-Work 履历"
-                        : "1-Click GitHub Proof-of-Work CV"}
+                        ? "Launch Kit · 60+ 高权重发布目录 + AI 首发文案"
+                        : "Launch Kit · 60+ High-DR Directories & 6-Platform Copy"}
                     </span>
                     <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                       NEW
@@ -954,39 +993,41 @@ export function HomeClient({
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                     {locale === "zh"
-                      ? "支持 Stripe / Lemon Squeezy / Polar / Paddle / RevenueCat / Creem 六大平台核验 + 周五自动战报机"
-                      : "Verify MRR via Stripe, Lemon Squeezy, Polar, Paddle, RevenueCat or Creem + Friday Auto-Digest."}
+                      ? "免费进度表追踪海外/AI/中文 60+ 渠道 + 1270×760 Product Hunt 海报，支持 $49 一键代提交"
+                      : "Free 60+ directory tracker + 1270×760 PH gallery poster + optional $49 Done-For-You submission."}
                   </p>
                 </div>
               </div>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-400" />
             </Link>
 
-            <Link
-              href="/submit"
-              className="group flex items-center justify-between gap-4 rounded-2xl border border-dashed border-amber-500/35 bg-amber-500/[0.04] p-4 transition-all hover:border-amber-400/60 hover:bg-amber-500/[0.08]"
-            >
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-lg">
-                  📣
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-zinc-950 dark:text-white">
+            {sponsorSlots.length < 2 && (
+              <Link
+                href="/sponsor"
+                className="group flex items-center justify-between gap-4 rounded-2xl border border-dashed border-amber-500/35 bg-amber-500/[0.04] p-4 transition-all hover:border-amber-400/60 hover:bg-amber-500/[0.08]"
+              >
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-lg">
+                    📣
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-zinc-950 dark:text-white">
+                        {locale === "zh"
+                          ? "虚位以待 · $49/周 自助上架你的新品或待售项目"
+                          : "Open Sponsor Slot · $49/wk Self-Serve Launch Spotlight"}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                       {locale === "zh"
-                        ? "虚位以待 · 展示你的新品或待售项目"
-                        : "Open Sponsor Slot · Showcase Your Launch"}
-                    </span>
+                        ? "付款后自动上架首页黄金位 + DoFollow 外链 + 每日雷达推荐，支持 Creem & Stripe。"
+                        : "Auto-published on homepage + DoFollow backlink + Daily Radar feature right after checkout."}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-                    {locale === "zh"
-                      ? "全站首页曝光 + DoFollow 外链 + 每日雷达推荐，适合新品冷启动或 Micro-SaaS 寻找买家。"
-                      : "Homepage visibility + DoFollow link + Daily Radar feature for launches or Micro-SaaS exits."}
-                  </p>
                 </div>
-              </div>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </Link>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+            )}
           </div>
         </div>
       </section>

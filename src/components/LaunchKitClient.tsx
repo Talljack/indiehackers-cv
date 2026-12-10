@@ -1,0 +1,922 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  ExternalLink,
+  FileSpreadsheet,
+  Image as ImageIcon,
+  Layers,
+  Loader2,
+  Rocket,
+  Search,
+  Send,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import {
+  LAUNCH_DIRECTORIES,
+  type DirectoryRegion,
+} from "@/data/launch-directories";
+import { useI18n } from "@/lib/i18n/context";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+
+type SubmissionStatus = "todo" | "submitted" | "live" | "skipped";
+type LaunchTab = "directories" | "copy" | "poster";
+
+interface LaunchCopyPack {
+  productHuntTagline: string;
+  productHuntComment: string;
+  showHn: string;
+  v2ex: string;
+  reddit: string;
+  xThread: string;
+  jike: string;
+}
+
+const LOCAL_TRACKER_KEY = "ihcv_launch_tracker_v1";
+
+export function LaunchKitClient() {
+  const { locale } = useI18n();
+  const isZh = locale === "zh";
+  const searchParams = useSearchParams();
+  const unlocked = searchParams.get("unlocked");
+  const booked = searchParams.get("booked");
+
+  const [tab, setTab] = useState<LaunchTab>("directories");
+  const [userSignedIn, setUserSignedIn] = useState(false);
+
+  // Shared product metadata across all 3 tabs
+  const [productName, setProductName] = useState("My Micro-SaaS");
+  const [productUrl, setProductUrl] = useState("https://indiehackers.cv");
+  const [tagline, setTagline] = useState(
+    "Verified Proof-of-Work CV & Launch Kit for solo indie founders."
+  );
+  const [targetAudience, setTargetAudience] = useState(
+    "Indie hackers, solo founders, and micro-SaaS builders"
+  );
+  const [pricingText, setPricingText] = useState("Free forever + $9/mo Pro");
+  const [story, setStory] = useState("");
+  const [makerName, setMakerName] = useState("Founder");
+
+  // Directory tracker state
+  const [regionFilter, setRegionFilter] = useState<"all" | DirectoryRegion>(
+    "all"
+  );
+  const [dofollowOnly, setDofollowOnly] = useState(false);
+  const [freeOnly, setFreeOnly] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusMap, setStatusMap] = useState<Record<string, SubmissionStatus>>(
+    {}
+  );
+
+  // AI 6-platform copy generator state
+  const [generatingCopy, setGeneratingCopy] = useState(false);
+  const [copyPack, setCopyPack] = useState<LaunchCopyPack | null>(null);
+  const [copyProvider, setCopyProvider] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Product Hunt 1270x760 Gallery Poster state
+  const [posterTheme, setPosterTheme] = useState<
+    "obsidian" | "amber" | "cobalt" | "light"
+  >("obsidian");
+  const [posterBadge, setPosterBadge] = useState("LIVE ON PRODUCT HUNT");
+  const [posterMetric, setPosterMetric] = useState("v1.0 · Built Solo");
+  const [posterBullets, setPosterBullets] = useState(
+    "Zero Setup|60+ High-DR Directories|Free Tier Forever"
+  );
+
+  // Paid DFY / Launch Kit Checkout state
+  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [dfyEmail, setDfyEmail] = useState("");
+
+  // Load tracker state from localStorage + Supabase if logged in
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LOCAL_TRACKER_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, SubmissionStatus>;
+        setStatusMap(parsed);
+      }
+    } catch {
+      // ignore
+    }
+
+    const supabase = createClient();
+    if (!supabase) return;
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        setUserSignedIn(true);
+        if (data.user.email) setDfyEmail(data.user.email);
+        fetch(
+          `/api/launch/submissions?product=${encodeURIComponent(productName)}`
+        )
+          .then((r) => (r.ok ? r.json() : null))
+          .then((res) => {
+            if (Array.isArray(res?.submissions) && res.submissions.length > 0) {
+              setStatusMap((prev) => {
+                const next = { ...prev };
+                for (const row of res.submissions) {
+                  next[row.directory_id] = row.status as SubmissionStatus;
+                }
+                return next;
+              });
+            }
+          })
+          .catch(() => {});
+      }
+    });
+  }, [productName]);
+
+  const updateDirStatus = (dirId: string, nextStatus: SubmissionStatus) => {
+    setStatusMap((prev) => {
+      const next = { ...prev, [dirId]: nextStatus };
+      try {
+        localStorage.setItem(LOCAL_TRACKER_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+
+    if (userSignedIn) {
+      fetch("/api/launch/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productName,
+          directoryId: dirId,
+          status: nextStatus,
+        }),
+      }).catch(() => {});
+    }
+  };
+
+  const filteredDirs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return LAUNCH_DIRECTORIES.filter((d) => {
+      if (regionFilter !== "all" && d.region !== regionFilter) return false;
+      if (dofollowOnly && d.linkType !== "DoFollow") return false;
+      if (freeOnly && d.pricing === "Paid") return false;
+      if (!q) return true;
+      return `${d.name} ${d.tipEn} ${d.tipZh}`.toLowerCase().includes(q);
+    }).sort((a, b) => b.dr - a.dr);
+  }, [regionFilter, dofollowOnly, freeOnly, search]);
+
+  const stats = useMemo(() => {
+    let submitted = 0;
+    let live = 0;
+    let dofollowCount = 0;
+    for (const d of LAUNCH_DIRECTORIES) {
+      const st = statusMap[d.id] || "todo";
+      if (st === "submitted") submitted++;
+      if (st === "live") live++;
+      if (d.linkType === "DoFollow") dofollowCount++;
+    }
+    const done = submitted + live;
+    const pct = Math.round((done / LAUNCH_DIRECTORIES.length) * 100);
+    return { submitted, live, done, pct, dofollowCount };
+  }, [statusMap]);
+
+  const handleExportCsv = () => {
+    const rows = [
+      ["Name", "Region", "DR", "LinkType", "Pricing", "Status", "SubmitURL"],
+      ...LAUNCH_DIRECTORIES.map((d) => [
+        d.name,
+        d.region,
+        String(d.dr),
+        d.linkType,
+        d.pricing,
+        statusMap[d.id] || "todo",
+        d.submitUrl,
+      ]),
+    ];
+    const csv = rows
+      .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${productName.toLowerCase().replace(/\s+/g, "-")}-launch-directories.csv`;
+    link.click();
+  };
+
+  const handleGenerateCopy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneratingCopy(true);
+    try {
+      const res = await fetch("/api/launch/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productName,
+          url: productUrl,
+          tagline,
+          targetAudience,
+          pricing: pricingText,
+          story,
+          makerName,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.pack) {
+        setCopyPack(data.pack);
+        setCopyProvider(data.provider || "deepseek");
+      }
+    } finally {
+      setGeneratingCopy(false);
+    }
+  };
+
+  const posterUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      name: productName || "My Product",
+      tagline: tagline || "Ship faster with verified proof-of-work.",
+      url: productUrl || "indiehackers.cv",
+      badge: posterBadge,
+      metric: posterMetric,
+      bullets: posterBullets,
+      theme: posterTheme,
+    });
+    return `/api/og/launch?${params.toString()}`;
+  }, [
+    productName,
+    tagline,
+    productUrl,
+    posterBadge,
+    posterMetric,
+    posterBullets,
+    posterTheme,
+  ]);
+
+  const handleCheckout = async (sku: "launch_kit" | "dfy_submit") => {
+    setCheckoutLoading(sku);
+    setCheckoutNotice(null);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan: sku,
+          email: dfyEmail || undefined,
+          productName,
+          productUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCheckoutNotice(data.error || "Checkout failed.");
+      } else if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      } else {
+        setCheckoutNotice(
+          isZh
+            ? `订单接口已就绪（${sku === "dfy_submit" ? "$49 代提交 50+ 导航站" : "$19 Launch Kit 完整包"}）！配置 CREEM_API_KEY 或 STRIPE_SECRET_KEY 后即可跳转真实收款页。`
+            : data.message
+        );
+      }
+    } catch {
+      setCheckoutNotice(isZh ? "网络异常，请稍后重试。" : "Network error.");
+    } finally {
+      setCheckoutLoading(null);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      {(unlocked || booked) && (
+        <div className="mb-6 flex items-center gap-2.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200">
+          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+          <span>
+            {booked === "dfy_submit"
+              ? isZh
+                ? "已收到你的 50+ 导航站代提交订单！我们将在 72 小时内完成提交并把收录与外链报告发至你的邮箱。"
+                : "Your Done-For-You 50+ directory submission order is confirmed! Expect your backlink report within 72h."
+              : isZh
+                ? "Launch Kit Pro 已解锁！所有 AI 首发文案与高清发布素材均可无限生成。"
+                : "Launch Kit Pro unlocked! Enjoy unlimited 6-platform AI launch copy & gallery assets."}
+          </span>
+        </div>
+      )}
+
+      {/* Hero */}
+      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+            <Rocket className="h-3.5 w-3.5" />
+            <span>
+              {isZh
+                ? `独立开发发布神器 · ${LAUNCH_DIRECTORIES.length} 个高权重免费/出海目录`
+                : `Indie Launch Kit · ${LAUNCH_DIRECTORIES.length} High-DR Launch Directories`}
+            </span>
+          </div>
+          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
+            {isZh
+              ? "一次填好产品信息，横扫 60+ 全球与中文发布渠道"
+              : "Launch Everywhere: 60+ Directories, 6-Platform AI Copy & PH Poster"}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+            {isZh
+              ? "内置按 DR 权重排序的海外/AI/中文导航站提交进度表 + DeepSeek 一键生成 PH / HN / V2EX / Reddit / X / 即刻首发文案 + Product Hunt 1270×760 宣传图工坊。"
+              : "Track submissions across 60+ DR-ranked directories, generate native launch posts for PH/HN/V2EX/Reddit/X/Jike, and export 1270×760 Product Hunt gallery cards."}
+          </p>
+        </div>
+
+        {/* Progress pill */}
+        <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-zinc-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#0B0B0F]">
+          <div>
+            <div className="font-mono text-[10px] uppercase text-zinc-500">
+              {isZh ? "发布进度" : "LAUNCH PROGRESS"}
+            </div>
+            <div className="mt-0.5 font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+              {stats.done} / {LAUNCH_DIRECTORIES.length}{" "}
+              <span className="text-xs font-normal text-zinc-500">
+                ({stats.pct}%)
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            aria-label="Export CSV"
+            title={isZh ? "导出提交进度 CSV" : "Export CSV"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Paid Conversion Banner: $49 Done-For-You 50+ Directory Submission + $19 Launch Kit */}
+      <div className="mt-6 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.08] via-emerald-500/[0.06] to-cyan-500/[0.06] p-5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono text-[10px] font-black uppercase text-zinc-950">
+                SAVE 12 HOURS
+              </span>
+              <h2 className="text-sm font-bold text-zinc-950 dark:text-white">
+                {isZh
+                  ? "不想手动一个个填表？我们 72 小时内帮你代提交 50+ 高权重导航站 + 交付反链清单"
+                  : "Hate filling out 50 forms? We submit your product to 50+ high-DR directories in 72h"}
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+              {isZh
+                ? "覆盖海外高 DR DoFollow 目录 + AI 工具库 + 中文独立开发者渠道，交付带收录状态与截图的完整外链报告。"
+                : "Covers top DoFollow SaaS & AI directories + indie launchpads, delivered with a full verified backlink spreadsheet."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="email"
+              value={dfyEmail}
+              onChange={(e) => setDfyEmail(e.target.value)}
+              placeholder={isZh ? "接收报告邮箱" : "Report email"}
+              className="h-9 w-48 rounded-xl border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-900 focus:outline-none dark:border-white/15 dark:bg-black/50 dark:text-white"
+            />
+            <button
+              type="button"
+              onClick={() => handleCheckout("dfy_submit")}
+              disabled={checkoutLoading !== null}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-400 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(245,158,11,0.28)] hover:bg-amber-300 disabled:opacity-50"
+            >
+              {checkoutLoading === "dfy_submit" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Zap className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {isZh ? "50+ 目录代提交 · $49" : "Done-For-You 50+ · $49"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCheckout("launch_kit")}
+              disabled={checkoutLoading !== null}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
+            >
+              {checkoutLoading === "launch_kit" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              <span>{isZh ? "工具包买断 · $19" : "Kit Pro · $19"}</span>
+            </button>
+          </div>
+        </div>
+        {checkoutNotice && (
+          <p className="mt-3 rounded-xl border border-emerald-500/30 bg-black/10 px-3 py-2 text-xs text-emerald-900 dark:bg-black/40 dark:text-emerald-200">
+            {checkoutNotice}
+          </p>
+        )}
+      </div>
+
+      {/* Shared Product Quick Bar */}
+      <div className="mt-6 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+        <div>
+          <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
+            {isZh ? "当前发布产品" : "Active Product"}
+          </label>
+          <input
+            type="text"
+            value={productName}
+            onChange={(e) => setProductName(e.target.value)}
+            className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-bold text-zinc-950 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
+          />
+        </div>
+        <div>
+          <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
+            {isZh ? "官网地址" : "Product URL"}
+          </label>
+          <input
+            type="url"
+            value={productUrl}
+            onChange={(e) => setProductUrl(e.target.value)}
+            className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
+          />
+        </div>
+        <div>
+          <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
+            {isZh ? "一句话定位" : "One-Line Tagline"}
+          </label>
+          <input
+            type="text"
+            value={tagline}
+            onChange={(e) => setTagline(e.target.value)}
+            className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
+          />
+        </div>
+      </div>
+
+      {/* Mode Tabs */}
+      <div className="mt-6 flex flex-wrap gap-2 border-b border-zinc-200 pb-3 dark:border-white/[0.08]">
+        {(
+          [
+            [
+              "directories",
+              Layers,
+              isZh
+                ? `60+ 导航站提交清单 (${stats.done}/${LAUNCH_DIRECTORIES.length})`
+                : `60+ Launch Directories (${stats.done}/${LAUNCH_DIRECTORIES.length})`,
+            ],
+            [
+              "copy",
+              Sparkles,
+              isZh
+                ? "AI 一键生成 6 平台首发文案"
+                : "AI 6-Platform Launch Copy",
+            ],
+            [
+              "poster",
+              ImageIcon,
+              isZh
+                ? "Product Hunt 1270×760 宣传图工坊"
+                : "Product Hunt 1270×760 Poster Studio",
+            ],
+          ] as const
+        ).map(([key, Icon, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
+              tab === key
+                ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: 60+ High-DR Launch Directories */}
+      {tab === "directories" && (
+        <div className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ["all", isZh ? "全部" : "All"],
+                  ["global", isZh ? "海外 SaaS / 榜单" : "Global Launchpads"],
+                  ["ai", isZh ? "AI 导航站" : "AI Directories"],
+                  ["zh", isZh ? "中文渠道" : "Chinese Channels"],
+                  ["community", isZh ? "高流量社区" : "Communities"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setRegionFilter(key)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                    regionFilter === key
+                      ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
+                      : "border border-zinc-200 bg-white text-zinc-600 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-white"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setDofollowOnly((v) => !v)}
+                className={cn(
+                  "rounded-full border px-3 py-1 font-mono text-[11px] font-bold transition-colors",
+                  dofollowOnly
+                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "border-zinc-200 bg-white text-zinc-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400"
+                )}
+              >
+                DoFollow ({stats.dofollowCount})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFreeOnly((v) => !v)}
+                className={cn(
+                  "rounded-full border px-3 py-1 font-mono text-[11px] font-bold transition-colors",
+                  freeOnly
+                    ? "border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                    : "border-zinc-200 bg-white text-zinc-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400"
+                )}
+              >
+                {isZh ? "仅免费/Freemium" : "Free Only"}
+              </button>
+            </div>
+
+            <div className="relative w-full sm:w-60">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={isZh ? "搜索渠道名或关键词..." : "Filter directories..."}
+                className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-8 pr-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-[#0B0B0F] dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-zinc-100 bg-zinc-50/80 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:border-white/[0.06] dark:bg-white/[0.02]">
+                  <tr>
+                    <th className="px-4 py-3">{isZh ? "渠道名称" : "Directory"}</th>
+                    <th className="px-3 py-3 text-center">DR</th>
+                    <th className="hidden px-3 py-3 sm:table-cell">
+                      {isZh ? "外链属性" : "Link"}
+                    </th>
+                    <th className="hidden px-3 py-3 md:table-cell">
+                      {isZh ? "实战上榜技巧" : "Insider Tip"}
+                    </th>
+                    <th className="px-3 py-3">{isZh ? "提交进度" : "Status"}</th>
+                    <th className="px-4 py-3 text-right">{isZh ? "直达" : "Go"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
+                  {filteredDirs.map((dir) => {
+                    const currentStatus = statusMap[dir.id] || "todo";
+                    return (
+                      <tr
+                        key={dir.id}
+                        className="transition-colors hover:bg-zinc-50/80 dark:hover:bg-white/[0.02]"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-zinc-950 dark:text-white">
+                            {dir.name}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-zinc-500">
+                            <span>{dir.pricing}</span>
+                            <span>·</span>
+                            <span className="uppercase">{dir.region}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={cn(
+                              "inline-block rounded-md px-2 py-0.5 font-mono text-[11px] font-bold",
+                              dir.dr >= 80
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                                : dir.dr >= 65
+                                  ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"
+                                  : "bg-zinc-100 text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300"
+                            )}
+                          >
+                            {dir.dr}
+                          </span>
+                        </td>
+                        <td className="hidden px-3 py-3 sm:table-cell">
+                          <span
+                            className={cn(
+                              "rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold",
+                              dir.linkType === "DoFollow"
+                                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : "border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400"
+                            )}
+                          >
+                            {dir.linkType}
+                          </span>
+                        </td>
+                        <td className="hidden max-w-sm px-3 py-3 text-[11px] leading-relaxed text-zinc-600 md:table-cell dark:text-zinc-400">
+                          {isZh ? dir.tipZh : dir.tipEn}
+                        </td>
+                        <td className="px-3 py-3">
+                          <select
+                            value={currentStatus}
+                            onChange={(e) =>
+                              updateDirStatus(
+                                dir.id,
+                                e.target.value as SubmissionStatus
+                              )
+                            }
+                            aria-label={`Status for ${dir.name}`}
+                            className={cn(
+                              "h-7 rounded-lg border px-2 font-mono text-[11px] font-semibold focus:outline-none",
+                              currentStatus === "live"
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                : currentStatus === "submitted"
+                                  ? "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                  : "border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-white/10 dark:bg-black/40 dark:text-zinc-400"
+                            )}
+                          >
+                            <option value="todo">
+                              {isZh ? "待提交" : "To Do"}
+                            </option>
+                            <option value="submitted">
+                              {isZh ? "已提交" : "Submitted"}
+                            </option>
+                            <option value="live">
+                              {isZh ? "已收录 ✓" : "Live ✓"}
+                            </option>
+                            <option value="skipped">
+                              {isZh ? "跳过" : "Skip"}
+                            </option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <a
+                            href={dir.submitUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Submit to ${dir.name}`}
+                            title={isZh ? `前往 ${dir.name} 提交` : `Open ${dir.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:border-emerald-500/50 hover:text-emerald-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: AI 6-Platform Launch Copy Generator */}
+      {tab === "copy" && (
+        <div className="mt-6 space-y-5">
+          <form
+            onSubmit={handleGenerateCopy}
+            className="grid gap-4 rounded-3xl border border-zinc-200 bg-white p-6 sm:grid-cols-2 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+          >
+            <div>
+              <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                {isZh ? "目标用户群体" : "Target Audience"}
+              </label>
+              <input
+                type="text"
+                value={targetAudience}
+                onChange={(e) => setTargetAudience(e.target.value)}
+                className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                  {isZh ? "定价模式" : "Pricing"}
+                </label>
+                <input
+                  type="text"
+                  value={pricingText}
+                  onChange={(e) => setPricingText(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                  {isZh ? "创始人称呼" : "Maker Name"}
+                </label>
+                <input
+                  type="text"
+                  value={makerName}
+                  onChange={(e) => setMakerName(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                {isZh
+                  ? "为什么做这个产品 / 核心亮点（越具体，DeepSeek 生成的文案越像真人）"
+                  : "Founder Story / Why You Built It (Specific details make copy 10x better)"}
+              </label>
+              <textarea
+                rows={3}
+                value={story}
+                onChange={(e) => setStory(e.target.value)}
+                placeholder={
+                  isZh
+                    ? "例如：我每次发新产品都要花一整天整理 50 个导航站和写不同平台的文案，于是用 Next.js + DeepSeek 做了一键发布神器..."
+                    : "e.g., Every launch took me 2 days of copy-pasting forms across directories, so I automated the whole workflow..."
+                }
+                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+              <span className="font-mono text-[11px] text-zinc-500">
+                {copyProvider
+                  ? `Generated via ${copyProvider.toUpperCase()}`
+                  : isZh
+                    ? "一键生成：Product Hunt · Show HN · V2EX · Reddit · X Thread · 即刻"
+                    : "Generates: Product Hunt · Show HN · V2EX · Reddit · X Thread · Jike"}
+              </span>
+              <button
+                type="submit"
+                disabled={generatingCopy}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(52,211,153,0.3)] hover:bg-emerald-300 disabled:opacity-50"
+              >
+                {generatingCopy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {isZh ? "DeepSeek 一键生成 6 平台首发文案" : "Generate 6-Platform Launch Copy"}
+                </span>
+              </button>
+            </div>
+          </form>
+
+          {copyPack && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {(
+                [
+                  [
+                    "ph",
+                    "Product Hunt (Tagline + Maker First Comment)",
+                    `Tagline (<=60 chars):\n${copyPack.productHuntTagline}\n\nMaker First Comment:\n${copyPack.productHuntComment}`,
+                  ],
+                  ["hn", "Hacker News (Show HN)", copyPack.showHn],
+                  ["v2ex", "V2EX · 分享创造", copyPack.v2ex],
+                  ["x", "X / Twitter Launch Thread", copyPack.xThread],
+                  ["reddit", "Reddit r/SideProject", copyPack.reddit],
+                  ["jike", "即刻 / 小红书 独立开发", copyPack.jike],
+                ] as const
+              ).map(([id, title, body]) => (
+                <div
+                  key={id}
+                  className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                        {title}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(body);
+                          setCopiedKey(id);
+                          setTimeout(() => setCopiedKey(null), 1600);
+                        }}
+                        aria-label={`Copy ${title}`}
+                        title={copiedKey === id ? "Copied" : "Copy"}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+                      >
+                        {copiedKey === id ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                    <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                      {body}
+                    </pre>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: Product Hunt 1270x760 Gallery Poster Studio */}
+      {tab === "poster" && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          <div className="space-y-4 rounded-3xl border border-zinc-200 bg-white p-6 lg:col-span-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+            <h2 className="text-sm font-bold text-zinc-950 dark:text-white">
+              {isZh
+                ? "Product Hunt 标准宣传图（1270×760 PNG）"
+                : "Product Hunt Gallery Card (1270×760 PNG)"}
+            </h2>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500">
+                {isZh ? "配色主题" : "Theme"}
+              </label>
+              <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                {(["obsidian", "amber", "cobalt", "light"] as const).map(
+                  (t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setPosterTheme(t)}
+                      className={cn(
+                        "rounded-xl border px-2 py-1.5 font-mono text-[11px] font-semibold capitalize",
+                        posterTheme === t
+                          ? "border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                          : "border-zinc-200 text-zinc-500 dark:border-white/10"
+                      )}
+                    >
+                      {t}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500">
+                {isZh ? "左上角角标（英文更佳）" : "Top Badge"}
+              </label>
+              <input
+                type="text"
+                value={posterBadge}
+                onChange={(e) => setPosterBadge(e.target.value)}
+                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500">
+                {isZh ? "右上角指标标签" : "Metric Pill"}
+              </label>
+              <input
+                type="text"
+                value={posterMetric}
+                onChange={(e) => setPosterMetric(e.target.value)}
+                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500">
+                {isZh ? "3 个卖点标签（用 | 分隔）" : "3 Feature Pills (| separated)"}
+              </label>
+              <input
+                type="text"
+                value={posterBullets}
+                onChange={(e) => setPosterBullets(e.target.value)}
+                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+              />
+            </div>
+
+            <a
+              href={posterUrl}
+              download={`${productName.toLowerCase().replace(/\s+/g, "-")}-ph-1270x760.png`}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300"
+            >
+              <Download className="h-4 w-4" />
+              <span>{isZh ? "下载 1270×760 高清 PNG" : "Download 1270×760 PNG"}</span>
+            </a>
+          </div>
+
+          <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-black lg:col-span-7 dark:border-white/10">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={posterUrl}
+              alt="Product Hunt 1270x760 Launch Card"
+              className="aspect-[1270/760] w-full object-cover"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
