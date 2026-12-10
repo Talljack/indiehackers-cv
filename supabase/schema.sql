@@ -181,3 +181,25 @@ create policy "Anyone can create claim verification checks"
 create policy "Claim verification checks are readable"
   on public.claim_requests for select
   using (true);
+
+-- Direct Business Inquiries (Hire / Acquire / Sponsor / Collab)
+create table if not exists public.inquiries (
+  id uuid primary key default gen_random_uuid(),
+  profile_username text not null,
+  sender_name text not null,
+  sender_email text not null,
+  intent text not null
+    check (intent in ('hire', 'acquire', 'sponsor', 'collab')),
+  budget text,
+  message text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_inquiries_username
+  on public.inquiries (lower(profile_username), created_at desc);
+
+alter table public.inquiries enable row level security;
+
+create policy "Anyone can send a maker inquiry"
+  on public.inquiries for insert
+  with check (true);

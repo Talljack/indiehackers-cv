@@ -154,12 +154,42 @@ export function DashboardClient() {
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
+  const [stripeProvider, setStripeProvider] = useState<
+    "stripe" | "lemonsqueezy" | "polar"
+  >("stripe");
   const [stripeKey, setStripeKey] = useState("");
   const [stripeLoading, setStripeLoading] = useState(false);
   const [stripeMsg, setStripeMsg] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  // Live Proof Embed Widget state
+  const [widgetTheme, setWidgetTheme] = useState<"dark" | "light">("dark");
+  const [widgetPosition, setWidgetPosition] = useState<
+    "bottom-right" | "bottom-left"
+  >("bottom-right");
+  const [copiedWidget, setCopiedWidget] = useState(false);
+
+  // Milestone Card Studio + AI Build-in-Public Post Generator state
+  const [milestoneType, setMilestoneType] = useState<
+    "first_dollar" | "mrr_milestone" | "new_launch" | "graveyard_lesson"
+  >("mrr_milestone");
+  const [milestoneMetric, setMilestoneMetric] = useState("$1,200/mo");
+  const [milestoneHeadline, setMilestoneHeadline] = useState(
+    "Crossed a new monthly recurring revenue milestone!"
+  );
+  const [milestoneSubtext, setMilestoneSubtext] = useState(
+    "Building in public, shipping focused micro-SaaS tools every week."
+  );
+  const [generatingPosts, setGeneratingPosts] = useState(false);
+  const [generatedPosts, setGeneratedPosts] = useState<{
+    x: string;
+    jike: string;
+    xhs: string;
+    provider?: string;
+  } | null>(null);
+  const [copiedPlatform, setCopiedPlatform] = useState<string | null>(null);
 
   const [githubInput, setGithubInput] = useState(profile.githubHandle || "");
   const [githubLoading, setGithubLoading] = useState(false);
@@ -452,8 +482,13 @@ export function DashboardClient() {
     e.preventDefault();
     setStripeLoading(true);
     setStripeMsg(null);
+    const endpointMap = {
+      stripe: "/api/verify/stripe",
+      lemonsqueezy: "/api/verify/lemonsqueezy",
+      polar: "/api/verify/polar",
+    } as const;
     try {
-      const res = await fetch("/api/verify/stripe", {
+      const res = await fetch(endpointMap[stripeProvider], {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ apiKey: stripeKey }),
@@ -467,18 +502,72 @@ export function DashboardClient() {
       } else {
         setProfile((prev) => ({
           ...prev,
-          revenueSource: "stripe_verified",
+          revenueSource:
+            stripeProvider === "lemonsqueezy"
+              ? "lemonsqueezy_verified"
+              : "stripe_verified",
           totalMrr: data.mrr,
         }));
+        const label =
+          stripeProvider === "stripe"
+            ? "Stripe"
+            : stripeProvider === "lemonsqueezy"
+              ? "Lemon Squeezy"
+              : "Polar.sh";
         setStripeMsg({
           type: "ok",
-          text: `Verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions (${data.mode} mode).`,
+          text: `${label} verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions.`,
         });
       }
     } catch {
-      setStripeMsg({ type: "err", text: "Network error verifying Stripe." });
+      setStripeMsg({ type: "err", text: "Network error verifying revenue." });
     } finally {
       setStripeLoading(false);
+    }
+  };
+
+  const milestoneCardUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      type: milestoneType,
+      username: profile.username || "maker",
+      name: profile.name || "Maker",
+      metric: milestoneMetric,
+      headline: milestoneHeadline,
+      subtext: milestoneSubtext,
+    });
+    return `/api/og/milestone?${params.toString()}`;
+  }, [
+    milestoneType,
+    profile.username,
+    profile.name,
+    milestoneMetric,
+    milestoneHeadline,
+    milestoneSubtext,
+  ]);
+
+  const handleGenerateMilestonePosts = async () => {
+    setGeneratingPosts(true);
+    try {
+      const res = await fetch("/api/ai/milestone-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: milestoneType,
+          name: profile.name || "Maker",
+          username: profile.username || "maker",
+          metric: milestoneMetric,
+          headline: milestoneHeadline,
+          subtext: milestoneSubtext,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setGeneratedPosts(data);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setGeneratingPosts(false);
     }
   };
 
@@ -1261,10 +1350,51 @@ export function DashboardClient() {
           >
             <div className="flex items-center gap-2 text-sm font-bold text-white">
               <ShieldCheck className="h-5 w-5 text-emerald-400" />
-              <h2>{dict.dashboard.stripeTitle}</h2>
+              <h2>
+                {isZh
+                  ? "多平台收入核验（只读 API Key）"
+                  : "Revenue Verification (Read-Only API Key)"}
+              </h2>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-              {dict.dashboard.stripeDesc}
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["stripe", "Stripe"],
+                  ["lemonsqueezy", "Lemon Squeezy"],
+                  ["polar", "Polar.sh"],
+                ] as const
+              ).map(([prov, label]) => (
+                <button
+                  key={prov}
+                  type="button"
+                  onClick={() => {
+                    setStripeProvider(prov);
+                    setStripeKey("");
+                    setStripeMsg(null);
+                  }}
+                  className={cn(
+                    "rounded-xl border px-3 py-1 text-[11px] font-semibold transition-colors",
+                    stripeProvider === prov
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
+              {stripeProvider === "stripe"
+                ? dict.dashboard.stripeDesc
+                : stripeProvider === "lemonsqueezy"
+                  ? isZh
+                    ? "粘贴 Lemon Squeezy 只读 API Key，服务端自动汇总活跃订阅 MRR（覆盖常见出海 MoR 收款）。"
+                    : "Paste your Lemon Squeezy API key to verify active subscription MRR server-side."
+                  : isZh
+                    ? "粘贴含 subscriptions:read 权限的 Polar.sh Access Token，自动同步真实月经常性收入。"
+                    : "Paste a Polar.sh Organization Access Token (subscriptions:read) to sync active MRR."}
             </p>
 
             <div className="mt-4 space-y-3">
@@ -1272,7 +1402,13 @@ export function DashboardClient() {
                 type="password"
                 value={stripeKey}
                 onChange={(e) => setStripeKey(e.target.value)}
-                placeholder={dict.dashboard.stripeKeyPlaceholder}
+                placeholder={
+                  stripeProvider === "stripe"
+                    ? "rk_live_..."
+                    : stripeProvider === "lemonsqueezy"
+                      ? "eyJ0eXAiOiJKV1Qi..."
+                      : "polar_oat_..."
+                }
                 className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
               />
               <button
@@ -1598,6 +1734,256 @@ export function DashboardClient() {
               )}
               <span>{copiedBadge ? "Copied Markdown!" : "Copy README Badge"}</span>
             </button>
+          </div>
+
+          {/* 1-Line Embeddable Live Proof Website Widget */}
+          <div className="mt-5 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.04] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-white">
+                  {isZh
+                    ? "1 行代码官网 Live Proof 悬浮挂件"
+                    : "1-Line Website Live Proof Widget"}
+                </h3>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {isZh
+                    ? "贴到你每个 SaaS 产品的官网 HTML 中，展示真实开发者背书并为你的产品矩阵互相导流。"
+                    : "Drop one script tag into your SaaS landing page to show verified builder proof and cross-promote your CV."}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={widgetTheme}
+                  onChange={(e) =>
+                    setWidgetTheme(e.target.value as "dark" | "light")
+                  }
+                  aria-label="Widget theme"
+                  className="h-8 rounded-lg border border-white/15 bg-black/60 px-2 font-mono text-[11px] text-zinc-200"
+                >
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                </select>
+                <select
+                  value={widgetPosition}
+                  onChange={(e) =>
+                    setWidgetPosition(
+                      e.target.value as "bottom-right" | "bottom-left"
+                    )
+                  }
+                  aria-label="Widget position"
+                  className="h-8 rounded-lg border border-white/15 bg-black/60 px-2 font-mono text-[11px] text-zinc-200"
+                >
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="bottom-left">Bottom Left</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Live Visual Preview of Floating Pill */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 p-4">
+              <div
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs shadow-lg",
+                  widgetTheme === "dark"
+                    ? "border-white/15 bg-[#0B0B0F] text-zinc-100"
+                    : "border-zinc-200 bg-white text-zinc-900"
+                )}
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+                <span>
+                  Built by <strong>{profile.name}</strong>
+                </span>
+                <span className="opacity-35">·</span>
+                <span className="font-mono font-bold text-emerald-500">
+                  {formatMrr(profile.totalMrr)}/mo
+                </span>
+                <span className="opacity-35">·</span>
+                <span className="font-mono text-[11px] opacity-70">
+                  {profile.products.length} shipped
+                </span>
+                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
+                  indiehackers.cv
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const origin = window.location.origin;
+                  const u = encodeURIComponent(profile.username || "maker");
+                  const code = `<script async src="${origin}/api/widget/${u}?theme=${widgetTheme}&position=${widgetPosition}&mrr=${profile.totalMrr}&products=${profile.products.length}&name=${encodeURIComponent(profile.name)}"></script>`;
+                  await navigator.clipboard.writeText(code);
+                  setCopiedWidget(true);
+                  setTimeout(() => setCopiedWidget(false), 1800);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/15 px-3 font-mono text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
+              >
+                {copiedWidget ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {copiedWidget
+                    ? isZh
+                      ? "已复制 Script！"
+                      : "Copied Script!"
+                    : isZh
+                      ? "复制 1 行嵌入代码"
+                      : "Copy 1-Line Script"}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Milestone Card Studio + AI Build-in-Public Post Generator */}
+          <div className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.03] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-white">
+                  {isZh
+                    ? "🎉 里程碑海报工坊 + AI 发帖助手（X / 即刻 / 小红书）"
+                    : "🎉 Milestone Card Studio + AI Build-in-Public Writer"}
+                </h3>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {isZh
+                    ? "每次赚到首笔收入、MRR 破新高或发布新品，30 秒生成庆祝海报与三平台专属文案。"
+                    : "Generate a crisp 1200×630 celebration card + native X, Jike, and Xiaohongshu posts in one click."}
+                </p>
+              </div>
+              <a
+                href={milestoneCardUrl}
+                download={`${profile.username || "maker"}-${milestoneType}.png`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                <span>{isZh ? "下载海报 PNG" : "Download PNG"}</span>
+              </a>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["first_dollar", isZh ? "首笔 $1 收入" : "First Dollar", "$1 -> $100", "Just made my first internet dollar!"],
+                  ["mrr_milestone", isZh ? "MRR 新高" : "MRR Milestone", `${formatMrr(profile.totalMrr)}/mo`, "Crossed a new monthly recurring revenue milestone!"],
+                  ["new_launch", isZh ? "新品上线" : "New Launch", "SHIPPED v1.0", `Just launched ${profile.products[0]?.name || "my new product"} in public!`],
+                  ["graveyard_lesson", isZh ? "关停复盘" : "Shipped & Learned", "LESSON LOG", "Shutting down an experiment & sharing 3 honest lessons."],
+                ] as const
+              ).map(([key, label, defaultMetric, defaultHead]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setMilestoneType(key);
+                    setMilestoneMetric(defaultMetric);
+                    setMilestoneHeadline(defaultHead);
+                  }}
+                  className={cn(
+                    "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    milestoneType === key
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <input
+                type="text"
+                value={milestoneMetric}
+                onChange={(e) => setMilestoneMetric(e.target.value)}
+                placeholder="$1,000/mo"
+                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs font-bold text-emerald-300 focus:border-emerald-500/50 focus:outline-none"
+              />
+              <input
+                type="text"
+                value={milestoneHeadline}
+                onChange={(e) => setMilestoneHeadline(e.target.value)}
+                placeholder="Milestone headline (English for PNG)"
+                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none sm:col-span-2"
+              />
+              <input
+                type="text"
+                value={milestoneSubtext}
+                onChange={(e) => setMilestoneSubtext(e.target.value)}
+                placeholder="Short context or takeaway"
+                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-300 focus:border-emerald-500/50 focus:outline-none sm:col-span-2"
+              />
+              <button
+                type="button"
+                onClick={handleGenerateMilestonePosts}
+                disabled={generatingPosts}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+              >
+                {generatingPosts ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {isZh
+                    ? "AI 生成三平台发帖文案"
+                    : "Generate X / Jike / XHS Posts"}
+                </span>
+              </button>
+            </div>
+
+            <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={milestoneCardUrl}
+                alt="Milestone card preview"
+                className="aspect-[1200/630] w-full object-cover"
+              />
+            </div>
+
+            {generatedPosts && (
+              <div className="mt-4 grid gap-3 md:grid-cols-3">
+                {(
+                  [
+                    ["x", "X / Twitter (EN)", generatedPosts.x],
+                    ["jike", "即刻 (中文)", generatedPosts.jike],
+                    ["xhs", "小红书 (中文)", generatedPosts.xhs],
+                  ] as const
+                ).map(([pid, title, body]) => (
+                  <div
+                    key={pid}
+                    className="flex flex-col justify-between rounded-xl border border-white/10 bg-black/50 p-3.5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[11px] font-bold text-emerald-300">
+                          {title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(body);
+                            setCopiedPlatform(pid);
+                            setTimeout(() => setCopiedPlatform(null), 1600);
+                          }}
+                          aria-label={`Copy ${title} post`}
+                          className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-zinc-300 hover:bg-white/10"
+                        >
+                          {copiedPlatform === pid ? (
+                            <Check className="h-3 w-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                          <span>{copiedPlatform === pid ? "Copied" : "Copy"}</span>
+                        </button>
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap text-[11px] leading-relaxed text-zinc-300">
+                        {body}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

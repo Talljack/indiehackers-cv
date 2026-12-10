@@ -14,31 +14,25 @@ export function Navbar() {
   const { theme, toggleTheme } = useSiteTheme();
 
   const navItems = [
-    { href: "/#directory", label: dict.nav.explore, active: pathname === "/" },
+    {
+      href: "/#directory",
+      label: locale === "zh" ? "实力榜" : "Makers",
+      active: pathname === "/",
+    },
     {
       href: "/stories",
-      label: dict.nav.stories,
+      label: locale === "zh" ? "案例库" : "Playbooks",
       active: pathname.startsWith("/stories"),
     },
     {
       href: "/radar",
-      label: locale === "zh" ? "每日雷达" : "Daily Radar",
+      label: locale === "zh" ? "每日雷达" : "Radar",
       active: pathname.startsWith("/radar"),
-    },
-    {
-      href: "/submit",
-      label: locale === "zh" ? "推荐/投稿" : "Submit",
-      active: pathname.startsWith("/submit"),
     },
     {
       href: "/pricing",
       label: locale === "zh" ? "定价" : "Pricing",
       active: pathname.startsWith("/pricing"),
-    },
-    {
-      href: "/dashboard",
-      label: dict.nav.dashboard,
-      active: pathname.startsWith("/dashboard"),
     },
   ];
 
@@ -69,7 +63,7 @@ export function Navbar() {
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                "rounded-lg px-3 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/60",
                 item.active
                   ? "bg-zinc-900/10 text-zinc-950 dark:bg-white/10 dark:text-white"
                   : "text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"

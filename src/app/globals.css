@@ -96,3 +96,26 @@ html.dark .bg-grid-pattern {
 .animate-float-subtle {
   animation: float-subtle 6s ease-in-out infinite;
 }
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  html,
+  html.dark body {
+    background: #ffffff !important;
+    color: #09090b !important;
+  }
+
+  .bento-card {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border-color: #e4e4e7 !important;
+    background: #ffffff !important;
+    color: #09090b !important;
+  }
+}

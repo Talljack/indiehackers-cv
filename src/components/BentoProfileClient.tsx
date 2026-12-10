@@ -14,7 +14,11 @@ import {
   GitCommitHorizontal,
   Globe,
   Image as ImageIcon,
+  Loader2,
+  Mail,
   MapPin,
+  Printer,
+  Send,
   Share2,
   Skull,
   Sparkles,
@@ -224,14 +228,29 @@ export function BentoProfileClient({
   initialProfile: MakerProfile | null;
   requestedUsername: string;
 }) {
-  const { dict, tText } = useI18n();
+  const { locale, dict, tText } = useI18n();
+  const isZh = locale === "zh";
   const { theme: siteTheme } = useSiteTheme();
   const [profile, setProfile] = useState<MakerProfile | null>(initialProfile);
   const [copied, setCopied] = useState(false);
   const [copiedBadge, setCopiedBadge] = useState(false);
+  const [copiedWidget, setCopiedWidget] = useState(false);
   const [themeOverride, setThemeOverride] = useState<ProfileTheme | null>(null);
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [inqName, setInqName] = useState("");
+  const [inqEmail, setInqEmail] = useState("");
+  const [inqIntent, setInqIntent] = useState<
+    "hire" | "acquire" | "sponsor" | "collab"
+  >("collab");
+  const [inqBudget, setInqBudget] = useState("");
+  const [inqMessage, setInqMessage] = useState("");
+  const [inqSending, setInqSending] = useState(false);
+  const [inqStatus, setInqStatus] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     if (initialProfile) return;
@@ -341,6 +360,57 @@ export function BentoProfileClient({
     setTimeout(() => setCopiedBadge(false), 1800);
   };
 
+  const handleCopyWidgetSnippet = async () => {
+    const origin = window.location.origin;
+    const snippet = `<script async src="${origin}/api/widget/${encodeURIComponent(profile.username)}?theme=dark"></script>`;
+    await navigator.clipboard.writeText(snippet);
+    setCopiedWidget(true);
+    setTimeout(() => setCopiedWidget(false), 1800);
+  };
+
+  const handleSendInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInqSending(true);
+    setInqStatus(null);
+    try {
+      const res = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileUsername: profile.username,
+          senderName: inqName,
+          senderEmail: inqEmail,
+          intent: inqIntent,
+          budget: inqBudget || undefined,
+          message: inqMessage,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setInqStatus({
+          type: "err",
+          text: data.error || "Failed to send message.",
+        });
+      } else {
+        setInqStatus({
+          type: "ok",
+          text: isZh
+            ? `已记录发送给 ${profile.name} 的合作意向！`
+            : `Your inquiry for ${profile.name} has been sent!`,
+        });
+        setInqMessage("");
+        setInqBudget("");
+      }
+    } catch {
+      setInqStatus({
+        type: "err",
+        text: isZh ? "网络异常，请稍后重试。" : "Network error sending message.",
+      });
+    } finally {
+      setInqSending(false);
+    }
+  };
+
   const handleCopyLink = async () => {
     const url = `${window.location.origin}/${profile.username}`;
     await navigator.clipboard.writeText(url);
@@ -410,7 +480,7 @@ export function BentoProfileClient({
 
       <div className="relative z-10 mx-auto max-w-5xl px-4 pt-8 sm:px-6">
         {/* Top utility row */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/#directory"
             className={cn(
@@ -472,6 +542,35 @@ export function BentoProfileClient({
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              aria-label={isZh ? "打印 / 导出 PDF 简历" : "Export PDF Resume"}
+              title={isZh ? "导出 PDF 简历" : "Export PDF Resume"}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors",
+                cardClass
+              )}
+            >
+              <Printer className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setInqStatus(null);
+                setContactModalOpen(true);
+              }}
+              aria-label={isZh ? "联系合作 / 收购 / 赞助" : "Contact / Hire / Sponsor"}
+              title={isZh ? "联系合作 / 收购 / 赞助" : "Contact / Hire / Sponsor"}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors hover:border-emerald-500/50",
+                cardClass
+              )}
+            >
+              <Mail className="h-3.5 w-3.5 text-emerald-500" />
             </button>
 
             <button
@@ -1071,6 +1170,40 @@ export function BentoProfileClient({
               </button>
             </div>
 
+            {/* Live 1-Line Website Embed Widget */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div>
+                <div className="font-mono text-[11px] font-semibold text-zinc-200">
+                  {isZh
+                    ? "1 行代码官网 Live Proof 悬浮挂件"
+                    : "1-Line Website Live Proof Widget"}
+                </div>
+                <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                  &lt;script async src=&quot;.../api/widget/{profile.username}&quot;&gt;&lt;/script&gt;
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyWidgetSnippet}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 font-mono text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                {copiedWidget ? (
+                  <Check className="h-3 w-3" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                <span>
+                  {copiedWidget
+                    ? isZh
+                      ? "已复制代码!"
+                      : "Copied Script!"
+                    : isZh
+                      ? "复制挂件代码"
+                      : "Copy Embed Script"}
+                </span>
+              </button>
+            </div>
+
             <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
               <button
                 type="button"
@@ -1104,6 +1237,147 @@ export function BentoProfileClient({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Direct Business Inquiry Modal (Hire / Acquire / Sponsor / Collab) */}
+      {contactModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
+          onClick={() => setContactModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSendInquiry}
+            className="w-full max-w-lg rounded-3xl border border-white/15 bg-[#0C0C11] p-6 text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold">
+                  {isZh
+                    ? `联系 ${profile.name}`
+                    : `Contact ${profile.name}`}
+                </h3>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  {isZh
+                    ? "合作咨询、远程外包、项目收购或赞助合作"
+                    : "Hiring, contract work, acquisition, or sponsorship inquiry"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setContactModalOpen(false)}
+                aria-label="Close contact modal"
+                className="rounded-xl p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["collab", isZh ? "产品合作" : "Collab"],
+                  ["hire", isZh ? "远程 / 外包" : "Hire / Contract"],
+                  ["acquire", isZh ? "项目收购" : "Acquire"],
+                  ["sponsor", isZh ? "广告赞助" : "Sponsor"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setInqIntent(key)}
+                  className={cn(
+                    "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    inqIntent === key
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                required
+                value={inqName}
+                onChange={(e) => setInqName(e.target.value)}
+                placeholder={isZh ? "你的称呼 *" : "Your Name *"}
+                className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none"
+              />
+              <input
+                type="email"
+                required
+                value={inqEmail}
+                onChange={(e) => setInqEmail(e.target.value)}
+                placeholder={isZh ? "你的邮箱 *" : "Your Email *"}
+                className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none"
+              />
+            </div>
+
+            <input
+              type="text"
+              value={inqBudget}
+              onChange={(e) => setInqBudget(e.target.value)}
+              placeholder={
+                isZh
+                  ? "预算范围（选填，例如 $2k-$5k）"
+                  : "Budget range (optional, e.g. $2k-$5k)"
+              }
+              className="mt-3 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none"
+            />
+
+            <textarea
+              rows={4}
+              required
+              value={inqMessage}
+              onChange={(e) => setInqMessage(e.target.value)}
+              placeholder={
+                isZh
+                  ? "简述你的合作需求、时间线或感兴趣的产品..."
+                  : "Briefly share what you'd like to collaborate on..."
+              }
+              className="mt-3 w-full rounded-xl border border-white/10 bg-black/50 p-3 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none"
+            />
+
+            {inqStatus && (
+              <div
+                className={cn(
+                  "mt-3 rounded-xl px-3.5 py-2.5 text-xs font-medium",
+                  inqStatus.type === "ok"
+                    ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                    : "border border-red-500/30 bg-red-500/10 text-red-300"
+                )}
+              >
+                {inqStatus.text}
+              </div>
+            )}
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setContactModalOpen(false)}
+                className="h-9 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-medium text-zinc-300 hover:bg-white/10"
+              >
+                {isZh ? "关闭" : "Cancel"}
+              </button>
+              <button
+                type="submit"
+                disabled={inqSending}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+              >
+                {inqSending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                <span>{isZh ? "发送合作意向" : "Send Inquiry"}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

@@ -22,7 +22,7 @@ const CATEGORIES: StoryCategory[] = [
 ];
 
 export function StoriesIndexClient({ entries }: { entries: StoryEntry[] }) {
-  const { dict, tText } = useI18n();
+  const { locale, dict, tText } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<
     StoryCategory | "all"
   >("all");
@@ -34,17 +34,27 @@ export function StoriesIndexClient({ entries }: { entries: StoryEntry[] }) {
 
   return (
     <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="max-w-2xl">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-          <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
-          <span>Indie Hacker Learning Library</span>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            <BookOpen className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Indie Hacker Learning Library</span>
+          </div>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
+            {dict.stories.title}
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
+            {dict.stories.subtitle}
+          </p>
         </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
-          {dict.stories.title}
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-          {dict.stories.subtitle}
-        </p>
+
+        <Link
+          href="/submit"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-800 shadow-xs transition-colors hover:border-emerald-500/40 hover:text-emerald-600 dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-emerald-500/40 dark:hover:text-emerald-300"
+        >
+          <span>{locale === "zh" ? "推荐独立开发者 / 投稿" : "Nominate a Maker"}</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
 
       {/* Category Filter */}
@@ -55,8 +65,8 @@ export function StoriesIndexClient({ entries }: { entries: StoryEntry[] }) {
           className={cn(
             "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
             selectedCategory === "all"
-              ? "bg-emerald-400 text-zinc-950 shadow-[0_0_16px_rgba(52,211,153,0.3)]"
-              : "border border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:text-white"
+              ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
+              : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
           )}
         >
           {dict.stories.allCategories}
@@ -69,8 +79,8 @@ export function StoriesIndexClient({ entries }: { entries: StoryEntry[] }) {
             className={cn(
               "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
               selectedCategory === cat
-                ? "bg-emerald-400 text-zinc-950 shadow-[0_0_16px_rgba(52,211,153,0.3)]"
-                : "border border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:text-white"
+                ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
+                : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
             )}
           >
             {dict.stories.categories[cat]}
