@@ -13,6 +13,104 @@ const InquirySchema = z.object({
   message: z.string().min(10).max(1500),
 });
 
+const PatchInquirySchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["new", "replied", "archived"]),
+});
+
+export async function GET() {
+  try {
+    const supabase = await createServerSupabase();
+    if (!supabase) {
+      return NextResponse.json({
+        configured: false,
+        inquiries: [],
+      });
+    }
+
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("user_id", userData.user.id)
+      .maybeSingle();
+
+    if (!profile?.username) {
+      return NextResponse.json({
+        configured: true,
+        username: null,
+        inquiries: [],
+      });
+    }
+
+    const { data, error } = await supabase
+      .from("inquiries")
+      .select(
+        "id, profile_username, sender_name, sender_email, intent, budget, message, status, created_at"
+      )
+      .ilike("profile_username", profile.username)
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      configured: true,
+      username: profile.username,
+      inquiries: data ?? [],
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to load inquiries right now." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const supabase = await createServerSupabase();
+    if (!supabase) {
+      return NextResponse.json(
+        { error: "Supabase not configured." },
+        { status: 503 }
+      );
+    }
+
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const parsed = PatchInquirySchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
+    }
+
+    const { error } = await supabase
+      .from("inquiries")
+      .update({ status: parsed.data.status })
+      .eq("id", parsed.data.id);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to update inquiry status." },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const json = await request.json();
@@ -36,6 +134,7 @@ export async function POST(request: Request) {
       intent: d.intent,
       budget: d.budget?.trim() || null,
       message: d.message.trim(),
+      status: "new",
       created_at: new Date().toISOString(),
     };
 

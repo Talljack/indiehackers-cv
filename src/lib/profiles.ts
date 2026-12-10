@@ -25,6 +25,7 @@ interface DbProfileRow {
   github_repos: number | null;
   github_stars: number | null;
   tech_stack: string[] | null;
+  milestones?: unknown;
   products?: DbProductRow[];
 }
 
@@ -39,6 +40,8 @@ interface DbProductRow {
   status: MakerProduct["status"] | null;
   mrr: number | null;
   exit_price: string | null;
+  for_sale?: boolean | null;
+  asking_price?: string | null;
   users_label: string | null;
   launched_year: number | null;
   tech_stack: string[] | null;
@@ -67,6 +70,8 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     status: p.status || "active",
     mrr: p.mrr ?? 0,
     exitPrice: p.exit_price || undefined,
+    forSale: Boolean(p.for_sale),
+    askingPrice: p.asking_price || undefined,
     users: p.users_label || undefined,
     launchedYear: p.launched_year ?? new Date().getFullYear(),
     techStack: p.tech_stack ?? [],
@@ -121,7 +126,11 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     },
     techStack: row.tech_stack ?? ["Next.js", "TypeScript", "Supabase"],
     products,
-    milestones: [],
+    milestones: Array.isArray(row.milestones)
+      ? (row.milestones as MakerProfile["milestones"]).filter(
+          (m) => m && typeof m.year === "string" && m.title
+        )
+      : [],
   };
 }
 

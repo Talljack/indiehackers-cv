@@ -21,7 +21,7 @@ create table if not exists public.profiles (
   is_curated boolean not null default false,
   is_claimed boolean not null default true,
   revenue_source text not null default 'public_reported'
-    check (revenue_source in ('stripe_verified', 'lemonsqueezy_verified', 'public_reported')),
+    check (revenue_source in ('stripe_verified', 'lemonsqueezy_verified', 'polar_verified', 'paddle_verified', 'revenuecat_verified', 'public_reported')),
   total_mrr integer not null default 0,
   x_handle text,
   github_handle text,
@@ -30,6 +30,7 @@ create table if not exists public.profiles (
   github_repos integer not null default 0,
   github_stars integer not null default 0,
   tech_stack text[] not null default '{}',
+  milestones jsonb not null default '[]'::jsonb,
   plan text not null default 'free'
     check (plan in ('free', 'pro', 'lifetime')),
   custom_domain text,
@@ -51,6 +52,8 @@ create table if not exists public.products (
     check (status in ('active', 'acquired', 'graveyard')),
   mrr integer not null default 0,
   exit_price text,
+  for_sale boolean not null default false,
+  asking_price text,
   users_label text,
   launched_year integer default extract(year from now())::integer,
   tech_stack text[] not null default '{}',
@@ -192,6 +195,8 @@ create table if not exists public.inquiries (
     check (intent in ('hire', 'acquire', 'sponsor', 'collab')),
   budget text,
   message text not null,
+  status text not null default 'new'
+    check (status in ('new', 'replied', 'archived')),
   created_at timestamptz not null default now()
 );
 
@@ -203,3 +208,23 @@ alter table public.inquiries enable row level security;
 create policy "Anyone can send a maker inquiry"
   on public.inquiries for insert
   with check (true);
+
+create policy "Makers can read inquiries for their own profile"
+  on public.inquiries for select
+  using (
+    exists (
+      select 1 from public.profiles p
+      where lower(p.username) = lower(inquiries.profile_username)
+        and p.user_id = auth.uid()
+    )
+  );
+
+create policy "Makers can update inquiries for their own profile"
+  on public.inquiries for update
+  using (
+    exists (
+      select 1 from public.profiles p
+      where lower(p.username) = lower(inquiries.profile_username)
+        and p.user_id = auth.uid()
+    )
+  );

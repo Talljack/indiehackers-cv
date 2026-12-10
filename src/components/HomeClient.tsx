@@ -23,7 +23,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
 import { SpotlightCard } from "@/components/SpotlightCard";
 
-type FilterMode = "all" | "verified" | "curated" | "exits";
+type FilterMode = "all" | "verified" | "curated" | "exits" | "hire" | "for_sale";
 type SortMode = "mrr" | "commits" | "products";
 type ViewMode = "grid" | "table";
 
@@ -127,6 +127,20 @@ export function HomeClient({
       if (
         filter === "exits" &&
         !m.products.some((p) => p.status === "acquired")
+      ) {
+        return false;
+      }
+      if (
+        filter === "hire" &&
+        m.status !== "open_to_work" &&
+        m.status !== "seeking_cofounder"
+      ) {
+        return false;
+      }
+      if (
+        filter === "for_sale" &&
+        m.status !== "open_to_acquire" &&
+        !m.products.some((p) => p.forSale)
       ) {
         return false;
       }
@@ -506,8 +520,10 @@ export function HomeClient({
               [
                 ["all", dict.home.filterAll],
                 ["curated", dict.home.filterCurated],
-                ["exits", dict.home.filterExits],
                 ["verified", dict.home.filterVerified],
+                ["exits", dict.home.filterExits],
+                ["hire", locale === "zh" ? "可接单 / 联创" : "Hire / Collab"],
+                ["for_sale", locale === "zh" ? "项目待售" : "For Sale"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -875,6 +891,94 @@ export function HomeClient({
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* Featured Indie Sponsor Showcase (B2Indie Monetization Slot) */}
+      <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+        <div className="rounded-3xl border border-zinc-200/90 bg-white/80 p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                {locale === "zh"
+                  ? "FEATURED INDIE SLOTS · 独立产品精选位"
+                  : "FEATURED INDIE SLOTS · COMMUNITY SPONSORS"}
+              </span>
+              <h3 className="mt-1 text-base font-bold text-zinc-950 dark:text-white">
+                {locale === "zh"
+                  ? "把你的独立 SaaS 展示给全球 Builder 与早期付费用户"
+                  : "Put your indie SaaS in front of builders, buyers & early adopters"}
+              </h3>
+            </div>
+            <Link
+              href="/pricing"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-1.5 font-mono text-xs font-bold text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+            >
+              <span>
+                {locale === "zh"
+                  ? "预订推广位 · $49/周"
+                  : "Book a Slot · $49/wk"}
+              </span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <Link
+              href="/dashboard"
+              className="group flex items-center justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 transition-all hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-white/[0.025] dark:hover:border-emerald-500/35"
+            >
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-lg">
+                  ⚡
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-zinc-950 dark:text-white">
+                      {locale === "zh"
+                        ? "GitHub 一键生成 Proof-of-Work 履历"
+                        : "1-Click GitHub Proof-of-Work CV"}
+                    </span>
+                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      NEW
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                    {locale === "zh"
+                      ? "支持 Stripe / Lemon Squeezy / Polar / Paddle / RevenueCat 五大平台 MRR 核验与 JSON API"
+                      : "Verify MRR via Stripe, Lemon Squeezy, Polar, Paddle or RevenueCat + live JSON CV API."}
+                  </p>
+                </div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-400" />
+            </Link>
+
+            <Link
+              href="/submit"
+              className="group flex items-center justify-between gap-4 rounded-2xl border border-dashed border-amber-500/35 bg-amber-500/[0.04] p-4 transition-all hover:border-amber-400/60 hover:bg-amber-500/[0.08]"
+            >
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-lg">
+                  📣
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-zinc-950 dark:text-white">
+                      {locale === "zh"
+                        ? "虚位以待 · 展示你的新品或待售项目"
+                        : "Open Sponsor Slot · Showcase Your Launch"}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                    {locale === "zh"
+                      ? "全站首页曝光 + DoFollow 外链 + 每日雷达推荐，适合新品冷启动或 Micro-SaaS 寻找买家。"
+                      : "Homepage visibility + DoFollow link + Daily Radar feature for launches or Micro-SaaS exits."}
+                  </p>
+                </div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+          </div>
         </div>
       </section>
 

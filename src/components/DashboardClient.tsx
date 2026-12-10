@@ -4,22 +4,28 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  Archive,
   BadgeCheck,
   BarChart3,
   Check,
+  Code2,
   Copy,
   Crown,
+  Download,
   ExternalLink,
   GitCommitHorizontal,
   Globe,
   Image as ImageIcon,
+  Inbox,
   Loader2,
+  Mail,
   MousePointerClick,
   Plus,
   Save,
   Share2,
   ShieldCheck,
   Sparkles,
+  Tag,
   Trash2,
   Eye,
 } from "lucide-react";
@@ -41,7 +47,19 @@ import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
 
-type TabKey = "profile" | "products" | "verify" | "analytics" | "share";
+type TabKey = "profile" | "products" | "verify" | "inbox" | "analytics" | "share";
+
+interface InquiryRecord {
+  id: string;
+  profile_username: string;
+  sender_name: string;
+  sender_email: string;
+  intent: "hire" | "acquire" | "sponsor" | "collab";
+  budget: string | null;
+  message: string;
+  status: "new" | "replied" | "archived";
+  created_at: string;
+}
 
 function createDefaultProfile(username: string): MakerProfile {
   const clean = slugifyUsername(username) || "alex";
@@ -156,7 +174,7 @@ export function DashboardClient() {
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   const [stripeProvider, setStripeProvider] = useState<
-    "stripe" | "lemonsqueezy" | "polar"
+    "stripe" | "lemonsqueezy" | "polar" | "paddle" | "revenuecat"
   >("stripe");
   const [stripeKey, setStripeKey] = useState("");
   const [stripeLoading, setStripeLoading] = useState(false);
@@ -164,6 +182,19 @@ export function DashboardClient() {
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  // 1-Click GitHub Auto-Import CV state
+  const [importGithubHandle, setImportGithubHandle] = useState("");
+  const [importingGithub, setImportingGithub] = useState(false);
+  const [importMsg, setImportMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  // Business Leads Inbox state
+  const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
+  const [inquiriesLoading, setInquiriesLoading] = useState(false);
+  const [copiedJsonApi, setCopiedJsonApi] = useState(false);
 
   // Live Proof Embed Widget state
   const [widgetTheme, setWidgetTheme] = useState<"dark" | "light">("dark");
@@ -255,11 +286,20 @@ export function DashboardClient() {
               status: (p.status as ProductStatus) || "active",
               mrr: Number(p.mrr || 0),
               exitPrice: p.exit_price ? String(p.exit_price) : undefined,
+              forSale: Boolean(p.for_sale),
+              askingPrice: p.asking_price ? String(p.asking_price) : undefined,
               users: p.users_label ? String(p.users_label) : undefined,
               launchedYear: Number(p.launched_year || new Date().getFullYear()),
               techStack: Array.isArray(p.tech_stack)
                 ? (p.tech_stack as string[])
                 : [],
+              lesson:
+                p.lesson_en || p.lesson_zh
+                  ? {
+                      en: String(p.lesson_en || p.lesson_zh || ""),
+                      zh: String(p.lesson_zh || p.lesson_en || ""),
+                    }
+                  : undefined,
             }))
           : [];
 
@@ -268,6 +308,7 @@ export function DashboardClient() {
           ...createDefaultProfile(String(row.username || "maker")),
           username: String(row.username || "maker"),
           name: String(row.name || "Maker"),
+          avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined,
           location: String(row.location || "Remote"),
           tagline: {
             en: String(row.tagline_en || ""),
@@ -305,13 +346,74 @@ export function DashboardClient() {
             ? (row.tech_stack as string[])
             : ["Next.js", "TypeScript"],
           products: cloudProducts.length > 0 ? cloudProducts : [],
+          milestones: Array.isArray(row.milestones)
+            ? (row.milestones as MakerProfile["milestones"])
+            : [],
         };
         setProfile(loaded);
         setStackInput(loaded.techStack.join(", "));
         setGithubInput(loaded.githubHandle || "");
+        setImportGithubHandle(loaded.githubHandle || "");
+      } else {
+        // Auto-prefill brand-new users from Google / GitHub OAuth metadata
+        const meta = (data.user.user_metadata || {}) as Record<string, unknown>;
+        const metaName =
+          (meta.full_name as string) ||
+          (meta.name as string) ||
+          (meta.user_name as string) ||
+          (data.user.email ? data.user.email.split("@")[0] : "");
+        const metaGh = (meta.user_name as string) || (meta.preferred_username as string) || "";
+        const metaAvatar = (meta.avatar_url as string) || (meta.picture as string) || "";
+        const suggestedHandle = slugifyUsername(claimParam || metaGh || metaName);
+
+        if (metaName || metaAvatar || metaGh) {
+          setProfile((prev) => ({
+            ...prev,
+            username:
+              prev.username === "alex" && suggestedHandle
+                ? suggestedHandle
+                : prev.username,
+            name: prev.name === "Alex" && metaName ? metaName : prev.name,
+            avatarUrl: prev.avatarUrl || metaAvatar || undefined,
+            githubHandle:
+              prev.githubHandle === "alex" && metaGh
+                ? metaGh
+                : prev.githubHandle,
+          }));
+          if (metaGh) {
+            setGithubInput(metaGh);
+            setImportGithubHandle(metaGh);
+          }
+        }
       }
     });
-  }, []);
+  }, [claimParam]);
+
+  // Load business inquiries when signed in
+  useEffect(() => {
+    if (!userEmail) {
+      setInquiries([]);
+      return;
+    }
+    let active = true;
+    setInquiriesLoading(true);
+    fetch("/api/inquiries")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.inquiries)) {
+          setInquiries(data.inquiries as InquiryRecord[]);
+        }
+      })
+      .catch(() => {
+        // ignore
+      })
+      .finally(() => {
+        if (active) setInquiriesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userEmail, activeTab]);
 
   // Load claim token & check if username is a curated Hall-of-Fame profile
   useEffect(() => {
@@ -475,7 +577,7 @@ export function DashboardClient() {
       .reduce((acc, p) => acc + (Number(p.mrr) || 0), 0);
 
     const nextMrr =
-      profile.revenueSource === "stripe_verified"
+      profile.revenueSource !== "public_reported"
         ? profile.totalMrr
         : activeMrrSum;
 
@@ -522,6 +624,7 @@ export function DashboardClient() {
               user_id: userData.user.id,
               username: updated.username,
               name: updated.name,
+              avatar_url: updated.avatarUrl || null,
               location: updated.location,
               tagline_en: updated.tagline.en,
               tagline_zh: updated.tagline.zh,
@@ -540,6 +643,7 @@ export function DashboardClient() {
               github_repos: updated.githubStats.publicRepos,
               github_stars: updated.githubStats.totalStars,
               tech_stack: updated.techStack,
+              milestones: updated.milestones,
             },
             { onConflict: "user_id" }
           )
@@ -575,9 +679,13 @@ export function DashboardClient() {
                 status: p.status,
                 mrr: Number(p.mrr) || 0,
                 exit_price: p.exitPrice || null,
+                for_sale: Boolean(p.forSale),
+                asking_price: p.askingPrice || null,
                 users_label: p.users || null,
                 launched_year: p.launchedYear || new Date().getFullYear(),
                 tech_stack: p.techStack || [],
+                lesson_en: p.lesson?.en || null,
+                lesson_zh: p.lesson?.zh || p.lesson?.en || null,
                 sort_order: idx,
               }))
             );
@@ -611,6 +719,131 @@ export function DashboardClient() {
     setUserEmail(null);
   };
 
+  const handleImportGithub = async () => {
+    const handle = importGithubHandle.trim().replace(/^@/, "");
+    if (!handle) return;
+    setImportingGithub(true);
+    setImportMsg(null);
+    try {
+      const res = await fetch(
+        `/api/import/github?username=${encodeURIComponent(handle)}`
+      );
+      const data = await res.json();
+      if (!res.ok || !data.imported) {
+        setImportMsg({
+          type: "err",
+          text: data.error || "GitHub import failed.",
+        });
+      } else {
+        const imp = data.imported;
+        setProfile((prev) => ({
+          ...prev,
+          username: prev.username === "alex" ? imp.username : prev.username,
+          name: imp.name || prev.name,
+          avatarUrl: imp.avatarUrl || prev.avatarUrl,
+          location: imp.location || prev.location,
+          tagline: imp.tagline || prev.tagline,
+          bio: imp.bio || prev.bio,
+          githubHandle: imp.githubHandle || prev.githubHandle,
+          xHandle: imp.xHandle || prev.xHandle,
+          website: imp.website || prev.website,
+          techStack:
+            Array.isArray(imp.techStack) && imp.techStack.length > 0
+              ? imp.techStack
+              : prev.techStack,
+          githubStats: {
+            ...prev.githubStats,
+            ...imp.githubStats,
+          },
+          products:
+            Array.isArray(imp.products) && imp.products.length > 0
+              ? imp.products
+              : prev.products,
+          milestones:
+            Array.isArray(imp.milestones) && imp.milestones.length > 0
+              ? imp.milestones
+              : prev.milestones,
+        }));
+        if (Array.isArray(imp.techStack)) {
+          setStackInput(imp.techStack.join(", "));
+        }
+        setGithubInput(imp.githubHandle || handle);
+        setImportMsg({
+          type: "ok",
+          text: isZh
+            ? `已从 GitHub (@${imp.githubHandle}) 一键导入头像、简介、${imp.products?.length ?? 0} 个代表项目及 ${imp.githubStats?.totalStars ?? 0} 颗 Star！点击右上角「保存并发布」即可上线。`
+            : `Imported avatar, bio, ${imp.products?.length ?? 0} top repos, and ${imp.githubStats?.totalStars ?? 0} stars from @${imp.githubHandle}! Click Save & Publish to go live.`,
+        });
+      }
+    } catch {
+      setImportMsg({
+        type: "err",
+        text: isZh ? "连接 GitHub 失败，请稍后重试。" : "Network error contacting GitHub.",
+      });
+    } finally {
+      setImportingGithub(false);
+    }
+  };
+
+  const handleUpdateInquiryStatus = async (
+    id: string,
+    status: "new" | "replied" | "archived"
+  ) => {
+    setInquiries((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status } : item))
+    );
+    await fetch("/api/inquiries", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    }).catch(() => {});
+  };
+
+  const addMilestone = () => {
+    setProfile((prev) => ({
+      ...prev,
+      milestones: [
+        ...prev.milestones,
+        {
+          year: String(new Date().getFullYear()),
+          title: {
+            en: "Shipped a new milestone",
+            zh: "达成一个新的产品里程碑",
+          },
+          metric: "$1k MRR",
+        },
+      ],
+    }));
+  };
+
+  const updateMilestone = (
+    idx: number,
+    patch: { year?: string; metric?: string; en?: string; zh?: string }
+  ) => {
+    setProfile((prev) => ({
+      ...prev,
+      milestones: prev.milestones.map((m, i) =>
+        i === idx
+          ? {
+              year: patch.year ?? m.year,
+              metric: patch.metric ?? m.metric,
+              title: {
+                en: patch.en ?? m.title.en,
+                zh: patch.zh ?? m.title.zh,
+              },
+            }
+          : m
+      ),
+    }));
+  };
+
+  const removeMilestone = (idx: number) => {
+    setProfile((prev) => ({
+      ...prev,
+      milestones: prev.milestones.filter((_, i) => i !== idx),
+    }));
+  };
+
   const handleVerifyStripe = async (e: React.FormEvent) => {
     e.preventDefault();
     setStripeLoading(true);
@@ -619,6 +852,22 @@ export function DashboardClient() {
       stripe: "/api/verify/stripe",
       lemonsqueezy: "/api/verify/lemonsqueezy",
       polar: "/api/verify/polar",
+      paddle: "/api/verify/paddle",
+      revenuecat: "/api/verify/revenuecat",
+    } as const;
+    const sourceMap = {
+      stripe: "stripe_verified",
+      lemonsqueezy: "lemonsqueezy_verified",
+      polar: "polar_verified",
+      paddle: "paddle_verified",
+      revenuecat: "revenuecat_verified",
+    } as const;
+    const labelMap = {
+      stripe: "Stripe",
+      lemonsqueezy: "Lemon Squeezy",
+      polar: "Polar.sh",
+      paddle: "Paddle",
+      revenuecat: "RevenueCat",
     } as const;
     try {
       const res = await fetch(endpointMap[stripeProvider], {
@@ -635,21 +884,12 @@ export function DashboardClient() {
       } else {
         setProfile((prev) => ({
           ...prev,
-          revenueSource:
-            stripeProvider === "lemonsqueezy"
-              ? "lemonsqueezy_verified"
-              : "stripe_verified",
+          revenueSource: sourceMap[stripeProvider],
           totalMrr: data.mrr,
         }));
-        const label =
-          stripeProvider === "stripe"
-            ? "Stripe"
-            : stripeProvider === "lemonsqueezy"
-              ? "Lemon Squeezy"
-              : "Polar.sh";
         setStripeMsg({
           type: "ok",
-          text: `${label} verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions.`,
+          text: `${labelMap[stripeProvider]} verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions.`,
         });
       }
     } catch {
@@ -911,6 +1151,14 @@ export function DashboardClient() {
               `${dict.dashboard.tabProducts} (${profile.products.length})`,
             ],
             ["verify", dict.dashboard.tabVerify],
+            [
+              "inbox",
+              `${isZh ? "商机收件箱" : "Inbox"}${
+                inquiries.filter((i) => i.status === "new").length > 0
+                  ? ` (${inquiries.filter((i) => i.status === "new").length})`
+                  : ""
+              }`,
+            ],
             ["analytics", isZh ? "访客分析" : "Analytics"],
             ["share", dict.dashboard.tabShare],
           ] as const
@@ -934,6 +1182,58 @@ export function DashboardClient() {
       {/* Tab 1: Profile & Theme */}
       {activeTab === "profile" && (
         <div className="mt-6 grid gap-5 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 sm:grid-cols-2">
+          {/* 1-Click GitHub Full CV Auto-Import */}
+          <div className="sm:col-span-2 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.05] p-4">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-bold text-white">
+                  <Download className="h-4 w-4 text-cyan-400" />
+                  <span>
+                    {isZh
+                      ? "10 秒冷启动：从 GitHub 一键导入整份履历"
+                      : "10-Second Setup: 1-Click Import Full CV from GitHub"}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-zinc-400">
+                  {isZh
+                    ? "自动拉取你的真实头像、简介、技术栈、Top 4 开源项目和 Star 数，无需从零手填。"
+                    : "Auto-fills your avatar, bio, tech stack, top 4 public repos, and star metrics instantly."}
+                </p>
+              </div>
+              <div className="flex w-full gap-2 sm:w-auto">
+                <input
+                  type="text"
+                  value={importGithubHandle}
+                  onChange={(e) => setImportGithubHandle(e.target.value)}
+                  placeholder="github-username"
+                  className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/50 focus:outline-none sm:w-44"
+                />
+                <button
+                  type="button"
+                  onClick={handleImportGithub}
+                  disabled={importingGithub || !importGithubHandle.trim()}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 text-xs font-bold text-zinc-950 hover:bg-cyan-300 disabled:opacity-50"
+                >
+                  {importingGithub ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isZh ? "一键导入" : "Import"}</span>
+                </button>
+              </div>
+            </div>
+            {importMsg && (
+              <p
+                className={cn(
+                  "mt-2.5 text-xs font-medium",
+                  importMsg.type === "ok" ? "text-emerald-300" : "text-red-300"
+                )}
+              >
+                {importMsg.text}
+              </p>
+            )}
+          </div>
           <div>
             <label className="block text-xs font-semibold text-zinc-400">
               {dict.dashboard.usernameLabel}
@@ -1088,6 +1388,50 @@ export function DashboardClient() {
 
           <div>
             <label className="block text-xs font-semibold text-zinc-400">
+              {isZh ? "头像链接 (Avatar URL)" : "Avatar Image URL"}
+            </label>
+            <div className="mt-1.5 flex items-center gap-2.5">
+              {profile.avatarUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={profile.avatarUrl}
+                  alt={profile.name}
+                  className="h-10 w-10 shrink-0 rounded-xl border border-white/15 object-cover"
+                />
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 font-mono text-xs font-bold text-white">
+                  {profile.avatarInitials}
+                </div>
+              )}
+              <input
+                type="url"
+                value={profile.avatarUrl || ""}
+                onChange={(e) =>
+                  setProfile({ ...profile, avatarUrl: e.target.value })
+                }
+                placeholder="https://avatars.githubusercontent.com/u/..."
+                className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-zinc-400">
+              {isZh ? "个人网站 / 博客" : "Personal Website"}
+            </label>
+            <input
+              type="url"
+              value={profile.website || ""}
+              onChange={(e) =>
+                setProfile({ ...profile, website: e.target.value })
+              }
+              placeholder="https://yourdomain.com"
+              className={cn(inputClass, "font-mono")}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-zinc-400">
               X (Twitter) Handle
             </label>
             <input
@@ -1115,6 +1459,89 @@ export function DashboardClient() {
               placeholder="Next.js, Supabase, Stripe, Tailwind"
               className={cn(inputClass, "font-mono")}
             />
+          </div>
+
+          {/* Milestones Timeline Editor */}
+          <div className="sm:col-span-2 rounded-2xl border border-white/10 bg-black/30 p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-white">
+                {isZh
+                  ? "创业里程碑时间线 (Milestones)"
+                  : "Founder Milestones Timeline"}
+              </span>
+              <button
+                type="button"
+                onClick={addMilestone}
+                aria-label={isZh ? "添加里程碑" : "Add milestone"}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-semibold text-emerald-300 hover:bg-white/10"
+              >
+                <Plus className="h-3 w-3" />
+                <span>{isZh ? "新增" : "Add"}</span>
+              </button>
+            </div>
+            <div className="mt-3 space-y-2">
+              {profile.milestones.length === 0 ? (
+                <p className="text-xs text-zinc-500">
+                  {isZh
+                    ? "暂无里程碑，点右上角「新增」记录首笔收入、产品上线或出售节点。"
+                    : "No milestones yet. Add key launches, first revenue, or exit milestones."}
+                </p>
+              ) : (
+                profile.milestones.map((m, idx) => (
+                  <div
+                    key={`${m.year}-${idx}`}
+                    className="grid gap-2 sm:grid-cols-12"
+                  >
+                    <input
+                      type="text"
+                      value={m.year}
+                      onChange={(e) =>
+                        updateMilestone(idx, { year: e.target.value })
+                      }
+                      placeholder="2026"
+                      className="h-9 rounded-xl border border-white/10 bg-black/50 px-2.5 font-mono text-xs text-emerald-300 sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      value={m.metric || ""}
+                      onChange={(e) =>
+                        updateMilestone(idx, { metric: e.target.value })
+                      }
+                      placeholder="$1k MRR"
+                      className="h-9 rounded-xl border border-white/10 bg-black/50 px-2.5 font-mono text-xs text-zinc-200 sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      value={isZh ? m.title.zh || m.title.en : m.title.en}
+                      onChange={(e) =>
+                        updateMilestone(
+                          idx,
+                          isZh
+                            ? { zh: e.target.value, en: m.title.en || e.target.value }
+                            : { en: e.target.value, zh: m.title.zh || e.target.value }
+                        )
+                      }
+                      placeholder={
+                        isZh
+                          ? "里程碑内容（例如：上线 30 天破 $1k MRR）"
+                          : "Milestone description..."
+                      }
+                      className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 sm:col-span-7"
+                    />
+                    <div className="flex items-center justify-end sm:col-span-1">
+                      <button
+                        type="button"
+                        onClick={() => removeMilestone(idx)}
+                        aria-label="Delete milestone"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 text-zinc-500 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
 
           <div className="sm:col-span-2">
@@ -1325,7 +1752,7 @@ export function DashboardClient() {
                   </button>
                 </div>
 
-                <div className="sm:col-span-6">
+                <div className="sm:col-span-4">
                   <input
                     type="text"
                     value={product.tagline.en}
@@ -1338,7 +1765,20 @@ export function DashboardClient() {
                     className="h-9 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-zinc-200"
                   />
                 </div>
-                <div className="sm:col-span-6">
+                <div className="sm:col-span-4">
+                  <input
+                    type="text"
+                    value={product.tagline.zh}
+                    onChange={(e) =>
+                      updateProduct(product.id, {
+                        tagline: { ...product.tagline, zh: e.target.value },
+                      })
+                    }
+                    placeholder="中文一句话简介"
+                    className="h-9 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-zinc-200"
+                  />
+                </div>
+                <div className="sm:col-span-4">
                   <input
                     type="url"
                     value={product.url || ""}
@@ -1349,6 +1789,85 @@ export function DashboardClient() {
                     className="h-9 w-full rounded-xl border border-white/10 bg-black/40 px-3 font-mono text-xs text-zinc-300"
                   />
                 </div>
+
+                {/* Project For Sale / Data Room Switch (for Active products) */}
+                {product.status === "active" && (
+                  <div className="sm:col-span-12 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-3.5 py-2.5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-200">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(product.forSale)}
+                        onChange={(e) =>
+                          updateProduct(product.id, {
+                            forSale: e.target.checked,
+                          })
+                        }
+                        className="h-4 w-4 accent-amber-400"
+                      />
+                      <Tag className="h-3.5 w-3.5 text-amber-400" />
+                      <span>
+                        {isZh
+                          ? "挂牌待售（开启收购询价入口）"
+                          : "List Project For Sale (Enable Acquire CTA)"}
+                      </span>
+                    </label>
+                    {product.forSale && (
+                      <input
+                        type="text"
+                        value={product.askingPrice || ""}
+                        onChange={(e) =>
+                          updateProduct(product.id, {
+                            askingPrice: e.target.value,
+                          })
+                        }
+                        placeholder={
+                          isZh
+                            ? "期望报价，如 $35k (3.2x ARR)"
+                            : "Asking price, e.g. $35k (3.2x ARR)"
+                        }
+                        className="h-8 flex-1 min-w-[200px] rounded-xl border border-amber-500/30 bg-black/50 px-3 font-mono text-xs text-amber-200 placeholder:text-zinc-500 focus:outline-none"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {/* Graveyard Post-mortem Lesson */}
+                {product.status === "graveyard" && (
+                  <div className="sm:col-span-12">
+                    <label className="block text-[11px] font-semibold text-zinc-400">
+                      {isZh
+                        ? "项目墓地复盘（最值钱的教训）"
+                        : "Graveyard Post-Mortem Lesson"}
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        isZh
+                          ? product.lesson?.zh || product.lesson?.en || ""
+                          : product.lesson?.en || ""
+                      }
+                      onChange={(e) =>
+                        updateProduct(product.id, {
+                          lesson: isZh
+                            ? {
+                                en: product.lesson?.en || e.target.value,
+                                zh: e.target.value,
+                              }
+                            : {
+                                en: e.target.value,
+                                zh: product.lesson?.zh || e.target.value,
+                              },
+                        })
+                      }
+                      placeholder={
+                        isZh
+                          ? "例如：太晚做分发验证，写了 3 个月代码没人买单..."
+                          : "e.g., Built for 3 months before talking to paying customers..."
+                      }
+                      className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-zinc-200"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -1528,6 +2047,8 @@ export function DashboardClient() {
                   ["stripe", "Stripe"],
                   ["lemonsqueezy", "Lemon Squeezy"],
                   ["polar", "Polar.sh"],
+                  ["paddle", "Paddle"],
+                  ["revenuecat", "RevenueCat"],
                 ] as const
               ).map(([prov, label]) => (
                 <button
@@ -1557,9 +2078,17 @@ export function DashboardClient() {
                   ? isZh
                     ? "粘贴 Lemon Squeezy 只读 API Key，服务端自动汇总活跃订阅 MRR（覆盖常见出海 MoR 收款）。"
                     : "Paste your Lemon Squeezy API key to verify active subscription MRR server-side."
-                  : isZh
-                    ? "粘贴含 subscriptions:read 权限的 Polar.sh Access Token，自动同步真实月经常性收入。"
-                    : "Paste a Polar.sh Organization Access Token (subscriptions:read) to sync active MRR."}
+                  : stripeProvider === "polar"
+                    ? isZh
+                      ? "粘贴含 subscriptions:read 权限的 Polar.sh Access Token，自动同步真实月经常性收入。"
+                      : "Paste a Polar.sh Organization Access Token (subscriptions:read) to sync active MRR."
+                    : stripeProvider === "paddle"
+                      ? isZh
+                        ? "粘贴 Paddle Billing 只读 API Key (pdl_live_...)，自动计算活跃订阅 MRR。"
+                        : "Paste a read-only Paddle Billing API key (pdl_live_...) to verify active subscriptions MRR."
+                      : isZh
+                        ? "粘贴 RevenueCat v2 只读密钥 (sk_...)，专为 iOS / Android 独立 App 开发者核验真实订阅 MRR。"
+                        : "Paste a RevenueCat v2 read-only API key (sk_...) to verify mobile app MRR."}
             </p>
 
             <div className="mt-4 space-y-3">
@@ -1572,7 +2101,11 @@ export function DashboardClient() {
                     ? "rk_live_..."
                     : stripeProvider === "lemonsqueezy"
                       ? "eyJ0eXAiOiJKV1Qi..."
-                      : "polar_oat_..."
+                      : stripeProvider === "polar"
+                        ? "polar_oat_..."
+                        : stripeProvider === "paddle"
+                          ? "pdl_live_..."
+                          : "sk_..."
                 }
                 className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
               />
@@ -1652,6 +2185,175 @@ export function DashboardClient() {
             )}
           </form>
           </div>
+        </div>
+      )}
+
+      {/* Tab 3.5: Business Inquiries Inbox */}
+      {activeTab === "inbox" && (
+        <div className="mt-6 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <Inbox className="h-5 w-5 text-emerald-400" />
+                <h2>
+                  {isZh
+                    ? "商机与合作收件箱（接单 / 收购 / 赞助）"
+                    : "Business Leads & Inquiries Inbox"}
+                </h2>
+              </div>
+              <p className="mt-1 text-xs text-zinc-400">
+                {isZh
+                  ? "访客在你的公开 CV 页点击邮件或「收购询价」发送的商机，会直接汇集到这里。"
+                  : "Direct Hire, Acquire, Sponsor, and Collaboration leads sent from your public Bento CV."}
+              </p>
+            </div>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[11px] text-zinc-300">
+              {inquiries.length} {isZh ? "条线索" : "leads"}
+            </span>
+          </div>
+
+          {!userEmail ? (
+            <div className="mt-6 rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4 text-xs text-amber-200">
+              {isZh
+                ? "请先登录并发布你的 CV，即可在此实时接收合作与收购线索。"
+                : "Sign in and publish your CV to receive and manage incoming business leads here."}
+            </div>
+          ) : inquiriesLoading ? (
+            <div className="mt-8 flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+              <span>{isZh ? "正在加载线索..." : "Loading leads..."}</span>
+            </div>
+          ) : inquiries.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-black/30 p-8 text-center">
+              <Mail className="mx-auto h-7 w-7 text-zinc-600" />
+              <p className="mt-2.5 text-sm font-semibold text-zinc-300">
+                {isZh ? "暂时还没有收到商机留言" : "No inquiries received yet"}
+              </p>
+              <p className="mt-1 text-xs text-zinc-500">
+                {isZh
+                  ? "把状态设为「接单 / 待售 / 招赞助」，并把你的 indiehackers.cv 链接挂到 X 简介里即可开始获客。"
+                  : "Set your status to Open to Work / Acquire / Sponsors and link your CV in your X bio."}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-3">
+              {inquiries.map((inq) => {
+                const intentStyle =
+                  inq.intent === "acquire"
+                    ? "border-amber-500/35 bg-amber-500/15 text-amber-300"
+                    : inq.intent === "hire"
+                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : inq.intent === "sponsor"
+                        ? "border-purple-500/35 bg-purple-500/15 text-purple-300"
+                        : "border-cyan-500/35 bg-cyan-500/15 text-cyan-300";
+                const intentLabel =
+                  inq.intent === "acquire"
+                    ? isZh
+                      ? "项目收购"
+                      : "Acquire"
+                    : inq.intent === "hire"
+                      ? isZh
+                        ? "外包/招聘"
+                        : "Hire"
+                      : inq.intent === "sponsor"
+                        ? isZh
+                          ? "品牌赞助"
+                          : "Sponsor"
+                        : isZh
+                          ? "联创合作"
+                          : "Collab";
+                return (
+                  <div
+                    key={inq.id}
+                    className={cn(
+                      "rounded-2xl border p-4 transition-colors",
+                      inq.status === "archived"
+                        ? "border-white/[0.05] bg-black/20 opacity-60"
+                        : "border-white/10 bg-black/40"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase",
+                            intentStyle
+                          )}
+                        >
+                          {intentLabel}
+                        </span>
+                        <span className="text-sm font-bold text-white">
+                          {inq.sender_name}
+                        </span>
+                        <span className="font-mono text-xs text-zinc-400">
+                          {inq.sender_email}
+                        </span>
+                        {inq.budget && (
+                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
+                            {inq.budget}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={`mailto:${inq.sender_email}?subject=${encodeURIComponent(
+                            `Re: indiehackers.cv/${profile.username} (${intentLabel})`
+                          )}`}
+                          onClick={() =>
+                            handleUpdateInquiryStatus(inq.id, "replied")
+                          }
+                          aria-label={isZh ? "邮件回复" : "Reply by email"}
+                          title={isZh ? "邮件回复" : "Reply by email"}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateInquiryStatus(
+                              inq.id,
+                              inq.status === "archived" ? "new" : "archived"
+                            )
+                          }
+                          aria-label={
+                            inq.status === "archived"
+                              ? isZh
+                                ? "取消归档"
+                                : "Unarchive"
+                              : isZh
+                                ? "归档"
+                                : "Archive"
+                          }
+                          title={
+                            inq.status === "archived"
+                              ? isZh
+                                ? "取消归档"
+                                : "Unarchive"
+                              : isZh
+                                ? "归档"
+                                : "Archive"
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                        >
+                          <Archive className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <p className="mt-2.5 whitespace-pre-wrap text-xs leading-relaxed text-zinc-300">
+                      {inq.message}
+                    </p>
+                    <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-zinc-500">
+                      <span>
+                        {new Date(inq.created_at).toLocaleString()}
+                      </span>
+                      <span className="uppercase">{inq.status}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -2149,6 +2851,40 @@ export function DashboardClient() {
                 ))}
               </div>
             )}
+            {/* Public JSON Resume API for Developers & AI Agents */}
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-white">
+                  <Code2 className="h-4 w-4 text-emerald-400" />
+                  <span>
+                    {isZh
+                      ? "开发者专属：公开 JSON 履历 API（适配个人站 / AI Agent）"
+                      : "Developer JSON CV API (For Personal Sites & AI Agents)"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/api/cv/${encodeURIComponent(profile.username || "maker")}`;
+                    await navigator.clipboard.writeText(`curl -s ${url}`);
+                    setCopiedJsonApi(true);
+                    setTimeout(() => setCopiedJsonApi(false), 1800);
+                  }}
+                  aria-label="Copy JSON API curl command"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 font-mono text-[11px] font-semibold text-emerald-300 hover:bg-white/10"
+                >
+                  {copiedJsonApi ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  <span>{copiedJsonApi ? "Copied" : "curl"}</span>
+                </button>
+              </div>
+              <pre className="mt-2 overflow-x-auto rounded-xl border border-white/10 bg-black/70 px-3 py-2 font-mono text-[11px] text-emerald-300/90">
+                {`curl -s https://indiehackers.cv/api/cv/${profile.username || "maker"}`}
+              </pre>
+            </div>
           </div>
         </div>
       )}

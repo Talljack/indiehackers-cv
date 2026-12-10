@@ -8,6 +8,7 @@ import {
   BadgeCheck,
   BookOpen,
   Check,
+  Code2,
   Copy,
   Download,
   ExternalLink,
@@ -23,6 +24,7 @@ import {
   Skull,
   Sparkles,
   Star,
+  Tag,
   Trophy,
   X,
 } from "lucide-react";
@@ -544,6 +546,20 @@ export function BentoProfileClient({
               )}
             </button>
 
+            <a
+              href={`/api/cv/${encodeURIComponent(profile.username)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={isZh ? "查看 JSON 履历 API" : "View JSON CV API"}
+              title={isZh ? "JSON 履历 API" : "JSON CV API"}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors hover:border-emerald-500/50",
+                cardClass
+              )}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+            </a>
+
             <button
               type="button"
               onClick={() => window.print()}
@@ -610,14 +626,23 @@ export function BentoProfileClient({
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div
-                    className={cn(
-                      "flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-xl font-bold text-white shadow-lg ring-1 ring-white/15",
-                      profile.avatarGradient
-                    )}
-                  >
-                    {profile.avatarInitials}
-                  </div>
+                  {profile.avatarUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={profile.avatarUrl}
+                      alt={profile.name}
+                      className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-white/15"
+                    />
+                  ) : (
+                    <div
+                      className={cn(
+                        "flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-xl font-bold text-white shadow-lg ring-1 ring-white/15",
+                        profile.avatarGradient
+                      )}
+                    >
+                      {profile.avatarInitials}
+                    </div>
+                  )}
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h1 className="text-2xl font-bold tracking-tight">
@@ -629,7 +654,13 @@ export function BentoProfileClient({
                           ? dict.profile.verifiedStripe
                           : profile.revenueSource === "lemonsqueezy_verified"
                             ? dict.profile.verifiedLemon
-                            : dict.profile.publicReported}
+                            : profile.revenueSource === "polar_verified"
+                              ? "Polar Verified"
+                              : profile.revenueSource === "paddle_verified"
+                                ? "Paddle Verified"
+                                : profile.revenueSource === "revenuecat_verified"
+                                  ? "RevenueCat Verified"
+                                  : dict.profile.publicReported}
                       </span>
                     </div>
                     <div
@@ -937,20 +968,46 @@ export function BentoProfileClient({
                     </p>
                   </div>
 
-                  <div className="mt-3.5 flex flex-wrap gap-1.5">
-                    {product.techStack.map((s) => (
-                      <span
-                        key={s}
-                        className={cn(
-                          "rounded-md px-2 py-0.5 font-mono text-[10px]",
-                          isDark
-                            ? "bg-white/[0.06] text-zinc-300"
-                            : "bg-zinc-200/70 text-zinc-700"
-                        )}
+                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {product.techStack.map((s) => (
+                        <span
+                          key={s}
+                          className={cn(
+                            "rounded-md px-2 py-0.5 font-mono text-[10px]",
+                            isDark
+                              ? "bg-white/[0.06] text-zinc-300"
+                              : "bg-zinc-200/70 text-zinc-700"
+                          )}
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+
+                    {product.forSale && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInqIntent("acquire");
+                          setInqBudget(product.askingPrice || "");
+                          setInqMessage(
+                            isZh
+                              ? `你好 ${profile.name}，我对收购你的项目「${product.name}」很感兴趣，想了解 Data Room 收入明细与交接条件。`
+                              : `Hi ${profile.name}, I'm interested in acquiring ${product.name}. Could you share the Data Room metrics and handover details?`
+                          );
+                          setInqStatus(null);
+                          setContactModalOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-400 transition-colors hover:bg-amber-500/25"
                       >
-                        {s}
-                      </span>
-                    ))}
+                        <Tag className="h-3 w-3" />
+                        <span>
+                          {isZh ? "待售" : "For Sale"}
+                          {product.askingPrice ? ` · ${product.askingPrice}` : ""}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

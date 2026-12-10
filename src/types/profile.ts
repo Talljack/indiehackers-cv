@@ -15,6 +15,9 @@ export type AvailabilityStatus =
 export type RevenueSource =
   | "stripe_verified"
   | "lemonsqueezy_verified"
+  | "polar_verified"
+  | "paddle_verified"
+  | "revenuecat_verified"
   | "public_reported";
 
 export type ProductStatus = "active" | "acquired" | "graveyard";
@@ -38,6 +41,8 @@ export interface MakerProduct {
   status: ProductStatus;
   mrr: number; // USD / month
   exitPrice?: string; // e.g. "$150k"
+  forSale?: boolean;
+  askingPrice?: string; // e.g. "$45k (3.5x ARR)"
   users?: string; // e.g. "45k+ users"
   launchedYear: number;
   techStack: string[];
