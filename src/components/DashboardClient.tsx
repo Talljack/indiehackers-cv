@@ -36,6 +36,7 @@ import {
   type AnalyticsSummary,
 } from "@/lib/analytics";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { AuthPanel } from "@/components/AuthPanel";
 import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
@@ -199,12 +200,6 @@ export function DashboardClient() {
   } | null>(null);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [loginEmail, setLoginEmail] = useState("");
-  const [authSending, setAuthSending] = useState(false);
-  const [authMsg, setAuthMsg] = useState<{
-    type: "ok" | "err";
-    text: string;
-  } | null>(null);
   const [saveMsg, setSaveMsg] = useState<{
     type: "ok" | "err";
     text: string;
@@ -609,42 +604,6 @@ export function DashboardClient() {
     setTimeout(() => setSavedToast(false), 2000);
   };
 
-  const handleMagicLinkSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const supabase = createClient();
-    if (!supabase || !loginEmail.trim()) return;
-    setAuthSending(true);
-    setAuthMsg(null);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: loginEmail.trim(),
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-      },
-    });
-    setAuthSending(false);
-    if (error) {
-      setAuthMsg({ type: "err", text: error.message });
-    } else {
-      setAuthMsg({
-        type: "ok",
-        text: isZh
-          ? `登录链接已发至 ${loginEmail.trim()}，点邮件里的链接即可自动登录！`
-          : `Magic sign-in link sent to ${loginEmail.trim()}. Check your inbox!`,
-      });
-    }
-  };
-
-  const handleSignIn = async () => {
-    const supabase = createClient();
-    if (!supabase) return;
-    await supabase.auth.signInWithOAuth({
-      provider: "github",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-      },
-    });
-  };
-
   const handleSignOut = async () => {
     const supabase = createClient();
     if (!supabase) return;
@@ -848,13 +807,12 @@ export function DashboardClient() {
                 {userEmail} · {dict.dashboard.signOut}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={handleSignIn}
-                className="h-9 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white hover:bg-white/10"
+              <Link
+                href="/login?next=/dashboard"
+                className="inline-flex h-9 items-center rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white hover:bg-white/10"
               >
-                {dict.dashboard.signIn}
-              </button>
+                {isZh ? "登录 / 注册" : "Sign in"}
+              </Link>
             ))}
 
           <Link
@@ -899,71 +857,36 @@ export function DashboardClient() {
         </div>
       )}
 
-      <div
-        className={cn(
-          "mt-5 rounded-2xl border px-4 py-3 text-xs",
-          supabaseReady
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-            : "border-amber-500/25 bg-amber-500/10 text-amber-200"
-        )}
-      >
-        {supabaseReady ? (
-          userEmail ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
+      {supabaseReady ? (
+        userEmail ? (
+          <div className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+            {isZh
+              ? `Supabase 云端已连接（已登录：${userEmail}）— 保存后将实时发布至全网可访问的 indiehackers.cv/${profile.username}`
+              : `Supabase Cloud connected (${userEmail}) — Save & Publish updates your public CV at indiehackers.cv/${profile.username}`}
+          </div>
+        ) : (
+          <div className="mt-5">
+            <div className="mb-2.5 flex items-center justify-between px-1 text-xs text-emerald-300">
               <span>
                 {isZh
-                  ? `Supabase 云端已连接（已登录：${userEmail}）— 保存后将实时发布至全网可访问的 indiehackers.cv/${profile.username}`
-                  : `Supabase Cloud connected (${userEmail}) — Save & Publish updates your public CV at indiehackers.cv/${profile.username}`}
+                  ? "登录后即可将你的 Bento CV 永久发布到全网（支持 Google / GitHub / 邮箱验证码）"
+                  : "Sign in with Google, GitHub, or Email Verification Code to publish your CV publicly"}
               </span>
             </div>
-          ) : (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="font-semibold text-emerald-100">
-                  {isZh
-                    ? "Supabase 云端数据库已就绪 · 邮箱免密登录即可公开发布你的 CV"
-                    : "Supabase Cloud Ready · Sign in via Email Magic Link to publish publicly"}
-                </div>
-                {authMsg && (
-                  <p
-                    className={cn(
-                      "mt-1 text-[11px]",
-                      authMsg.type === "ok"
-                        ? "text-emerald-300"
-                        : "text-amber-300"
-                    )}
-                  >
-                    {authMsg.text}
-                  </p>
-                )}
-              </div>
-              <form
-                onSubmit={handleMagicLinkSignIn}
-                className="flex items-center gap-2"
-              >
-                <input
-                  type="email"
-                  required
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder={isZh ? "输入邮箱免密登录..." : "you@domain.com"}
-                  className="h-8 w-48 rounded-lg border border-emerald-500/30 bg-black/50 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={authSending}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-emerald-400 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
-                >
-                  {authSending && <Loader2 className="h-3 w-3 animate-spin" />}
-                  <span>{isZh ? "发登录链接" : "Magic Link"}</span>
-                </button>
-              </form>
-            </div>
-          )
-        ) : (
-          dict.dashboard.demoNotice
-        )}
-      </div>
+            <AuthPanel
+              compact
+              nextPath="/dashboard"
+              onSuccess={(signedInEmail) => {
+                setUserEmail(signedInEmail);
+              }}
+            />
+          </div>
+        )
+      ) : (
+        <div className="mt-5 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+          {dict.dashboard.demoNotice}
+        </div>
+      )}
 
       {saveMsg && (
         <div

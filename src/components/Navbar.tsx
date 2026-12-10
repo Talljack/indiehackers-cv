@@ -1,17 +1,34 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Languages, Moon, Search, Sparkles, Sun } from "lucide-react";
+import { Languages, LogIn, Moon, Search, Sparkles, Sun, User } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { useI18n } from "@/lib/i18n/context";
 import { useSiteTheme } from "@/lib/theme/context";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const pathname = usePathname();
   const { locale, dict, setLocale } = useI18n();
   const { theme, toggleTheme } = useSiteTheme();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+    supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email ?? null);
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user?.email ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   const navItems = [
     {
@@ -115,12 +132,32 @@ export function Navbar() {
             </span>
           </button>
 
+          {!userEmail && (
+            <Link
+              href="/login"
+              aria-label={locale === "zh" ? "登录" : "Sign in"}
+              title={locale === "zh" ? "登录 (Google / GitHub / 邮箱)" : "Sign in"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 outline-none transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+            </Link>
+          )}
+
           <Link
             href="/dashboard"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-950 px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-zinc-800 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-950 px-3 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
           >
-            <Sparkles className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
-            <span>{dict.nav.claimCta}</span>
+            {userEmail ? (
+              <>
+                <User className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
+                <span>{locale === "zh" ? "工作台" : "Studio"}</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
+                <span>{dict.nav.claimCta}</span>
+              </>
+            )}
           </Link>
         </div>
       </div>
