@@ -7,7 +7,7 @@ import { formatMrr, slugifyUsername } from "@/lib/utils";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Micro-SaaS For Sale · Verified Indie Acquisition Marketplace · indiehackers.cv",
+  title: "Micro-SaaS For Sale · Verified Indie Acquisition Marketplace",
   description:
     "Browse verified Micro-SaaS products listed directly by indie hackers. API-checked financials, mutual NDA data rooms, and 0% broker commission.",
 };
@@ -116,7 +116,9 @@ export default async function ForSaleMarketplacePage() {
       ) : (
         <div className="mt-8">
           <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
-            当前暂无正式挂牌的社区项目——以下是 3 个**尽调室格式演示**，你可以随时去「工作台 → 产品」勾选「挂牌待售」成为第 1 个上架项目！
+            当前暂无正式挂牌的社区项目——以下是 3 个
+            <strong className="mx-1 font-bold">尽调室格式演示</strong>
+            ，你可以随时去「工作台 → 产品」勾选「挂牌待售」成为第 1 个上架项目！
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {demoSamples.map(({ maker, product, slug }) => (

@@ -6,14 +6,21 @@ import { formatMrr, slugifyUsername } from "@/lib/utils";
 
 export const revalidate = 60;
 
+function compactSlug(input: string): string {
+  return input.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 async function resolveListing(username: string, productParam: string) {
   const maker = await getMakerByUsername(username);
   if (!maker) return null;
-  const target = slugifyUsername(decodeURIComponent(productParam));
+  const decoded = decodeURIComponent(productParam);
+  const target = slugifyUsername(decoded);
+  const compactTarget = compactSlug(decoded);
   const product = maker.products.find(
     (p) =>
       slugifyUsername(p.slug || p.name) === target ||
-      p.id.toLowerCase() === productParam.toLowerCase()
+      compactSlug(p.slug || p.name) === compactTarget ||
+      p.id.toLowerCase() === decoded.toLowerCase()
   );
   if (!product) return null;
   return { maker, product };
@@ -27,11 +34,11 @@ export async function generateMetadata({
   const { username, product: productParam } = await params;
   const resolved = await resolveListing(username, productParam);
   if (!resolved) {
-    return { title: "Listing Not Found · indiehackers.cv" };
+    return { title: "Listing Not Found" };
   }
   const { maker, product } = resolved;
   const slug = product.slug || slugifyUsername(product.name);
-  const title = `${product.name} For Sale (${formatMrr(product.mrr)}/mo MRR) · indiehackers.cv`;
+  const title = `${product.name} For Sale (${formatMrr(product.mrr)}/mo MRR)`;
   const description = `Verified Micro-SaaS acquisition data room for ${product.name} by ${maker.name}. Direct founder deal with 0% commission.`;
   const ogUrl = `/api/og/sale?product=${encodeURIComponent(product.name)}&username=${encodeURIComponent(maker.username)}&slug=${encodeURIComponent(slug)}&asking=${encodeURIComponent(product.askingPrice || "Open")}&mrr=${product.mrr}&verified=${Boolean(product.saleVerified) || maker.revenueSource !== "public_reported"}`;
 
