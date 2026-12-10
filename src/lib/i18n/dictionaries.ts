@@ -28,9 +28,10 @@ export const dictionaries = {
       statsProducts: "Shipped Products & Exits",
     },
     home: {
-      featuredTitle: "Top Indie Hackers & Live CVs",
+      featuredEyebrow: "MAKER DIRECTORY · PROOF OF WORK",
+      featuredTitle: "Shipped Indie Makers",
       featuredSubtitle:
-        "Browse verified builders and curated Hall-of-Fame profiles. Click any card to inspect their Bento CV, tech stack, and revenue trajectory.",
+        "No titles — just shipped products, verified MRR, and live commit velocity. Click any card to open their Bento CV.",
       searchPlaceholder: "Search maker, product, or stack...",
       filterAll: "All Makers",
       filterVerified: "Verified / Active",
@@ -169,9 +170,10 @@ export const dictionaries = {
       statsProducts: "上线与出售产品数",
     },
     home: {
-      featuredTitle: "顶尖独立开发者 & 实时履历墙",
+      featuredEyebrow: "PROOF OF WORK · 真实作品与收入",
+      featuredTitle: "独立开发者实力榜",
       featuredSubtitle:
-        "浏览已验证收入的独立开发者与名人堂标杆履历。点击任意卡片查看完整 Bento 主页、技术栈和增长曲线。",
+        "不看头衔，只看上线产品、真实 MRR 与代码交付记录。点击任意卡片查看完整 Bento 履历。",
       searchPlaceholder: "搜索开发者、产品名或技术栈...",
       filterAll: "全部开发者",
       filterVerified: "已验证 / 活跃",

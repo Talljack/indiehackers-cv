@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "Auto-synced daily indie hacker launches & MRR signals from Hacker News, Product Hunt, V2EX, Reddit, and GitHub.",
 };
 
-export default function RadarPage() {
-  const feed = getDailyRadarFeed();
+export default async function RadarPage() {
+  const feed = await getDailyRadarFeed();
   return <RadarClient feed={feed} />;
 }
