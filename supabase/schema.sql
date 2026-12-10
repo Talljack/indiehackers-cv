@@ -6,7 +6,7 @@ create extension if not exists "pgcrypto";
 create table if not exists public.profiles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade unique,
-  username text not null unique check (username ~ '^[a-z0-9][a-z0-9-_]{1,31}$'),
+  username text not null unique check (username ~ '^[a-z0-9][a-z0-9_-]{1,31}$'),
   name text not null,
   avatar_url text,
   location text default 'Remote',

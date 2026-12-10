@@ -134,8 +134,8 @@ export function AuthPanel({
       setMsg({
         type: "ok",
         text: isZh
-          ? `6 位验证码与登录链接已发送至 ${cleanEmail}，请查收邮件（含垃圾箱）。`
-          : `Sent a 6-digit code & magic link to ${cleanEmail}. Check your inbox.`,
+          ? `验证码与登录链接已发送至 ${cleanEmail}，请查收邮件（含垃圾箱）。`
+          : `Sent a verification code & magic link to ${cleanEmail}. Check your inbox.`,
       });
     }
   };
@@ -199,8 +199,8 @@ export function AuthPanel({
           </h1>
           <p className="mt-1.5 text-xs text-zinc-600 dark:text-zinc-400">
             {isZh
-              ? "支持 Google、GitHub 或邮箱 6 位验证码免密登录，30 秒发布你的公开履历"
-              : "Sign in with Google, GitHub, or 6-digit email verification code"}
+              ? "支持 Google、GitHub 或邮箱验证码免密登录，30 秒发布你的公开履历"
+              : "Sign in with Google, GitHub, or email verification code"}
           </p>
         </div>
       )}
