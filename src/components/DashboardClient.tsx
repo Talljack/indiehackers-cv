@@ -199,6 +199,16 @@ export function DashboardClient() {
   } | null>(null);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [authSending, setAuthSending] = useState(false);
+  const [authMsg, setAuthMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [saveMsg, setSaveMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -225,8 +235,86 @@ export function DashboardClient() {
   useEffect(() => {
     const supabase = createClient();
     if (!supabase) return;
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user?.email) setUserEmail(data.user.email);
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return;
+      setUserEmail(data.user.email || data.user.id);
+      // Load existing cloud profile + products if present
+      const { data: row } = await supabase
+        .from("profiles")
+        .select("*, products(*)")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+
+      if (row) {
+        const cloudProducts: MakerProduct[] = Array.isArray(row.products)
+          ? row.products.map((p: Record<string, unknown>) => ({
+              id: String(p.id || `prod-${Math.random()}`),
+              name: String(p.name || "Product"),
+              tagline: {
+                en: String(p.tagline_en || ""),
+                zh: String(p.tagline_zh || p.tagline_en || ""),
+              },
+              url: p.url ? String(p.url) : undefined,
+              icon: String(p.icon || "🚀"),
+              accentColor: String(p.accent_color || "#10B981"),
+              status: (p.status as ProductStatus) || "active",
+              mrr: Number(p.mrr || 0),
+              exitPrice: p.exit_price ? String(p.exit_price) : undefined,
+              users: p.users_label ? String(p.users_label) : undefined,
+              launchedYear: Number(p.launched_year || new Date().getFullYear()),
+              techStack: Array.isArray(p.tech_stack)
+                ? (p.tech_stack as string[])
+                : [],
+            }))
+          : [];
+
+        const mrr = Number(row.total_mrr || 0);
+        const loaded: MakerProfile = {
+          ...createDefaultProfile(String(row.username || "maker")),
+          username: String(row.username || "maker"),
+          name: String(row.name || "Maker"),
+          location: String(row.location || "Remote"),
+          tagline: {
+            en: String(row.tagline_en || ""),
+            zh: String(row.tagline_zh || row.tagline_en || ""),
+          },
+          bio: {
+            en: String(row.bio_en || ""),
+            zh: String(row.bio_zh || row.bio_en || ""),
+          },
+          status: (row.status as AvailabilityStatus) || "building",
+          theme: (row.theme as ProfileTheme) || "terminal",
+          revenueSource:
+            (row.revenue_source as MakerProfile["revenueSource"]) ||
+            "public_reported",
+          totalMrr: mrr,
+          xHandle: row.x_handle ? String(row.x_handle) : undefined,
+          githubHandle: row.github_handle
+            ? String(row.github_handle)
+            : undefined,
+          website: row.website ? String(row.website) : undefined,
+          customDomain: row.custom_domain
+            ? String(row.custom_domain)
+            : undefined,
+          hideBranding: Boolean(row.hide_branding),
+          githubStats: {
+            contributionsLastYear: Number(row.github_contributions || 420),
+            publicRepos: Number(row.github_repos || 12),
+            totalStars: Number(row.github_stars || 85),
+            heatmap: generateHeatmap(
+              String(row.username || "maker").length * 37 + 7,
+              0.72
+            ),
+          },
+          techStack: Array.isArray(row.tech_stack)
+            ? (row.tech_stack as string[])
+            : ["Next.js", "TypeScript"],
+          products: cloudProducts.length > 0 ? cloudProducts : [],
+        };
+        setProfile(loaded);
+        setStackInput(loaded.techStack.join(", "));
+        setGithubInput(loaded.githubHandle || "");
+      }
     });
   }, []);
 
@@ -427,34 +515,93 @@ export function DashboardClient() {
       // ignore
     }
 
+    setSaveMsg(null);
     const supabase = createClient();
     if (supabase) {
       const { data: userData } = await supabase.auth.getUser();
       if (userData.user) {
-        await supabase.from("profiles").upsert(
-          {
-            user_id: userData.user.id,
-            username: updated.username,
-            name: updated.name,
-            location: updated.location,
-            tagline_en: updated.tagline.en,
-            tagline_zh: updated.tagline.zh,
-            bio_en: updated.bio.en,
-            bio_zh: updated.bio.zh,
-            status: updated.status,
-            theme: updated.theme,
-            revenue_source: updated.revenueSource,
-            total_mrr: updated.totalMrr,
-            x_handle: updated.xHandle || null,
-            github_handle: updated.githubHandle || null,
-            website: updated.website || null,
-            github_contributions: updated.githubStats.contributionsLastYear,
-            github_repos: updated.githubStats.publicRepos,
-            github_stars: updated.githubStats.totalStars,
-            tech_stack: updated.techStack,
-          },
-          { onConflict: "user_id" }
-        );
+        const { data: savedRow, error: profileErr } = await supabase
+          .from("profiles")
+          .upsert(
+            {
+              user_id: userData.user.id,
+              username: updated.username,
+              name: updated.name,
+              location: updated.location,
+              tagline_en: updated.tagline.en,
+              tagline_zh: updated.tagline.zh,
+              bio_en: updated.bio.en,
+              bio_zh: updated.bio.zh,
+              status: updated.status,
+              theme: updated.theme,
+              revenue_source: updated.revenueSource,
+              total_mrr: updated.totalMrr,
+              x_handle: updated.xHandle || null,
+              github_handle: updated.githubHandle || null,
+              website: updated.website || null,
+              custom_domain: updated.customDomain || null,
+              hide_branding: Boolean(updated.hideBranding),
+              github_contributions: updated.githubStats.contributionsLastYear,
+              github_repos: updated.githubStats.publicRepos,
+              github_stars: updated.githubStats.totalStars,
+              tech_stack: updated.techStack,
+            },
+            { onConflict: "user_id" }
+          )
+          .select("id")
+          .single();
+
+        if (profileErr || !savedRow) {
+          setSaveMsg({
+            type: "err",
+            text:
+              profileErr?.message?.includes("unique")
+                ? isZh
+                  ? `短链 /${updated.username} 已被占用，请换一个用户名。`
+                  : `Handle /${updated.username} is already taken. Try another.`
+                : profileErr?.message || "Failed to sync to cloud.",
+          });
+        } else {
+          await supabase
+            .from("products")
+            .delete()
+            .eq("profile_id", savedRow.id);
+
+          if (updated.products.length > 0) {
+            await supabase.from("products").insert(
+              updated.products.map((p, idx) => ({
+                profile_id: savedRow.id,
+                name: p.name,
+                tagline_en: p.tagline.en,
+                tagline_zh: p.tagline.zh || p.tagline.en,
+                url: p.url || null,
+                icon: p.icon || "🚀",
+                accent_color: p.accentColor || "#10B981",
+                status: p.status,
+                mrr: Number(p.mrr) || 0,
+                exit_price: p.exitPrice || null,
+                users_label: p.users || null,
+                launched_year: p.launchedYear || new Date().getFullYear(),
+                tech_stack: p.techStack || [],
+                sort_order: idx,
+              }))
+            );
+          }
+
+          setSaveMsg({
+            type: "ok",
+            text: isZh
+              ? `已发布到 Supabase 云端！所有人现在都可以访问 indiehackers.cv/${updated.username}`
+              : `Published to Supabase cloud! Publicly live at indiehackers.cv/${updated.username}`,
+          });
+        }
+      } else {
+        setSaveMsg({
+          type: "ok",
+          text: isZh
+            ? "已暂存到本地浏览器；输入上方邮箱登录后即可永久发布到全网公开访问。"
+            : "Saved locally. Sign in with your email above to publish publicly to the cloud.",
+        });
       }
     }
 
@@ -462,12 +609,39 @@ export function DashboardClient() {
     setTimeout(() => setSavedToast(false), 2000);
   };
 
+  const handleMagicLinkSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const supabase = createClient();
+    if (!supabase || !loginEmail.trim()) return;
+    setAuthSending(true);
+    setAuthMsg(null);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: loginEmail.trim(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+      },
+    });
+    setAuthSending(false);
+    if (error) {
+      setAuthMsg({ type: "err", text: error.message });
+    } else {
+      setAuthMsg({
+        type: "ok",
+        text: isZh
+          ? `登录链接已发至 ${loginEmail.trim()}，点邮件里的链接即可自动登录！`
+          : `Magic sign-in link sent to ${loginEmail.trim()}. Check your inbox!`,
+      });
+    }
+  };
+
   const handleSignIn = async () => {
     const supabase = createClient();
     if (!supabase) return;
     await supabase.auth.signInWithOAuth({
       provider: "github",
-      options: { redirectTo: `${window.location.origin}/dashboard` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+      },
     });
   };
 
@@ -733,8 +907,76 @@ export function DashboardClient() {
             : "border-amber-500/25 bg-amber-500/10 text-amber-200"
         )}
       >
-        {supabaseReady ? dict.dashboard.cloudReady : dict.dashboard.demoNotice}
+        {supabaseReady ? (
+          userEmail ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {isZh
+                  ? `Supabase 云端已连接（已登录：${userEmail}）— 保存后将实时发布至全网可访问的 indiehackers.cv/${profile.username}`
+                  : `Supabase Cloud connected (${userEmail}) — Save & Publish updates your public CV at indiehackers.cv/${profile.username}`}
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="font-semibold text-emerald-100">
+                  {isZh
+                    ? "Supabase 云端数据库已就绪 · 邮箱免密登录即可公开发布你的 CV"
+                    : "Supabase Cloud Ready · Sign in via Email Magic Link to publish publicly"}
+                </div>
+                {authMsg && (
+                  <p
+                    className={cn(
+                      "mt-1 text-[11px]",
+                      authMsg.type === "ok"
+                        ? "text-emerald-300"
+                        : "text-amber-300"
+                    )}
+                  >
+                    {authMsg.text}
+                  </p>
+                )}
+              </div>
+              <form
+                onSubmit={handleMagicLinkSignIn}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder={isZh ? "输入邮箱免密登录..." : "you@domain.com"}
+                  className="h-8 w-48 rounded-lg border border-emerald-500/30 bg-black/50 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={authSending}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-emerald-400 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+                >
+                  {authSending && <Loader2 className="h-3 w-3 animate-spin" />}
+                  <span>{isZh ? "发登录链接" : "Magic Link"}</span>
+                </button>
+              </form>
+            </div>
+          )
+        ) : (
+          dict.dashboard.demoNotice
+        )}
       </div>
+
+      {saveMsg && (
+        <div
+          className={cn(
+            "mt-3 rounded-2xl border px-4 py-2.5 text-xs font-medium",
+            saveMsg.type === "ok"
+              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+              : "border-red-500/35 bg-red-500/10 text-red-300"
+          )}
+        >
+          {saveMsg.text}
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="mt-6 flex flex-wrap gap-1.5 border-b border-white/[0.08] pb-3">
