@@ -43,11 +43,19 @@ import {
 } from "@/lib/analytics";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
+import { WeeklyDigestStudio } from "@/components/WeeklyDigestStudio";
 import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
 
-type TabKey = "profile" | "products" | "verify" | "inbox" | "analytics" | "share";
+type TabKey =
+  | "profile"
+  | "products"
+  | "verify"
+  | "digest"
+  | "inbox"
+  | "analytics"
+  | "share";
 
 interface InquiryRecord {
   id: string;
@@ -57,6 +65,10 @@ interface InquiryRecord {
   intent: "hire" | "acquire" | "sponsor" | "collab";
   budget: string | null;
   message: string;
+  product_name?: string | null;
+  nda_accepted?: boolean;
+  buyer_social?: string | null;
+  funding_type?: string | null;
   status: "new" | "replied" | "archived";
   created_at: string;
 }
@@ -174,7 +186,7 @@ export function DashboardClient() {
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   const [stripeProvider, setStripeProvider] = useState<
-    "stripe" | "lemonsqueezy" | "polar" | "paddle" | "revenuecat"
+    "stripe" | "lemonsqueezy" | "polar" | "paddle" | "revenuecat" | "creem"
   >("stripe");
   const [stripeKey, setStripeKey] = useState("");
   const [stripeLoading, setStripeLoading] = useState(false);
@@ -288,6 +300,27 @@ export function DashboardClient() {
               exitPrice: p.exit_price ? String(p.exit_price) : undefined,
               forSale: Boolean(p.for_sale),
               askingPrice: p.asking_price ? String(p.asking_price) : undefined,
+              slug: p.slug ? String(p.slug) : undefined,
+              profitMargin:
+                p.profit_margin !== null && p.profit_margin !== undefined
+                  ? Number(p.profit_margin)
+                  : undefined,
+              monthlyVisitors:
+                p.monthly_visitors !== null && p.monthly_visitors !== undefined
+                  ? Number(p.monthly_visitors)
+                  : undefined,
+              refundRate:
+                p.refund_rate !== null && p.refund_rate !== undefined
+                  ? Number(p.refund_rate)
+                  : undefined,
+              newSubs30d:
+                p.new_subs_30d !== null && p.new_subs_30d !== undefined
+                  ? Number(p.new_subs_30d)
+                  : undefined,
+              handoverNotes: p.handover_notes
+                ? String(p.handover_notes)
+                : undefined,
+              saleVerified: Boolean(p.sale_verified),
               users: p.users_label ? String(p.users_label) : undefined,
               launchedYear: Number(p.launched_year || new Date().getFullYear()),
               techStack: Array.isArray(p.tech_stack)
@@ -333,6 +366,10 @@ export function DashboardClient() {
             ? String(row.custom_domain)
             : undefined,
           hideBranding: Boolean(row.hide_branding),
+          telegramChatId: row.telegram_chat_id
+            ? String(row.telegram_chat_id)
+            : undefined,
+          weeklyDigestEnabled: Boolean(row.weekly_digest_enabled),
           githubStats: {
             contributionsLastYear: Number(row.github_contributions || 420),
             publicRepos: Number(row.github_repos || 12),
@@ -639,6 +676,8 @@ export function DashboardClient() {
               website: updated.website || null,
               custom_domain: updated.customDomain || null,
               hide_branding: Boolean(updated.hideBranding),
+              telegram_chat_id: updated.telegramChatId || null,
+              weekly_digest_enabled: Boolean(updated.weeklyDigestEnabled),
               github_contributions: updated.githubStats.contributionsLastYear,
               github_repos: updated.githubStats.publicRepos,
               github_stars: updated.githubStats.totalStars,
@@ -681,6 +720,21 @@ export function DashboardClient() {
                 exit_price: p.exitPrice || null,
                 for_sale: Boolean(p.forSale),
                 asking_price: p.askingPrice || null,
+                slug: p.slug || slugifyUsername(p.name) || null,
+                profit_margin:
+                  typeof p.profitMargin === "number" ? p.profitMargin : null,
+                monthly_visitors:
+                  typeof p.monthlyVisitors === "number"
+                    ? p.monthlyVisitors
+                    : null,
+                refund_rate:
+                  typeof p.refundRate === "number" ? p.refundRate : null,
+                new_subs_30d:
+                  typeof p.newSubs30d === "number" ? p.newSubs30d : null,
+                handover_notes: p.handoverNotes || null,
+                sale_verified: Boolean(
+                  p.saleVerified || updated.revenueSource !== "public_reported"
+                ),
                 users_label: p.users || null,
                 launched_year: p.launchedYear || new Date().getFullYear(),
                 tech_stack: p.techStack || [],
@@ -854,6 +908,7 @@ export function DashboardClient() {
       polar: "/api/verify/polar",
       paddle: "/api/verify/paddle",
       revenuecat: "/api/verify/revenuecat",
+      creem: "/api/verify/creem",
     } as const;
     const sourceMap = {
       stripe: "stripe_verified",
@@ -861,6 +916,7 @@ export function DashboardClient() {
       polar: "polar_verified",
       paddle: "paddle_verified",
       revenuecat: "revenuecat_verified",
+      creem: "creem_verified",
     } as const;
     const labelMap = {
       stripe: "Stripe",
@@ -868,6 +924,7 @@ export function DashboardClient() {
       polar: "Polar.sh",
       paddle: "Paddle",
       revenuecat: "RevenueCat",
+      creem: "Creem.io",
     } as const;
     try {
       const res = await fetch(endpointMap[stripeProvider], {
@@ -1151,6 +1208,7 @@ export function DashboardClient() {
               `${dict.dashboard.tabProducts} (${profile.products.length})`,
             ],
             ["verify", dict.dashboard.tabVerify],
+            ["digest", isZh ? "周五战报" : "Friday Digest"],
             [
               "inbox",
               `${isZh ? "商机收件箱" : "Inbox"}${
@@ -1792,41 +1850,104 @@ export function DashboardClient() {
 
                 {/* Project For Sale / Data Room Switch (for Active products) */}
                 {product.status === "active" && (
-                  <div className="sm:col-span-12 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-3.5 py-2.5">
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-200">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(product.forSale)}
-                        onChange={(e) =>
-                          updateProduct(product.id, {
-                            forSale: e.target.checked,
-                          })
-                        }
-                        className="h-4 w-4 accent-amber-400"
-                      />
-                      <Tag className="h-3.5 w-3.5 text-amber-400" />
-                      <span>
-                        {isZh
-                          ? "挂牌待售（开启收购询价入口）"
-                          : "List Project For Sale (Enable Acquire CTA)"}
-                      </span>
-                    </label>
+                  <div className="sm:col-span-12 space-y-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-3.5 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-200">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(product.forSale)}
+                          onChange={(e) =>
+                            updateProduct(product.id, {
+                              forSale: e.target.checked,
+                              slug:
+                                product.slug ||
+                                slugifyUsername(product.name) ||
+                                product.id,
+                            })
+                          }
+                          className="h-4 w-4 accent-amber-400"
+                        />
+                        <Tag className="h-3.5 w-3.5 text-amber-400" />
+                        <span>
+                          {isZh
+                            ? "挂牌待售（开启专属 Micro-SaaS 尽调页）"
+                            : "List Project For Sale (Enable Verified Data Room)"}
+                        </span>
+                      </label>
+                      {product.forSale && (
+                        <Link
+                          href={`/${profile.username}/${encodeURIComponent(product.slug || slugifyUsername(product.name) || product.id)}/sale`}
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 font-mono text-[11px] font-bold text-amber-300 hover:bg-amber-400/25"
+                        >
+                          <span>
+                            {isZh ? "打开尽调页" : "Open Data Room"}
+                          </span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      )}
+                    </div>
                     {product.forSale && (
-                      <input
-                        type="text"
-                        value={product.askingPrice || ""}
-                        onChange={(e) =>
-                          updateProduct(product.id, {
-                            askingPrice: e.target.value,
-                          })
-                        }
-                        placeholder={
-                          isZh
-                            ? "期望报价，如 $35k (3.2x ARR)"
-                            : "Asking price, e.g. $35k (3.2x ARR)"
-                        }
-                        className="h-8 flex-1 min-w-[200px] rounded-xl border border-amber-500/30 bg-black/50 px-3 font-mono text-xs text-amber-200 placeholder:text-zinc-500 focus:outline-none"
-                      />
+                      <div className="grid gap-2.5 sm:grid-cols-4">
+                        <input
+                          type="text"
+                          value={product.askingPrice || ""}
+                          onChange={(e) =>
+                            updateProduct(product.id, {
+                              askingPrice: e.target.value,
+                            })
+                          }
+                          placeholder={
+                            isZh
+                              ? "期望报价，如 $35k (3.2x ARR)"
+                              : "Asking price, e.g. $35k"
+                          }
+                          className="h-8 rounded-xl border border-amber-500/30 bg-black/50 px-3 font-mono text-xs text-amber-200 placeholder:text-zinc-500 focus:outline-none sm:col-span-2"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={product.profitMargin ?? ""}
+                          onChange={(e) =>
+                            updateProduct(product.id, {
+                              profitMargin: e.target.value
+                                ? Number(e.target.value)
+                                : undefined,
+                            })
+                          }
+                          placeholder={isZh ? "净利润率 % (如 88)" : "Profit Margin % (88)"}
+                          className="h-8 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          value={product.monthlyVisitors ?? ""}
+                          onChange={(e) =>
+                            updateProduct(product.id, {
+                              monthlyVisitors: e.target.value
+                                ? Number(e.target.value)
+                                : undefined,
+                            })
+                          }
+                          placeholder={isZh ? "月独立访客 (如 12000)" : "Monthly Visitors"}
+                          className="h-8 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={product.handoverNotes || ""}
+                          onChange={(e) =>
+                            updateProduct(product.id, {
+                              handoverNotes: e.target.value,
+                            })
+                          }
+                          placeholder={
+                            isZh
+                              ? "交接资产说明（域名、GitHub 源码、Stripe 账户、14 天交接支持...）"
+                              : "Handover assets (domain, repo, Stripe/Creem transfer, 14-day support...)"
+                          }
+                          className="h-8 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none sm:col-span-4"
+                        />
+                      </div>
                     )}
                   </div>
                 )}
@@ -2049,6 +2170,7 @@ export function DashboardClient() {
                   ["polar", "Polar.sh"],
                   ["paddle", "Paddle"],
                   ["revenuecat", "RevenueCat"],
+                  ["creem", "Creem.io"],
                 ] as const
               ).map(([prov, label]) => (
                 <button
@@ -2086,9 +2208,13 @@ export function DashboardClient() {
                       ? isZh
                         ? "粘贴 Paddle Billing 只读 API Key (pdl_live_...)，自动计算活跃订阅 MRR。"
                         : "Paste a read-only Paddle Billing API key (pdl_live_...) to verify active subscriptions MRR."
-                      : isZh
-                        ? "粘贴 RevenueCat v2 只读密钥 (sk_...)，专为 iOS / Android 独立 App 开发者核验真实订阅 MRR。"
-                        : "Paste a RevenueCat v2 read-only API key (sk_...) to verify mobile app MRR."}
+                      : stripeProvider === "revenuecat"
+                        ? isZh
+                          ? "粘贴 RevenueCat v2 只读密钥 (sk_...)，专为 iOS / Android 独立 App 开发者核验真实订阅 MRR。"
+                          : "Paste a RevenueCat v2 read-only API key (sk_...) to verify mobile app MRR."
+                        : isZh
+                          ? "粘贴 Creem.io 只读 API Key (creem_...)，专为出海独立开发者与 AI SaaS 核验真实活跃订阅 MRR。"
+                          : "Paste a Creem.io read-only API key (creem_...) to verify active subscription MRR."}
             </p>
 
             <div className="mt-4 space-y-3">
@@ -2105,7 +2231,9 @@ export function DashboardClient() {
                         ? "polar_oat_..."
                         : stripeProvider === "paddle"
                           ? "pdl_live_..."
-                          : "sk_..."
+                          : stripeProvider === "revenuecat"
+                            ? "sk_..."
+                            : "creem_..."
                 }
                 className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
               />
@@ -2186,6 +2314,18 @@ export function DashboardClient() {
           </form>
           </div>
         </div>
+      )}
+
+      {/* Tab 3.2: Friday Auto-Digest Machine */}
+      {activeTab === "digest" && (
+        <WeeklyDigestStudio
+          profile={profile}
+          isZh={isZh}
+          userEmail={userEmail}
+          onUpdateProfile={(patch) =>
+            setProfile((prev) => ({ ...prev, ...patch }))
+          }
+        />
       )}
 
       {/* Tab 3.5: Business Inquiries Inbox */}
@@ -2292,6 +2432,37 @@ export function DashboardClient() {
                           <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
                             {inq.budget}
                           </span>
+                        )}
+                        {inq.product_name && (
+                          <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+                            {inq.product_name}
+                          </span>
+                        )}
+                        {inq.nda_accepted && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                            <ShieldCheck className="h-3 w-3" />
+                            NDA Signed
+                          </span>
+                        )}
+                        {inq.funding_type && (
+                          <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
+                            {inq.funding_type}
+                          </span>
+                        )}
+                        {inq.buyer_social && (
+                          <a
+                            href={
+                              inq.buyer_social.startsWith("http")
+                                ? inq.buyer_social
+                                : `https://${inq.buyer_social}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-300 hover:bg-cyan-500/20"
+                          >
+                            <span>Buyer Profile</span>
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5">

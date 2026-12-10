@@ -540,6 +540,15 @@ export function HomeClient({
                 {label}
               </button>
             ))}
+            <Link
+              href="/for-sale"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+            >
+              <span>
+                {locale === "zh" ? "尽调广场" : "Sale Data Rooms"}
+              </span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           <div className="flex items-center gap-2">
@@ -945,8 +954,8 @@ export function HomeClient({
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                     {locale === "zh"
-                      ? "支持 Stripe / Lemon Squeezy / Polar / Paddle / RevenueCat 五大平台 MRR 核验与 JSON API"
-                      : "Verify MRR via Stripe, Lemon Squeezy, Polar, Paddle or RevenueCat + live JSON CV API."}
+                      ? "支持 Stripe / Lemon Squeezy / Polar / Paddle / RevenueCat / Creem 六大平台核验 + 周五自动战报机"
+                      : "Verify MRR via Stripe, Lemon Squeezy, Polar, Paddle, RevenueCat or Creem + Friday Auto-Digest."}
                   </p>
                 </div>
               </div>

@@ -11,6 +11,10 @@ const InquirySchema = z.object({
   intent: z.enum(["hire", "acquire", "sponsor", "collab"]),
   budget: z.string().max(60).optional(),
   message: z.string().min(10).max(1500),
+  productName: z.string().max(100).optional(),
+  ndaAccepted: z.boolean().optional(),
+  buyerSocial: z.string().max(200).optional(),
+  fundingType: z.enum(["bootstrapped", "fund", "company"]).optional(),
 });
 
 const PatchInquirySchema = z.object({
@@ -50,7 +54,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from("inquiries")
       .select(
-        "id, profile_username, sender_name, sender_email, intent, budget, message, status, created_at"
+        "id, profile_username, sender_name, sender_email, intent, budget, message, product_name, nda_accepted, buyer_social, funding_type, status, created_at"
       )
       .ilike("profile_username", profile.username)
       .order("created_at", { ascending: false })
@@ -134,6 +138,10 @@ export async function POST(request: Request) {
       intent: d.intent,
       budget: d.budget?.trim() || null,
       message: d.message.trim(),
+      product_name: d.productName?.trim() || null,
+      nda_accepted: Boolean(d.ndaAccepted),
+      buyer_social: d.buyerSocial?.trim() || null,
+      funding_type: d.fundingType || null,
       status: "new",
       created_at: new Date().toISOString(),
     };
@@ -148,6 +156,10 @@ export async function POST(request: Request) {
         intent: record.intent,
         budget: record.budget,
         message: record.message,
+        product_name: record.product_name,
+        nda_accepted: record.nda_accepted,
+        buyer_social: record.buyer_social,
+        funding_type: record.funding_type,
       });
       if (!error) storedIn = "supabase";
     }

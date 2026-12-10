@@ -32,7 +32,7 @@ import type { MakerProfile, ProfileTheme } from "@/types/profile";
 import { useI18n } from "@/lib/i18n/context";
 import { useSiteTheme } from "@/lib/theme/context";
 import { trackProfileEvent } from "@/lib/analytics";
-import { cn, formatMrr, formatNumber } from "@/lib/utils";
+import { cn, formatMrr, formatNumber, slugifyUsername } from "@/lib/utils";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
 
@@ -660,7 +660,9 @@ export function BentoProfileClient({
                                 ? "Paddle Verified"
                                 : profile.revenueSource === "revenuecat_verified"
                                   ? "RevenueCat Verified"
-                                  : dict.profile.publicReported}
+                                  : profile.revenueSource === "creem_verified"
+                                    ? "Creem Verified"
+                                    : dict.profile.publicReported}
                       </span>
                     </div>
                     <div
@@ -986,27 +988,17 @@ export function BentoProfileClient({
                     </div>
 
                     {product.forSale && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setInqIntent("acquire");
-                          setInqBudget(product.askingPrice || "");
-                          setInqMessage(
-                            isZh
-                              ? `你好 ${profile.name}，我对收购你的项目「${product.name}」很感兴趣，想了解 Data Room 收入明细与交接条件。`
-                              : `Hi ${profile.name}, I'm interested in acquiring ${product.name}. Could you share the Data Room metrics and handover details?`
-                          );
-                          setInqStatus(null);
-                          setContactModalOpen(true);
-                        }}
+                      <Link
+                        href={`/${encodeURIComponent(profile.username)}/${encodeURIComponent(product.slug || slugifyUsername(product.name) || product.id)}/sale`}
                         className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-400 transition-colors hover:bg-amber-500/25"
                       >
                         <Tag className="h-3 w-3" />
                         <span>
-                          {isZh ? "待售" : "For Sale"}
+                          {isZh ? "待售尽调页" : "For Sale Data Room"}
                           {product.askingPrice ? ` · ${product.askingPrice}` : ""}
                         </span>
-                      </button>
+                        <ArrowUpRight className="h-3 w-3" />
+                      </Link>
                     )}
                   </div>
                 </div>

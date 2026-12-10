@@ -21,7 +21,7 @@ create table if not exists public.profiles (
   is_curated boolean not null default false,
   is_claimed boolean not null default true,
   revenue_source text not null default 'public_reported'
-    check (revenue_source in ('stripe_verified', 'lemonsqueezy_verified', 'polar_verified', 'paddle_verified', 'revenuecat_verified', 'public_reported')),
+    check (revenue_source in ('stripe_verified', 'lemonsqueezy_verified', 'polar_verified', 'paddle_verified', 'revenuecat_verified', 'creem_verified', 'public_reported')),
   total_mrr integer not null default 0,
   x_handle text,
   github_handle text,
@@ -31,6 +31,8 @@ create table if not exists public.profiles (
   github_stars integer not null default 0,
   tech_stack text[] not null default '{}',
   milestones jsonb not null default '[]'::jsonb,
+  telegram_chat_id text,
+  weekly_digest_enabled boolean not null default false,
   plan text not null default 'free'
     check (plan in ('free', 'pro', 'lifetime')),
   custom_domain text,
@@ -54,6 +56,14 @@ create table if not exists public.products (
   exit_price text,
   for_sale boolean not null default false,
   asking_price text,
+  slug text,
+  profit_margin integer,
+  monthly_visitors integer,
+  refund_rate numeric(5,2),
+  new_subs_30d integer,
+  revenue_history jsonb not null default '[]'::jsonb,
+  handover_notes text,
+  sale_verified boolean not null default false,
   users_label text,
   launched_year integer default extract(year from now())::integer,
   tech_stack text[] not null default '{}',
@@ -195,6 +205,10 @@ create table if not exists public.inquiries (
     check (intent in ('hire', 'acquire', 'sponsor', 'collab')),
   budget text,
   message text not null,
+  product_name text,
+  nda_accepted boolean not null default false,
+  buyer_social text,
+  funding_type text,
   status text not null default 'new'
     check (status in ('new', 'replied', 'archived')),
   created_at timestamptz not null default now()
@@ -228,3 +242,38 @@ create policy "Makers can update inquiries for their own profile"
         and p.user_id = auth.uid()
     )
   );
+
+-- Weekly Build-in-Public Auto-Digest History
+create table if not exists public.weekly_digests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  profile_username text not null,
+  week_label text not null,
+  commits_count integer not null default 0,
+  active_repos text[] not null default '{}',
+  mrr_current integer not null default 0,
+  mrr_delta integer not null default 0,
+  verified_source text not null default 'public_reported',
+  milestones_hit text[] not null default '{}',
+  post_x text not null,
+  post_v2ex text not null,
+  post_jike text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_weekly_digests_user_created
+  on public.weekly_digests (user_id, created_at desc);
+
+alter table public.weekly_digests enable row level security;
+
+create policy "Makers can read their own weekly digests"
+  on public.weekly_digests for select
+  using (auth.uid() = user_id);
+
+create policy "Makers can insert their own weekly digests"
+  on public.weekly_digests for insert
+  with check (auth.uid() = user_id);
+
+create policy "Makers can delete their own weekly digests"
+  on public.weekly_digests for delete
+  using (auth.uid() = user_id);

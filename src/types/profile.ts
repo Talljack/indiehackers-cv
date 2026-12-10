@@ -18,6 +18,7 @@ export type RevenueSource =
   | "polar_verified"
   | "paddle_verified"
   | "revenuecat_verified"
+  | "creem_verified"
   | "public_reported";
 
 export type ProductStatus = "active" | "acquired" | "graveyard";
@@ -43,6 +44,14 @@ export interface MakerProduct {
   exitPrice?: string; // e.g. "$150k"
   forSale?: boolean;
   askingPrice?: string; // e.g. "$45k (3.5x ARR)"
+  slug?: string;
+  profitMargin?: number; // e.g. 88 (%)
+  monthlyVisitors?: number; // e.g. 12500
+  refundRate?: number; // e.g. 1.2 (%)
+  newSubs30d?: number; // e.g. 34
+  revenueHistory?: { month: string; revenue: number }[];
+  handoverNotes?: string;
+  saleVerified?: boolean;
   users?: string; // e.g. "45k+ users"
   launchedYear: number;
   techStack: string[];
@@ -104,4 +113,6 @@ export interface MakerProfile {
   plan?: "free" | "pro" | "lifetime";
   customDomain?: string;
   hideBranding?: boolean;
+  telegramChatId?: string;
+  weeklyDigestEnabled?: boolean;
 }

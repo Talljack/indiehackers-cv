@@ -1,0 +1,22 @@
+name: Friday Build-in-Public Auto-Digest
+
+on:
+  schedule:
+    # Every Friday at 08:00 UTC (16:00 Beijing Time)
+    - cron: "0 8 * * 5"
+  workflow_dispatch:
+
+jobs:
+  trigger-friday-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Friday Digest Cron Endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          AUTH_ARGS=()
+          if [ -n "$CRON_SECRET" ]; then
+            AUTH_ARGS=(-H "Authorization: Bearer $CRON_SECRET")
+          fi
+          curl -fsS -X POST "${AUTH_ARGS[@]}" "https://indiehackers.cv/api/cron/friday-digest"
+          echo ""

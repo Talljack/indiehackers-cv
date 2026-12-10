@@ -26,6 +26,8 @@ interface DbProfileRow {
   github_stars: number | null;
   tech_stack: string[] | null;
   milestones?: unknown;
+  telegram_chat_id?: string | null;
+  weekly_digest_enabled?: boolean | null;
   products?: DbProductRow[];
 }
 
@@ -42,6 +44,14 @@ interface DbProductRow {
   exit_price: string | null;
   for_sale?: boolean | null;
   asking_price?: string | null;
+  slug?: string | null;
+  profit_margin?: number | null;
+  monthly_visitors?: number | null;
+  refund_rate?: number | null;
+  new_subs_30d?: number | null;
+  revenue_history?: unknown;
+  handover_notes?: string | null;
+  sale_verified?: boolean | null;
   users_label: string | null;
   launched_year: number | null;
   tech_stack: string[] | null;
@@ -72,6 +82,17 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     exitPrice: p.exit_price || undefined,
     forSale: Boolean(p.for_sale),
     askingPrice: p.asking_price || undefined,
+    slug: p.slug || undefined,
+    profitMargin: p.profit_margin != null ? Number(p.profit_margin) : undefined,
+    monthlyVisitors:
+      p.monthly_visitors != null ? Number(p.monthly_visitors) : undefined,
+    refundRate: p.refund_rate != null ? Number(p.refund_rate) : undefined,
+    newSubs30d: p.new_subs_30d != null ? Number(p.new_subs_30d) : undefined,
+    revenueHistory: Array.isArray(p.revenue_history)
+      ? (p.revenue_history as { month: string; revenue: number }[])
+      : undefined,
+    handoverNotes: p.handover_notes || undefined,
+    saleVerified: Boolean(p.sale_verified),
     users: p.users_label || undefined,
     launchedYear: p.launched_year ?? new Date().getFullYear(),
     techStack: p.tech_stack ?? [],
@@ -118,6 +139,8 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     xHandle: row.x_handle || undefined,
     githubHandle: row.github_handle || undefined,
     website: row.website || undefined,
+    telegramChatId: row.telegram_chat_id || undefined,
+    weeklyDigestEnabled: Boolean(row.weekly_digest_enabled),
     githubStats: {
       contributionsLastYear: row.github_contributions ?? 420,
       publicRepos: row.github_repos ?? 12,
