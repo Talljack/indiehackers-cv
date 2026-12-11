@@ -10,10 +10,11 @@ import { StoryDetailClient } from "@/components/StoryDetailClient";
 export const revalidate = 60;
 
 const FREE_SAMPLE_SLUGS = new Set([
-  "pieter-levels-solo-ai-empire",
-  "marc-lou-shipfast-20-startups-in-a-year",
+  "pieter-levels-12-startups-to-200k-mrr",
+  "marc-lou-shipfast-micro-products",
   "nevo-david-postiz-open-source-ai-agent-mrr",
   "yasser-elsaid-chatbase-student-to-4m-arr",
+  "plausible-open-source-david-vs-goliath",
 ]);
 
 export async function generateMetadata({
