@@ -88,7 +88,7 @@ export function PricingClient() {
         "无限次 DeepSeek AI 生成 X / V2EX / 即刻 / PH 文案",
         "绑定自定义域名（cv.yourdomain.com）+ 去除平台水印",
         "完整访客趋势分析 & Launch Kit 完整发布包权限",
-        "独立开发者名录 & 每日雷达优先曝光位",
+        "独立开发者排行榜优先曝光位与 Verified 徽章",
       ]
     : [
         "Everything in Free + 6 payment verifiers (incl. Creem)",
@@ -96,22 +96,22 @@ export function PricingClient() {
         "Unlimited DeepSeek AI posts for X, V2EX, Jike & Product Hunt",
         "Custom domain (cv.yourdomain.com) & white-label CV",
         "Full profile conversion analytics & Launch Kit Pro access",
-        "Priority placement in Maker Directory & Daily Radar",
+        "Priority placement on the Verified Maker Leaderboard",
       ];
 
   const lifetimeFeatures = isZh
     ? [
         "一次性买断，终身享有全部 Pro 权益",
-        "零续费，包含未来所有新 Bento 模块与主题",
+        "零续费，包含未来所有新 Bento 模块与战报模板",
         "专属「Early Maker #1–100」金色认证徽章",
-        "优先收录至《顶尖独立开发者实战案例库》",
+        "免费赠送 1 次 Micro-SaaS 待售尽调页置顶加速",
         "直接进入创始人私密 Build in Public 反馈群",
       ]
     : [
         "One-time payment — all Pro features forever",
-        "Zero recurring fees + all future Bento widgets & themes",
+        "Zero recurring fees + all future Bento widgets & digest templates",
         "Exclusive Early Maker #1–100 gold badge on your CV",
-        "Priority editorial review for Founder Playbooks",
+        "Includes 1 free Micro-SaaS Sale Data Room boost",
         "Direct founder feedback & feature request priority",
       ];
 
@@ -413,12 +413,12 @@ export function PricingClient() {
                 </span>
               </div>
               <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
-                {isZh ? "首页 + 每日雷达精选推广位" : "Homepage & Radar Featured Slot"}
+                {isZh ? "首页黄金精选推广位" : "Homepage Featured Indie Slot"}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {isZh
-                  ? "自助选排期，付款后自动上架首页黄金位 + 每日雷达头部 + DoFollow 外链。"
-                  : "Self-serve booking with instant activation on homepage, Daily Radar & DoFollow SEO backlink."}
+                  ? "自助选排期，Stripe 付款后自动上架首页黄金位 + 永久 DoFollow 外链。"
+                  : "Self-serve booking with instant activation on the homepage & permanent DoFollow SEO backlink."}
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-amber-500 group-hover:underline">
@@ -470,8 +470,8 @@ export function PricingClient() {
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {isZh
-                  ? "金色 Featured Deal 徽章 + /for-sale 广场置顶 30 天 + 每日雷达推送 + 0% 成交佣金。"
-                  : "Gold Featured Deal badge, 30-day top placement on /for-sale, Daily Radar push & 0% commission."}
+                  ? "金色 Featured Deal 徽章 + /for-sale 广场置顶 30 天 + 0% 成交佣金。"
+                  : "Gold Featured Deal badge, 30-day top placement on /for-sale & 0% commission."}
               </p>
             </div>
             <button

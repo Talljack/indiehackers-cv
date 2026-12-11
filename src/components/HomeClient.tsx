@@ -7,18 +7,15 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
-  BookOpen,
   CheckCircle2,
   GitCommitHorizontal,
   LayoutGrid,
   List,
-  Radio,
   Search,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
 import type { MakerProfile, SponsorSlotItem } from "@/types/profile";
-import type { DailyRadarFeed } from "@/lib/radar";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
 import { SpotlightCard } from "@/components/SpotlightCard";
@@ -78,11 +75,9 @@ function MiniSparkline({
 
 export function HomeClient({
   makers,
-  radarFeed,
   sponsorSlots = [],
 }: {
   makers: MakerProfile[];
-  radarFeed?: DailyRadarFeed;
   sponsorSlots?: SponsorSlotItem[];
 }) {
   const { dict, tText, locale } = useI18n();
@@ -173,11 +168,6 @@ export function HomeClient({
       return b.totalMrr - a.totalMrr;
     });
   }, [makers, searchQuery, filter, sortBy]);
-
-  const featuredStories = useMemo(
-    () => makers.filter((m) => Boolean(m.story)).slice(0, 4),
-    [makers]
-  );
 
   return (
     <div className="pb-24">
@@ -407,80 +397,6 @@ export function HomeClient({
           </div>
         </div>
       </section>
-
-      {/* Live Daily Radar Pulse Strip */}
-      {radarFeed && radarFeed.items.length > 0 && (
-        <section className="border-b border-zinc-200/80 bg-zinc-50/70 dark:border-white/[0.06] dark:bg-[#07070A]">
-          <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                <Radio className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                  {locale === "zh" ? "每日独立开发雷达" : "Daily Indie Radar"}
-                </span>
-                <span className="hidden rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400">
-                  {locale === "zh"
-                    ? `今日已同步 ${radarFeed.totalItems} 条信号 · 每日 09:00 自动更新`
-                    : `${radarFeed.totalItems} live signals · Auto-synced daily`}
-                </span>
-              </div>
-
-              <Link
-                href="/radar"
-                className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-emerald-600 transition-colors hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-              >
-                <span>
-                  {locale === "zh"
-                    ? `查看全部 ${radarFeed.totalItems} 条`
-                    : `View all ${radarFeed.totalItems}`}
-                </span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            <div className="mt-3 grid gap-2.5 md:grid-cols-3">
-              {radarFeed.items.slice(0, 3).map((item) => (
-                <a
-                  key={item.id}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-3.5 transition-all hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-[#0B0B0F] dark:hover:border-emerald-500/35"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
-                      <span className="truncate font-semibold text-emerald-700 dark:text-emerald-400">
-                        {item.sourceLabel}
-                      </span>
-                      {item.mrrSignal ? (
-                        <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
-                          {item.mrrSignal}
-                        </span>
-                      ) : (
-                        <ArrowUpRight className="h-3 w-3 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                      )}
-                    </div>
-                    <h3 className="mt-1.5 line-clamp-1 text-xs font-bold text-zinc-900 group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-300">
-                      {item.title}
-                    </h3>
-                    {item.aiTakeaway && (
-                      <p className="mt-1 line-clamp-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {locale === "zh"
-                          ? item.aiTakeaway.zh
-                          : item.aiTakeaway.en}
-                      </p>
-                    )}
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Maker Directory & Leaderboard */}
       <section id="directory" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
@@ -823,88 +739,6 @@ export function HomeClient({
         )}
       </section>
 
-      {/* Direction 4: Founder Stories & Playbooks */}
-      <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Founder Playbooks</span>
-            </div>
-            <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
-              {dict.home.storiesSectionTitle}
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
-              {dict.home.storiesSectionSubtitle}
-            </p>
-          </div>
-          <Link
-            href="/stories"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-          >
-            <span>{dict.home.viewAllStories}</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-7 grid gap-4 md:grid-cols-2">
-          {featuredStories.map((maker) => {
-            const story = maker.story!;
-            return (
-              <Link
-                key={story.slug}
-                href={`/stories/${story.slug}`}
-                className="group block h-full"
-              >
-                <SpotlightCard
-                  spotlightColor="rgba(6, 182, 212, 0.14)"
-                  className="h-full p-6"
-                >
-                  <div className="flex h-full flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                          {dict.stories.categories[story.category]}
-                        </span>
-                        <span className="font-mono text-xs text-zinc-500">
-                          {story.readTimeMinutes} {dict.stories.readMin}
-                        </span>
-                      </div>
-                      <h3 className="mt-3.5 text-lg font-bold leading-snug text-zinc-950 transition-colors group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-300">
-                        {tText(story.headline)}
-                      </h3>
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                        {tText(story.summary)}
-                      </p>
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-white/[0.08]">
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={cn(
-                            "flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br text-[11px] font-bold text-white",
-                            maker.avatarGradient
-                          )}
-                        >
-                          {maker.avatarInitials}
-                        </div>
-                        <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                          {maker.name}
-                        </span>
-                        <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                          {formatMrr(maker.totalMrr)}/mo
-                        </span>
-                      </div>
-                      <ArrowUpRight className="h-4 w-4 text-zinc-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-400" />
-                    </div>
-                  </div>
-                </SpotlightCard>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
       {/* Featured Indie Sponsor Showcase (B2Indie Monetization Slot) */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
         <div className="rounded-3xl border border-zinc-200/90 bg-white/80 p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
@@ -1020,8 +854,8 @@ export function HomeClient({
                     </div>
                     <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                       {locale === "zh"
-                        ? "付款后自动上架首页黄金位 + DoFollow 外链 + 每日雷达推荐，支持 Creem & Stripe。"
-                        : "Auto-published on homepage + DoFollow backlink + Daily Radar feature right after checkout."}
+                        ? "付款后自动上架首页黄金位 + 永久 DoFollow SEO 外链，支持 Stripe 实时结算。"
+                        : "Auto-published on homepage + permanent DoFollow SEO backlink right after Stripe checkout."}
                     </p>
                   </div>
                 </div>

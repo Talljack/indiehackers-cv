@@ -13,9 +13,9 @@ import {
   Globe,
   Loader2,
   Megaphone,
-  Radio,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { SponsorSlotItem } from "@/types/profile";
@@ -132,13 +132,13 @@ export function SponsorBookingClient({
           </div>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
             {isZh
-              ? "自助预订首页 & 雷达精选推广位"
+              ? "自助预订首页精选推广位"
               : "Book a Self-Serve Featured Indie Slot"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             {isZh
-              ? "直接触达全球独立开发者、SaaS 早期付费用户与微收购买家。付款后全自动上架首页黄金位 + 每日雷达 + 永久 DoFollow SEO 外链。"
-              : "Put your product in front of active indie founders, early adopters, and micro-SaaS buyers. Auto-published right after checkout with a DoFollow SEO link."}
+              ? "直接触达全球独立开发者、SaaS 早期付费用户与微收购买家。Stripe 付款后全自动上架首页黄金位 + 永久 DoFollow SEO 外链。"
+              : "Put your product in front of active indie founders, early adopters, and micro-SaaS buyers. Auto-published right after Stripe checkout with a DoFollow SEO link."}
           </p>
         </div>
       </div>
@@ -198,7 +198,7 @@ export function SponsorBookingClient({
                 <span className="text-xs font-normal text-zinc-500"> / mo</span>
               </div>
               <p className="mt-1 text-[11px] text-zinc-500">
-                {isZh ? "持续品牌曝光 + 每日雷达头部推荐" : "Sustained growth + Daily Radar spotlight"}
+                {isZh ? "持续首页品牌曝光 + 实时点击统计" : "Sustained homepage growth + live click stats"}
               </p>
             </button>
           </div>
@@ -363,15 +363,15 @@ export function SponsorBookingClient({
               {(isZh
                 ? [
                     "首页「独立产品精选位」全天展示 + 实时点击计数",
-                    "同步展示在「每日独立开发雷达」页面头部",
+                    "紧贴高意向独立开发者 MRR 排行榜下方，精准曝光",
                     "直接 DoFollow 外部链接，助力新域名 SEO 权重提升",
-                    "支持 Creem / Stripe 自动收款，付款后即时生效零等待",
+                    "Stripe 实时收款，付款后 Webhook 秒级自动上架零等待",
                   ]
                 : [
                     "Featured card on indiehackers.cv homepage with live click tracking",
-                    "Cross-featured inside Daily Indie Radar feed",
+                    "High-intent placement right beside the Verified Maker Leaderboard",
                     "Direct DoFollow backlink to boost domain rating & indexing",
-                    "Instant automated activation via Creem or Stripe Checkout",
+                    "Instant automated activation via Stripe Checkout",
                   ]
               ).map((perk) => (
                 <li
@@ -388,7 +388,7 @@ export function SponsorBookingClient({
           <div className="grid grid-cols-3 gap-2.5 text-center">
             {[
               { icon: Globe, label: isZh ? "DoFollow 外链" : "DoFollow SEO" },
-              { icon: Radio, label: isZh ? "每日雷达曝光" : "Radar Feature" },
+              { icon: TrendingUp, label: isZh ? "榜单精准曝光" : "Leaderboard Reach" },
               { icon: ShieldCheck, label: isZh ? "付款自动上架" : "Instant Live" },
             ].map((item) => (
               <div

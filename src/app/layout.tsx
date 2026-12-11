@@ -13,22 +13,22 @@ export const metadata: Metadata = {
     template: "%s · indiehackers.cv",
   },
   description:
-    "Turn your shipped products, verified Stripe MRR, GitHub streak, and startup graveyard into a crisp Bento portfolio — plus curated playbooks from top solo founders.",
+    "Verified Proof-of-Work CV for indie hackers. Verify real Stripe/Creem MRR & GitHub commits, auto-generate weekly build-in-public posters & posts, and list side projects for sale.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://indiehackers.cv"
   ),
   openGraph: {
-    title: "indiehackers.cv — The Proof-of-Work CV for Indie Hackers",
+    title: "indiehackers.cv — Verified Proof-of-Work CV & Weekly Digest for Indie Hackers",
     description:
-      "Verified MRR Bento portfolios for indie makers + real founder playbooks.",
+      "Verify real Stripe MRR & GitHub streak, auto-generate weekly build-in-public posters, and showcase shipped products.",
     siteName: "indiehackers.cv",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "indiehackers.cv — The Proof-of-Work CV for Indie Hackers",
+    title: "indiehackers.cv — Verified Proof-of-Work CV & Weekly Digest",
     description:
-      "Verified MRR Bento portfolios for indie makers + real founder playbooks.",
+      "Verify real Stripe MRR & GitHub streak, auto-generate weekly build-in-public posters, and showcase shipped products.",
   },
 };
 

@@ -5,7 +5,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { BrandMark } from "@/components/BrandMark";
 
 export function Footer() {
-  const { dict } = useI18n();
+  const { locale, dict } = useI18n();
+  const isZh = locale === "zh";
 
   return (
     <footer className="border-t border-zinc-200/80 bg-white dark:border-white/[0.08] dark:bg-[#050507]">
@@ -22,28 +23,22 @@ export function Footer() {
         </div>
         <div className="flex flex-wrap items-center gap-5 font-medium text-zinc-600 dark:text-zinc-400">
           <Link href="/#directory" className="hover:text-zinc-950 dark:hover:text-white">
-            {dict.nav.explore}
+            {isZh ? "排行榜" : "Leaderboard"}
           </Link>
-          <Link href="/stories" className="hover:text-zinc-950 dark:hover:text-white">
-            {dict.nav.stories}
+          <Link href="/for-sale" className="hover:text-zinc-950 dark:hover:text-white">
+            {isZh ? "待售项目" : "For Sale"}
           </Link>
-          <Link href="/radar" className="hover:text-zinc-950 dark:hover:text-white">
-            Radar
+          <Link href="/launch" className="hover:text-zinc-950 dark:hover:text-white">
+            {isZh ? "发布工具" : "Launch Kit"}
           </Link>
-          <Link href="/submit" className="hover:text-zinc-950 dark:hover:text-white">
-            Submit
+          <Link href="/sponsor" className="hover:text-zinc-950 dark:hover:text-white">
+            {isZh ? "首页推广位" : "Sponsor"}
           </Link>
           <Link href="/pricing" className="hover:text-zinc-950 dark:hover:text-white">
-            Pricing
+            {isZh ? "定价" : "Pricing"}
           </Link>
           <Link href="/dashboard" className="hover:text-zinc-950 dark:hover:text-white">
             {dict.nav.dashboard}
-          </Link>
-          <Link
-            href="/levelsio"
-            className="font-mono text-emerald-600 hover:text-emerald-700 dark:text-emerald-400/90 dark:hover:text-emerald-300"
-          >
-            /levelsio
           </Link>
         </div>
       </div>

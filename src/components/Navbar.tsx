@@ -33,28 +33,13 @@ export function Navbar() {
   const navItems = [
     {
       href: "/#directory",
-      label: locale === "zh" ? "实力榜" : "Makers",
+      label: locale === "zh" ? "排行榜" : "Leaderboard",
       active: pathname === "/",
     },
     {
-      href: "/stories",
-      label: locale === "zh" ? "案例库" : "Playbooks",
-      active: pathname.startsWith("/stories"),
-    },
-    {
-      href: "/radar",
-      label: locale === "zh" ? "每日雷达" : "Radar",
-      active: pathname.startsWith("/radar"),
-    },
-    {
       href: "/for-sale",
-      label: locale === "zh" ? "待售尽调" : "For Sale",
+      label: locale === "zh" ? "待售项目" : "For Sale",
       active: pathname.startsWith("/for-sale"),
-    },
-    {
-      href: "/launch",
-      label: locale === "zh" ? "发布神器" : "Launch Kit",
-      active: pathname.startsWith("/launch"),
     },
     {
       href: "/pricing",

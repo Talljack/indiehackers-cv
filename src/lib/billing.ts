@@ -65,9 +65,9 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
   sponsor_week: {
     sku: "sponsor_week",
     name: "Featured Indie Sponsor Slot (7 Days)",
-    nameZh: "首页 + 每日雷达精选推广位（7 天）",
+    nameZh: "首页黄金精选推广位（7 天）",
     description:
-      "7-day featured placement on indiehackers.cv homepage + Daily Indie Radar + permanent DoFollow SEO backlink.",
+      "7-day featured placement on indiehackers.cv homepage + permanent DoFollow SEO backlink.",
     amountCents: 4900,
     mode: "payment",
     stripePriceEnv: "STRIPE_PRICE_SPONSOR_WEEK",
@@ -77,9 +77,9 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
   sponsor_month: {
     sku: "sponsor_month",
     name: "Featured Indie Sponsor Slot (30 Days)",
-    nameZh: "首页 + 每日雷达精选推广位（30 天）",
+    nameZh: "首页黄金精选推广位（30 天）",
     description:
-      "30-day featured placement on homepage + Daily Radar + DoFollow backlink (save 25%).",
+      "30-day featured placement on indiehackers.cv homepage + permanent DoFollow SEO backlink (save 25%).",
     amountCents: 14900,
     mode: "payment",
     stripePriceEnv: "STRIPE_PRICE_SPONSOR_MONTH",
@@ -91,7 +91,7 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     name: "Micro-SaaS Verified Sale Boost (30 Days)",
     nameZh: "Micro-SaaS 待售尽调页置顶加速包",
     description:
-      "Gold Featured Deal badge, top placement on /for-sale, Daily Radar spotlight, and priority buyer routing for 30 days.",
+      "Gold Featured Deal badge, top placement on /for-sale, and priority buyer routing for 30 days.",
     amountCents: 2900,
     mode: "payment",
     stripePriceEnv: "STRIPE_PRICE_SALE_BOOST",

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { CURATED_MAKERS, getAllStories } from "@/data/curated-makers";
+import { CURATED_MAKERS } from "@/data/curated-makers";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = (
@@ -15,18 +15,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
-      url: `${baseUrl}/stories`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/radar`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
       url: `${baseUrl}/for-sale`,
       lastModified: now,
       changeFrequency: "daily",
@@ -36,7 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${baseUrl}/launch`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.9,
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/sponsor`,
@@ -51,16 +39,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/submit`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.75,
-    },
-    {
       url: `${baseUrl}/dashboard`,
       lastModified: now,
       changeFrequency: "monthly",
-      priority: 0.7,
+      priority: 0.75,
     },
   ];
 
@@ -71,14 +53,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  const storyRoutes: MetadataRoute.Sitemap = getAllStories().map(
-    ({ story }) => ({
-      url: `${baseUrl}/stories/${story.slug}`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    })
-  );
-
-  return [...staticRoutes, ...profileRoutes, ...storyRoutes];
+  return [...staticRoutes, ...profileRoutes];
 }
