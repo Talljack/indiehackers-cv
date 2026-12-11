@@ -371,3 +371,58 @@ create policy "Users manage own launch submissions"
   on public.launch_submissions for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- AI-Curated & Community-Published Indie Hacker Stories & Profitable Projects
+create table if not exists public.curated_stories (
+  id uuid primary key default gen_random_uuid(),
+  created_by uuid references auth.users(id) on delete set null,
+  slug text not null unique,
+  maker_username text not null,
+  maker_name text not null,
+  maker_location text not null default 'Remote',
+  x_handle text,
+  website text,
+  total_mrr integer not null default 0,
+  category text not null default 'ship_fast'
+    check (category in ('solo_millionaire', 'ai_pivot', 'ship_fast', 'seo_growth', 'micro_saas_exit')),
+  read_time_minutes integer not null default 5,
+  headline_en text not null,
+  headline_zh text not null,
+  summary_en text not null,
+  summary_zh text not null,
+  how_first_dollar_en text not null,
+  how_first_dollar_zh text not null,
+  featured_quote_en text not null default '',
+  featured_quote_zh text not null default '',
+  growth_playbook jsonb not null default '[]'::jsonb,
+  beginner_takeaways jsonb not null default '[]'::jsonb,
+  key_metrics jsonb not null default '[]'::jsonb,
+  products jsonb not null default '[]'::jsonb,
+  tech_stack text[] not null default '{}',
+  promo_xhs text,
+  promo_jike text,
+  promo_x text,
+  published boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_curated_stories_created
+  on public.curated_stories (created_at desc);
+
+alter table public.curated_stories enable row level security;
+
+create policy "Published curated stories are publicly readable"
+  on public.curated_stories for select
+  using (published = true or auth.uid() = created_by);
+
+create policy "Signed-in curators can insert stories"
+  on public.curated_stories for insert
+  with check (auth.uid() = created_by);
+
+create policy "Curators can update their own stories"
+  on public.curated_stories for update
+  using (auth.uid() = created_by);
+
+create policy "Curators can delete their own stories"
+  on public.curated_stories for delete
+  using (auth.uid() = created_by);

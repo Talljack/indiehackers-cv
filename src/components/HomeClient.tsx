@@ -7,19 +7,27 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
+  BookOpen,
   CheckCircle2,
+  ExternalLink,
   GitCommitHorizontal,
+  Layers,
   LayoutGrid,
   List,
   Search,
   Sparkles,
   TrendingUp,
+  Trophy,
+  Users,
 } from "lucide-react";
-import type { MakerProfile, SponsorSlotItem } from "@/types/profile";
+import type { MakerProduct, MakerProfile, SponsorSlotItem } from "@/types/profile";
+import type { StoryEntry } from "@/lib/stories";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
 import { SpotlightCard } from "@/components/SpotlightCard";
 
+type DirectoryMode = "projects" | "leaderboard" | "makers";
+type ProjectMrrFilter = "all" | "1k_5k" | "5k_20k" | "20k_plus" | "exits" | "ai";
 type FilterMode = "all" | "verified" | "curated" | "exits" | "hire" | "for_sale";
 type SortMode = "mrr" | "commits" | "products";
 type ViewMode = "grid" | "table";
@@ -75,15 +83,20 @@ function MiniSparkline({
 
 export function HomeClient({
   makers,
+  stories = [],
   sponsorSlots = [],
 }: {
   makers: MakerProfile[];
+  stories?: StoryEntry[];
   sponsorSlots?: SponsorSlotItem[];
 }) {
   const { dict, tText, locale } = useI18n();
+  const isZh = locale === "zh";
   const router = useRouter();
   const [claimInput, setClaimInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [directoryMode, setDirectoryMode] = useState<DirectoryMode>("projects");
+  const [projectFilter, setProjectFilter] = useState<ProjectMrrFilter>("all");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sortBy, setSortBy] = useState<SortMode>("mrr");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
@@ -168,6 +181,72 @@ export function HomeClient({
       return b.totalMrr - a.totalMrr;
     });
   }, [makers, searchQuery, filter, sortBy]);
+
+  // Flatten all collected profitable indie projects across makers & Supabase-published stories
+  const allProjects = useMemo(() => {
+    const seen = new Set<string>();
+    const list: {
+      product: MakerProduct;
+      maker: MakerProfile;
+      storySlug?: string;
+    }[] = [];
+
+    const pushFromMaker = (m: MakerProfile, storySlug?: string) => {
+      for (const p of m.products) {
+        if (p.status === "graveyard") continue;
+        const key = `${m.username.toLowerCase()}::${p.name.toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({ product: p, maker: m, storySlug: storySlug || m.story?.slug });
+      }
+    };
+
+    for (const entry of stories) {
+      pushFromMaker(entry.maker, entry.story.slug);
+    }
+    for (const m of makers) {
+      pushFromMaker(m, m.story?.slug);
+    }
+
+    return list.sort((a, b) => b.product.mrr - a.product.mrr);
+  }, [makers, stories]);
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allProjects.filter(({ product, maker }) => {
+      if (projectFilter === "1k_5k" && (product.mrr < 1000 || product.mrr > 5000)) {
+        return false;
+      }
+      if (
+        projectFilter === "5k_20k" &&
+        (product.mrr <= 5000 || product.mrr > 20000)
+      ) {
+        return false;
+      }
+      if (projectFilter === "20k_plus" && product.mrr <= 20000) return false;
+      if (projectFilter === "exits" && product.status !== "acquired") return false;
+      if (projectFilter === "ai") {
+        const aiText = `${product.name} ${product.tagline.en} ${product.tagline.zh} ${product.techStack.join(" ")}`.toLowerCase();
+        if (!/(ai|gpt|llm|openai|claude|flux|whisper|agent|midjourney)/i.test(aiText)) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      const hay = [
+        product.name,
+        product.tagline.en,
+        product.tagline.zh,
+        maker.name,
+        maker.username,
+        ...product.techStack,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [allProjects, projectFilter, searchQuery]);
+
+  const featuredStories = useMemo(() => stories.slice(0, 4), [stories]);
 
   return (
     <div className="pb-24">
@@ -398,39 +477,278 @@ export function HomeClient({
         </div>
       </section>
 
-      {/* Maker Directory & Leaderboard */}
+      {/* Profitable Projects Database & Verified Maker Directory */}
       <section id="directory" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>{dict.home.featuredEyebrow}</span>
+              <span>
+                {directoryMode === "projects"
+                  ? isZh
+                    ? "PROFITABLE INDIE PROJECTS · 真实赚钱独立项目库"
+                    : "PROFITABLE INDIE PROJECTS DATABASE"
+                  : directoryMode === "leaderboard"
+                    ? isZh
+                      ? "MRR LEADERBOARD · 独立开发者真实收入排行榜"
+                      : "VERIFIED INDIE MRR LEADERBOARD"
+                    : dict.home.featuredEyebrow}
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
-                {dict.home.featuredTitle}
+                {directoryMode === "projects"
+                  ? isZh
+                    ? "全球赚钱独立项目库"
+                    : "Profitable Indie Projects"
+                  : directoryMode === "leaderboard"
+                    ? isZh
+                      ? "独立开发者收入排行榜"
+                      : "Indie Maker MRR Leaderboard"
+                    : dict.home.featuredTitle}
               </h2>
               <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-zinc-600 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300">
-                {makers.length}
+                {directoryMode === "projects" ? allProjects.length : makers.length}
               </span>
             </div>
             <p className="mt-1.5 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
-              {dict.home.featuredSubtitle}
+              {directoryMode === "projects"
+                ? isZh
+                  ? "按月收入、细分赛道与技术栈筛选真实赚钱的独立产品，点开直接看创始人履历与冷启动故事拆解。"
+                  : "Filter real revenue-generating indie products by MRR tier, niche, and tech stack — click any card for the founder CV & growth story."
+                : directoryMode === "leaderboard"
+                  ? isZh
+                    ? "按月收入 MRR / 年化 ARR / 代码提交实时排位，每一行直达独立开发者 Bento CV 与深度成长故事。"
+                    : "Ranked live by MRR, ARR, and GitHub shipping velocity — jump straight into each maker's Bento CV or growth story."
+                  : dict.home.featuredSubtitle}
             </p>
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={dict.home.searchPlaceholder}
-              className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-100 dark:placeholder:text-zinc-500"
-            />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1 dark:border-white/10 dark:bg-white/[0.04]">
+              <button
+                type="button"
+                onClick={() => setDirectoryMode("projects")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                  directoryMode === "projects"
+                    ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
+                    : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                )}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>{isZh ? "赚钱项目" : "Projects"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDirectoryMode("leaderboard");
+                  setViewMode("table");
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                  directoryMode === "leaderboard"
+                    ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
+                    : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                )}
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                <span>{isZh ? "收入榜" : "Leaderboard"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDirectoryMode("makers");
+                  setViewMode("grid");
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                  directoryMode === "makers"
+                    ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
+                    : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                )}
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>{isZh ? "开发者 CV" : "Makers"}</span>
+              </button>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={dict.home.searchPlaceholder}
+                className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              />
+            </div>
           </div>
         </div>
 
+        {directoryMode === "projects" ? (
+          <>
+            {/* Profitable Projects Filter Pills */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    ["all", isZh ? `全部项目 (${allProjects.length})` : `All Projects (${allProjects.length})`],
+                    ["1k_5k", "$1k – $5k/mo"],
+                    ["5k_20k", "$5k – $20k/mo"],
+                    ["20k_plus", "$20k+/mo"],
+                    ["ai", isZh ? "AI 工具" : "AI Products"],
+                    ["exits", isZh ? "已出售 Exit" : "Exited"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setProjectFilter(key)}
+                    className={cn(
+                      "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                      projectFilter === key
+                        ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
+                        : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <Link
+                href="/submit"
+                className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+              >
+                <span>{isZh ? "+ 提交你的项目上榜" : "+ Submit your product"}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {/* Profitable Projects Grid */}
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredProjects.slice(0, 24).map(({ product, maker, storySlug }) => (
+                <SpotlightCard
+                  key={`${maker.username}-${product.id}`}
+                  className="flex h-full flex-col justify-between p-5"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50 text-xl dark:border-white/10 dark:bg-white/[0.05]">
+                          {product.icon}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="truncate text-sm font-bold text-zinc-950 dark:text-white">
+                              {product.name}
+                            </h3>
+                            {product.url && (
+                              <a
+                                href={product.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Visit ${product.name}`}
+                                className="text-zinc-400 hover:text-emerald-400"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            )}
+                          </div>
+                          <div className="font-mono text-[11px] text-zinc-500">
+                            {isZh ? `上线于 ${product.launchedYear}` : `Launched ${product.launchedYear}`}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        {product.status === "acquired" ? (
+                          <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-600 dark:text-amber-300">
+                            Exit {product.exitPrice || ""}
+                          </span>
+                        ) : (
+                          <div className="font-mono text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
+                            {formatMrr(product.mrr)}
+                            <span className="text-[10px] font-normal text-zinc-500">
+                              /mo
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {tText(product.tagline)}
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {product.techStack.slice(0, 3).map((tech) => (
+                        <span
+                          key={tech}
+                          className="rounded-md border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-400"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-white/[0.07]">
+                    <Link
+                      href={`/${maker.username}`}
+                      className="flex items-center gap-2 text-xs font-semibold text-zinc-700 hover:text-emerald-500 dark:text-zinc-300"
+                    >
+                      <span
+                        className={cn(
+                          "flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br text-[10px] font-bold text-white",
+                          maker.avatarGradient
+                        )}
+                      >
+                        {maker.avatarInitials}
+                      </span>
+                      <span className="truncate max-w-[110px]">{maker.name}</span>
+                    </Link>
+
+                    {storySlug ? (
+                      <Link
+                        href={`/stories/${storySlug}`}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+                      >
+                        <span>{isZh ? "看拆解" : "Story"}</span>
+                        <ArrowUpRight className="h-3 w-3" />
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/${maker.username}`}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-500 hover:text-emerald-400"
+                      >
+                        <span>CV</span>
+                        <ArrowUpRight className="h-3 w-3" />
+                      </Link>
+                    )}
+                  </div>
+                </SpotlightCard>
+              ))}
+            </div>
+
+            {filteredProjects.length === 0 && (
+              <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-[#0B0B0F] py-12 text-center text-sm text-zinc-500">
+                {isZh ? "暂无匹配的独立项目。" : "No matching projects found."}{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setProjectFilter("all");
+                  }}
+                  className="font-semibold text-emerald-400 underline"
+                >
+                  {isZh ? "重置筛选" : "Reset filters"}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+        <>
         {/* Filter Pills + Sort & View Controls */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -521,7 +839,7 @@ export function HomeClient({
         </div>
 
         {/* Leaderboard Table View OR Bento Grid View */}
-        {viewMode === "table" ? (
+        {directoryMode === "leaderboard" || viewMode === "table" ? (
           <div className="mt-6 overflow-hidden rounded-3xl border border-zinc-200/90 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#0B0B0F]">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -541,7 +859,9 @@ export function HomeClient({
                     <th className="hidden px-4 py-3 text-right md:table-cell">
                       GitHub
                     </th>
-                    <th className="px-4 py-3 text-right">CV</th>
+                    <th className="px-4 py-3 text-right">
+                      {locale === "zh" ? "故事 / CV" : "Story / CV"}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
@@ -551,8 +871,26 @@ export function HomeClient({
                       onClick={() => router.push(`/${maker.username}`)}
                       className="cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.03]"
                     >
-                      <td className="px-4 py-3.5 font-mono font-bold text-zinc-400">
-                        #{idx + 1}
+                      <td className="px-4 py-3.5 font-mono font-bold">
+                        <span
+                          className={cn(
+                            idx === 0
+                              ? "text-amber-400"
+                              : idx === 1
+                                ? "text-zinc-300"
+                                : idx === 2
+                                  ? "text-amber-600"
+                                  : "text-zinc-400"
+                          )}
+                        >
+                          {idx === 0
+                            ? "🥇 #1"
+                            : idx === 1
+                              ? "🥈 #2"
+                              : idx === 2
+                                ? "🥉 #3"
+                                : `#${idx + 1}`}
+                        </span>
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5">
@@ -565,8 +903,11 @@ export function HomeClient({
                             {maker.avatarInitials}
                           </span>
                           <div>
-                            <div className="font-bold text-zinc-950 dark:text-white">
-                              {maker.name}
+                            <div className="flex items-center gap-1 font-bold text-zinc-950 dark:text-white">
+                              <span>{maker.name}</span>
+                              {maker.revenueSource !== "public_reported" && (
+                                <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                              )}
                             </div>
                             <div className="font-mono text-[11px] text-zinc-500">
                               /{maker.username}
@@ -597,7 +938,18 @@ export function HomeClient({
                         {maker.githubStats.contributionsLastYear}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <ArrowUpRight className="ml-auto h-4 w-4 text-zinc-400" />
+                        <div className="flex items-center justify-end gap-2">
+                          {maker.story && (
+                            <Link
+                              href={`/stories/${maker.story.slug}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-300"
+                            >
+                              {isZh ? "故事" : "Story"}
+                            </Link>
+                          )}
+                          <ArrowUpRight className="h-4 w-4 text-zinc-400" />
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -737,7 +1089,94 @@ export function HomeClient({
             </button>
           </div>
         )}
+        </>
+        )}
       </section>
+
+      {/* Featured Indie Hacker Stories & Playbooks */}
+      {featuredStories.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-500">
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>FOUNDER STORIES & PLAYBOOKS</span>
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
+                {dict.home.storiesSectionTitle}
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+                {dict.home.storiesSectionSubtitle}
+              </p>
+            </div>
+            <Link
+              href="/stories"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+            >
+              <span>
+                {isZh
+                  ? `查看全部 ${stories.length} 篇深度故事`
+                  : `Explore all ${stories.length} stories`}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-7 grid gap-4 md:grid-cols-2">
+            {featuredStories.map(({ maker, story }) => (
+              <Link
+                key={story.slug}
+                href={`/stories/${story.slug}`}
+                className="group block h-full"
+              >
+                <SpotlightCard
+                  spotlightColor="rgba(6, 182, 212, 0.14)"
+                  className="h-full p-6"
+                >
+                  <div className="flex h-full flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
+                          {dict.stories.categories[story.category]}
+                        </span>
+                        <span className="font-mono text-xs text-zinc-500">
+                          {story.readTimeMinutes} {dict.stories.readMin}
+                        </span>
+                      </div>
+                      <h3 className="mt-3.5 text-lg font-bold leading-snug text-zinc-950 transition-colors group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-300">
+                        {tText(story.headline)}
+                      </h3>
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                        {tText(story.summary)}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-white/[0.08]">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={cn(
+                            "flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br text-[11px] font-bold text-white",
+                            maker.avatarGradient
+                          )}
+                        >
+                          {maker.avatarInitials}
+                        </div>
+                        <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                          {maker.name}
+                        </span>
+                        <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                          {formatMrr(maker.totalMrr)}/mo
+                        </span>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-zinc-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-400" />
+                    </div>
+                  </div>
+                </SpotlightCard>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Featured Indie Sponsor Showcase (B2Indie Monetization Slot) */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">

@@ -1,15 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
+  Crown,
   DollarSign,
   ExternalLink,
   Lightbulb,
+  Loader2,
+  Lock,
   Quote,
   TrendingUp,
 } from "lucide-react";
@@ -20,11 +23,34 @@ import { cn, formatMrr } from "@/lib/utils";
 export function StoryDetailClient({
   maker,
   story,
+  canReadFull = true,
+  isFreeSample = false,
 }: {
   maker: MakerProfile;
   story: FounderStory;
+  canReadFull?: boolean;
+  isFreeSample?: boolean;
 }) {
-  const { dict, tText } = useI18n();
+  const { locale, dict, tText } = useI18n();
+  const isZh = locale === "zh";
+  const [upgrading, setUpgrading] = useState<string | null>(null);
+
+  const handleQuickUnlock = async (plan: "yearly" | "lifetime") => {
+    setUpgrading(plan);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await res.json();
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      }
+    } finally {
+      setUpgrading(null);
+    }
+  };
 
   return (
     <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
@@ -55,6 +81,11 @@ export function StoryDetailClient({
           <span className="font-mono text-xs text-zinc-500">
             {story.readTimeMinutes} {dict.stories.readMin}
           </span>
+          {isFreeSample && (
+            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cyan-600 dark:text-cyan-300">
+              {isZh ? "免费公开样篇" : "Free Sample"}
+            </span>
+          )}
         </div>
 
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl sm:leading-tight dark:text-white">
@@ -121,43 +152,111 @@ export function StoryDetailClient({
         </p>
       </section>
 
-      {/* Section 2: Growth Playbook */}
-      <section className="mt-6 rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
-        <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-zinc-950 dark:text-white">
-          <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <h2>{dict.stories.growthPlaybook}</h2>
+      {/* Section 2: Growth Playbook (Pro / Lifetime Gate for non-sample deep breakdowns) */}
+      <section className="relative mt-6 overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-zinc-950 dark:text-white">
+            <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <h2>{dict.stories.growthPlaybook}</h2>
+          </div>
+          {!canReadFull && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-600 dark:text-amber-300">
+              <Lock className="h-3 w-3" />
+              <span>PRO PLAYBOOK</span>
+            </span>
+          )}
         </div>
+
         <ol className="mt-4 space-y-4">
-          {story.growthPlaybook.map((item, idx) => (
-            <li key={idx} className="flex items-start gap-3.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-950 font-mono text-xs font-bold text-white dark:bg-emerald-400 dark:text-zinc-950">
-                {idx + 1}
-              </span>
-              <p className="text-sm leading-relaxed text-zinc-700 sm:text-base dark:text-zinc-300">
-                {tText(item)}
-              </p>
-            </li>
-          ))}
+          {story.growthPlaybook.map((item, idx) => {
+            const locked = !canReadFull && idx > 0;
+            return (
+              <li
+                key={idx}
+                className={cn(
+                  "flex items-start gap-3.5",
+                  locked && "select-none blur-[5px] opacity-55"
+                )}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-950 font-mono text-xs font-bold text-white dark:bg-emerald-400 dark:text-zinc-950">
+                  {idx + 1}
+                </span>
+                <p className="text-sm leading-relaxed text-zinc-700 sm:text-base dark:text-zinc-300">
+                  {tText(item)}
+                </p>
+              </li>
+            );
+          })}
         </ol>
+
+        {!canReadFull && (
+          <div className="mt-6 rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/[0.10] via-emerald-500/[0.08] to-transparent p-5 text-center">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 font-mono text-[11px] font-bold text-amber-600 dark:text-amber-300">
+              <Crown className="h-3.5 w-3.5" />
+              <span>
+                {isZh
+                  ? "解锁全部 24+ 独立开发者深度拆解 & 赚钱项目数据库"
+                  : "Unlock All 24+ Deep Growth Playbooks & Profitable Projects DB"}
+              </span>
+            </div>
+            <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+              {isZh
+                ? "一次升级，立即查看全部冷启动渠道拆解、可直接照搬的新手动作、无限周五自动战报机与自定义域名 CV。"
+                : "Unlock full growth playbooks, beginner blueprints, Friday Auto-Digest Machine, and Pro Verified CV in one membership."}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleQuickUnlock("lifetime")}
+                disabled={upgrading !== null}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(245,158,11,0.3)] hover:bg-amber-300 disabled:opacity-50"
+              >
+                {upgrading === "lifetime" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Crown className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {isZh ? "终身解锁全部拆解 · $79" : "Lifetime All-Access · $79"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickUnlock("yearly")}
+                disabled={upgrading !== null}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 text-xs font-bold text-emerald-700 hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
+              >
+                {upgrading === "yearly" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : null}
+                <span>
+                  {isZh ? "Pro 年付解锁 · $59/年" : "Pro Yearly · $59/yr"}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Section 3: 3 Takeaways for Beginners */}
-      <section className="mt-6 rounded-3xl border border-emerald-200 bg-emerald-50/50 p-6 sm:p-8 dark:border-emerald-500/25 dark:bg-emerald-500/[0.06]">
-        <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-800 dark:text-emerald-300">
-          <Lightbulb className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <h2>{dict.stories.beginnerTakeaways}</h2>
-        </div>
-        <ul className="mt-4 space-y-3">
-          {story.beginnerTakeaways.map((tip, idx) => (
-            <li key={idx} className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-sm font-medium leading-relaxed text-zinc-800 sm:text-base dark:text-zinc-200">
-                {tText(tip)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {canReadFull && (
+        <section className="mt-6 rounded-3xl border border-emerald-200 bg-emerald-50/50 p-6 sm:p-8 dark:border-emerald-500/25 dark:bg-emerald-500/[0.06]">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-800 dark:text-emerald-300">
+            <Lightbulb className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <h2>{dict.stories.beginnerTakeaways}</h2>
+          </div>
+          <ul className="mt-4 space-y-3">
+            {story.beginnerTakeaways.map((tip, idx) => (
+              <li key={idx} className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-sm font-medium leading-relaxed text-zinc-800 sm:text-base dark:text-zinc-200">
+                  {tText(tip)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Section 4: Products Built */}
       <section className="mt-6 rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]">

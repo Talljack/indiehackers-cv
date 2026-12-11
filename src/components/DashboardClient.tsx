@@ -44,6 +44,7 @@ import {
 } from "@/lib/analytics";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
+import { StoryCuratorStudio } from "@/components/StoryCuratorStudio";
 import { WeeklyDigestStudio } from "@/components/WeeklyDigestStudio";
 import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ type TabKey =
   | "products"
   | "verify"
   | "digest"
+  | "curate"
   | "inbox"
   | "analytics"
   | "share";
@@ -1263,6 +1265,7 @@ export function DashboardClient() {
             ],
             ["verify", dict.dashboard.tabVerify],
             ["digest", isZh ? "周五战报" : "Friday Digest"],
+            ["curate", isZh ? "AI 采集案例" : "AI Curator"],
             [
               "inbox",
               `${isZh ? "商机收件箱" : "Inbox"}${
@@ -2414,6 +2417,11 @@ export function DashboardClient() {
             setProfile((prev) => ({ ...prev, ...patch }))
           }
         />
+      )}
+
+      {/* Tab 3.3: AI Founder Story & Project Curator */}
+      {activeTab === "curate" && (
+        <StoryCuratorStudio isZh={isZh} userEmail={userEmail} />
       )}
 
       {/* Tab 3.5: Business Inquiries Inbox */}

@@ -4,10 +4,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  Rocket,
+  BookOpen,
   Search,
+  Send,
   Sparkles,
-  Tag,
   Terminal,
   User,
   X,
@@ -154,38 +154,38 @@ export function CommandPalette() {
             </div>
             <button
               type="button"
+              onClick={() => navigate("/stories")}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
+              <span>
+                {locale === "zh"
+                  ? "浏览全部独立开发者故事与拆解"
+                  : "Browse All Founder Stories & Playbooks"}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => navigate("/dashboard")}
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white"
             >
-              <User className="h-3.5 w-3.5 text-emerald-400" />
+              <User className="h-3.5 w-3.5 text-cyan-400" />
               <span>
                 {locale === "zh"
-                  ? "打开工作台 · 生成本周战报与 CV"
-                  : "Open Maker Studio & Friday Digest"}
+                  ? "打开工作台 · CV / 周五战报 / AI 采集"
+                  : "Open Studio · CV, Friday Digest & AI Curator"}
               </span>
             </button>
             <button
               type="button"
-              onClick={() => navigate("/for-sale")}
+              onClick={() => navigate("/submit")}
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white"
             >
-              <Tag className="h-3.5 w-3.5 text-amber-400" />
+              <Send className="h-3.5 w-3.5 text-amber-400" />
               <span>
                 {locale === "zh"
-                  ? "浏览已验真的待售 Micro-SaaS 项目"
-                  : "Browse Verified Micro-SaaS For Sale"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/launch")}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white"
-            >
-              <Rocket className="h-3.5 w-3.5 text-cyan-400" />
-              <span>
-                {locale === "zh"
-                  ? "Launch Kit · 60+ 导航站清单与首发文案"
-                  : "Launch Kit · 60+ Directories & AI Copy"}
+                  ? "投稿你的独立产品与故事（免费收录）"
+                  : "Submit Your Indie Project & Story"}
               </span>
             </button>
           </div>

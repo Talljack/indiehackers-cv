@@ -83,20 +83,20 @@ export function PricingClient() {
 
   const proFeatures = isZh
     ? [
-        "包含免费版全部功能 + 6 大支付平台核验（含 Creem）",
+        "解锁全部 24+ 独立开发者深度拆解 & 赚钱项目打法",
         "每周五自动战报机（GitHub + MRR + 16:9 & 3:4 双海报）",
         "无限次 DeepSeek AI 生成 X / V2EX / 即刻 / PH 文案",
         "绑定自定义域名（cv.yourdomain.com）+ 去除平台水印",
-        "完整访客趋势分析 & Launch Kit 完整发布包权限",
-        "独立开发者排行榜优先曝光位与 Verified 徽章",
+        "6 大支付平台收入验真（含 Stripe & Creem）+ 访客分析",
+        "独立开发者名录与项目库优先曝光位",
       ]
     : [
-        "Everything in Free + 6 payment verifiers (incl. Creem)",
+        "Unlock all 24+ deep founder growth playbooks & blueprints",
         "Friday Auto-Digest Machine (GitHub + MRR + 16:9 & 3:4 posters)",
         "Unlimited DeepSeek AI posts for X, V2EX, Jike & Product Hunt",
         "Custom domain (cv.yourdomain.com) & white-label CV",
-        "Full profile conversion analytics & Launch Kit Pro access",
-        "Priority placement on the Verified Maker Leaderboard",
+        "6 payment verifiers (Stripe, Creem & more) + analytics",
+        "Priority placement in Projects & Maker Directory",
       ];
 
   const lifetimeFeatures = isZh

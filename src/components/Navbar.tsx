@@ -33,13 +33,18 @@ export function Navbar() {
   const navItems = [
     {
       href: "/#directory",
-      label: locale === "zh" ? "排行榜" : "Leaderboard",
+      label: locale === "zh" ? "项目与榜单" : "Projects & Ranks",
       active: pathname === "/",
     },
     {
-      href: "/for-sale",
-      label: locale === "zh" ? "待售项目" : "For Sale",
-      active: pathname.startsWith("/for-sale"),
+      href: "/stories",
+      label: locale === "zh" ? "创始人故事" : "Stories",
+      active: pathname.startsWith("/stories"),
+    },
+    {
+      href: "/submit",
+      label: locale === "zh" ? "投稿上榜" : "Submit",
+      active: pathname.startsWith("/submit"),
     },
     {
       href: "/pricing",

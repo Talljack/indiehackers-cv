@@ -23,22 +23,22 @@ export function Footer() {
         </div>
         <div className="flex flex-wrap items-center gap-5 font-medium text-zinc-600 dark:text-zinc-400">
           <Link href="/#directory" className="hover:text-zinc-950 dark:hover:text-white">
-            {isZh ? "排行榜" : "Leaderboard"}
+            {isZh ? "赚钱项目库" : "Projects"}
           </Link>
-          <Link href="/for-sale" className="hover:text-zinc-950 dark:hover:text-white">
-            {isZh ? "待售项目" : "For Sale"}
+          <Link href="/stories" className="hover:text-zinc-950 dark:hover:text-white">
+            {isZh ? "创始人故事" : "Stories"}
           </Link>
-          <Link href="/launch" className="hover:text-zinc-950 dark:hover:text-white">
-            {isZh ? "发布工具" : "Launch Kit"}
+          <Link href="/submit" className="hover:text-zinc-950 dark:hover:text-white">
+            {isZh ? "投稿上榜" : "Submit"}
+          </Link>
+          <Link href="/dashboard" className="hover:text-zinc-950 dark:hover:text-white">
+            {isZh ? "我的 CV / 周五战报" : "CV & Digest Studio"}
           </Link>
           <Link href="/sponsor" className="hover:text-zinc-950 dark:hover:text-white">
             {isZh ? "首页推广位" : "Sponsor"}
           </Link>
           <Link href="/pricing" className="hover:text-zinc-950 dark:hover:text-white">
             {isZh ? "定价" : "Pricing"}
-          </Link>
-          <Link href="/dashboard" className="hover:text-zinc-950 dark:hover:text-white">
-            {dict.nav.dashboard}
           </Link>
         </div>
       </div>

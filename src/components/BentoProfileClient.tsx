@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BadgeCheck,
+  BookOpen,
   Check,
   Code2,
   Copy,
@@ -863,6 +864,26 @@ export function BentoProfileClient({
                 ))}
               </div>
             </div>
+
+            {profile.story && (
+              <Link
+                href={`/stories/${profile.story.slug}`}
+                className="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 transition-all hover:border-emerald-400/50 hover:bg-emerald-500/15"
+              >
+                <div className="flex items-start gap-3">
+                  <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                  <div>
+                    <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                      {dict.profile.founderStoryCta}
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold leading-snug">
+                      {tText(profile.story.headline)}
+                    </div>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-emerald-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
+            )}
           </div>
 
           {/* 5. Active Shipped Products */}
