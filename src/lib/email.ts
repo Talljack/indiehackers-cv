@@ -1,4 +1,4 @@
-const DEFAULT_FROM = "indiehackers.cv <hello@mail.rove.talljack.me>";
+const DEFAULT_FROM = "indiehackers.cv <hello@indiehackers.cv>";
 const DEFAULT_REPLY_TO = "support@indiehackers.cv";
 
 interface SendEmailParams {
