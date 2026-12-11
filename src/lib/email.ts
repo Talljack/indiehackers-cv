@@ -225,10 +225,16 @@ export async function sendFridayDigestEmail(params: {
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:580px;margin:0 auto;padding:24px;color:#18181b;line-height:1.65;">
       <h2 style="margin:0 0 10px;color:#059669;">周五交作业时间到 🚀 (${params.weekLabel})</h2>
       <p>Hi ${params.name}，本周你的自动汇总战报已就绪：<strong>$${params.mrrCurrent.toLocaleString()}/mo MRR · ${params.commitsCount} commits</strong>。</p>
-      <p style="margin:16px 0;">
-        <a href="${params.posterLandscapeUrl}" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:9px 14px;border-radius:10px;text-decoration:none;margin-right:8px;">下载 16:9 横版海报 (X)</a>
-        <a href="${params.posterPortraitUrl}" style="display:inline-block;background:#18181b;color:#ffffff;font-weight:700;padding:9px 14px;border-radius:10px;text-decoration:none;">下载 3:4 竖版海报 (即刻/小红书)</a>
-      </p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;">
+        <tr>
+          <td style="padding:0 14px 10px 0;">
+            <a href="${params.posterLandscapeUrl}" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none;white-space:nowrap;">下载 16:9 横版海报 (X)</a>
+          </td>
+          <td style="padding:0 0 10px 0;">
+            <a href="${params.posterPortraitUrl}" style="display:inline-block;background:#18181b;color:#ffffff;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none;white-space:nowrap;">下载 3:4 竖版海报 (即刻/小红书)</a>
+          </td>
+        </tr>
+      </table>
       <div style="background:#f4f4f5;border-radius:12px;padding:14px 16px;margin:14px 0;">
         <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">X / TWITTER DRAFT</div>
         <div style="white-space:pre-wrap;font-size:13px;">${params.postX.replace(/</g, "&lt;")}</div>
@@ -304,10 +310,16 @@ export async function sendDailyCurateReportEmail(params: {
         <div><strong>来源：</strong>${esc(params.sourceName)} (<a href="${params.sourceUrl}">${esc(params.sourceUrl)}</a>)</div>
         ${params.mrr > 0 ? `<div><strong>公开 MRR：</strong>$${params.mrr.toLocaleString()}/mo</div>` : ""}
       </div>
-      <p style="margin:16px 0;">
-        <a href="${liveUrl}" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;margin-right:8px;">查看已上线拆解页 →</a>
-        <a href="https://indiehackers.cv/dashboard" style="display:inline-block;background:#18181b;color:#ffffff;font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;">去后台管理/下架</a>
-      </p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;">
+        <tr>
+          <td style="padding:0 14px 10px 0;">
+            <a href="${liveUrl}" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:11px 18px;border-radius:10px;text-decoration:none;white-space:nowrap;">查看已上线拆解页 →</a>
+          </td>
+          <td style="padding:0 0 10px 0;">
+            <a href="https://indiehackers.cv/dashboard" style="display:inline-block;background:#18181b;color:#ffffff;font-weight:700;padding:11px 18px;border-radius:10px;text-decoration:none;white-space:nowrap;">去后台管理 / 下架</a>
+          </td>
+        </tr>
+      </table>
       <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:14px;margin-top:16px;">
         <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">📱 小红书引流文案（直接复制）</div>
         <div style="white-space:pre-wrap;font-size:12.5px;color:#27272a;">${esc(params.promoXhs)}</div>
