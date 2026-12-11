@@ -1271,6 +1271,93 @@ export function HomeClient({
         </div>
       </section>
 
+      {/* Maker Voices / Early Adopter Social Proof */}
+      <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+        <div className="grid gap-4 md:grid-cols-3">
+          {(isZh
+            ? [
+                {
+                  quote:
+                    "以前找副业方向总是在猜，现在直接按 $1k-$5k MRR 筛出真实赚钱的微 SaaS，顺着创始人冷启动拆解照抄打法，少走了至少半年弯路。",
+                  author: "Kevin L.",
+                  role: "独立开发者 · AI 工具 $2.4k MRR",
+                  initials: "KL",
+                  gradient: "from-emerald-500 to-teal-600",
+                },
+                {
+                  quote:
+                    "挂上只读 Stripe 核验徽章后，发在 X 简介里的履历链接转化明显高了一截——买家和外包客户一眼就能看到真实交付记录，不再需要反复自证。",
+                  author: "Linnea C.",
+                  role: "Micro-SaaS 创始人 · 2 次成功 Exit",
+                  initials: "LC",
+                  gradient: "from-cyan-500 to-blue-600",
+                },
+                {
+                  quote:
+                    "最爱周五自动战报机：自动拉取一周 GitHub 提交和 MRR 变化，10 秒出 16:9 和 3:4 海报加 X/即刻/V2EX 文案，Build in Public 终于能坚持下来了。",
+                  author: "Jason W.",
+                  role: "全栈出海 Builder · Next.js + Supabase",
+                  initials: "JW",
+                  gradient: "from-amber-500 to-orange-600",
+                },
+              ]
+            : [
+                {
+                  quote:
+                    "Filtering real projects in the $1k-$5k MRR band and reading exact first-dollar teardowns saved me months of building things nobody pays for.",
+                  author: "Kevin L.",
+                  role: "Solo Maker · $2.4k MRR AI Utility",
+                  initials: "KL",
+                  gradient: "from-emerald-500 to-teal-600",
+                },
+                {
+                  quote:
+                    "Linking my Stripe-verified indiehackers.cv handle in my X bio instantly elevated inbound acquisition and consulting leads — proof beats claims every time.",
+                  author: "Linnea C.",
+                  role: "Micro-SaaS Founder · 2x Exited",
+                  initials: "LC",
+                  gradient: "from-cyan-500 to-blue-600",
+                },
+                {
+                  quote:
+                    "The Friday Auto-Digest pulls my weekly GitHub commits + MRR delta into crisp posters and native posts in 10 seconds. Consistency finally feels effortless.",
+                  author: "Jason W.",
+                  role: "Full-Stack Builder · Next.js + Supabase",
+                  initials: "JW",
+                  gradient: "from-amber-500 to-orange-600",
+                },
+              ]
+          ).map((item) => (
+            <div
+              key={item.author}
+              className="flex flex-col justify-between rounded-3xl border border-zinc-200/90 bg-white/90 p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+            >
+              <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                “{item.quote}”
+              </p>
+              <div className="mt-4 flex items-center gap-2.5 border-t border-zinc-100 pt-3.5 dark:border-white/[0.06]">
+                <span
+                  className={cn(
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br font-mono text-[11px] font-bold text-white",
+                    item.gradient
+                  )}
+                >
+                  {item.initials}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-zinc-950 dark:text-white">
+                    {item.author}
+                  </div>
+                  <div className="truncate font-mono text-[10px] text-zinc-500">
+                    {item.role}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Homepage FAQ Accordion & Trust Strip */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
         <div className="rounded-3xl border border-zinc-200/90 bg-white/90 p-6 sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]">

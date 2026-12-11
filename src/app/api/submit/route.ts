@@ -3,6 +3,11 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { getAdminEmails } from "@/lib/admin";
+import {
+  sendSubmissionAlertEmail,
+  sendSubmissionReceiptEmail,
+} from "@/lib/email";
 import { slugifyUsername } from "@/lib/utils";
 
 const SubmitSchema = z.object({
@@ -82,9 +87,29 @@ export async function POST(request: Request) {
       // Read-only filesystem in serverless environments; ignore if already saved to Supabase
     }
 
+    // Send Resend alerts: instant admin notification + submitter confirmation (if email provided)
+    const adminAlert = await sendSubmissionAlertEmail({
+      adminEmails: getAdminEmails(),
+      makerName: record.maker_name,
+      username: record.username,
+      website: record.website,
+      mrrEstimate: record.mrr_estimate,
+      storyPitch: record.story_pitch,
+      submittedBy: record.submitted_by,
+    }).catch(() => ({ sent: false }));
+
+    if (record.submitted_by && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.submitted_by)) {
+      await sendSubmissionReceiptEmail({
+        email: record.submitted_by,
+        makerName: record.maker_name,
+        username: record.username,
+      }).catch(() => {});
+    }
+
     return NextResponse.json({
       ok: true,
       storedIn,
+      adminNotified: adminAlert.sent,
       submission: record,
     });
   } catch {

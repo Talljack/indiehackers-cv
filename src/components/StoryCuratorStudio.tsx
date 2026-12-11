@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Inbox,
   Loader2,
+  Mail,
   RefreshCw,
   Send,
   Sparkles,
@@ -96,9 +97,89 @@ export function StoryCuratorStudio({
     }
   }, [userEmail]);
 
+  // Admin Newsletter Subscribers & Broadcast Studio
+  const [subscribers, setSubscribers] = useState<
+    { id: string; email: string; source: string; locale: string; created_at: string }[]
+  >([]);
+  const [nlSubject, setNlSubject] = useState(
+    "本周精选 2 个高盈利独立项目拆解 · indiehackers.cv"
+  );
+  const [nlHeadline, setNlHeadline] = useState(
+    "本周独立开发赚钱项目与冷启动复盘"
+  );
+  const [nlBody, setNlBody] = useState("");
+  const [nlCtaUrl, setNlCtaUrl] = useState("https://indiehackers.cv/stories");
+  const [nlSending, setNlSending] = useState(false);
+  const [nlNotice, setNlNotice] = useState<string | null>(null);
+
+  const loadSubscribers = useCallback(async () => {
+    if (!userEmail) return;
+    try {
+      const res = await fetch("/api/admin/newsletter");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.subscribers)) {
+          setSubscribers(data.subscribers);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, [userEmail]);
+
   useEffect(() => {
     loadSubmissions();
-  }, [loadSubmissions]);
+    loadSubscribers();
+  }, [loadSubmissions, loadSubscribers]);
+
+  const handleSendNewsletter = async (mode: "test" | "broadcast") => {
+    if (
+      mode === "broadcast" &&
+      !window.confirm(
+        isZh
+          ? `确认通过 hello@indiehackers.cv 向 ${subscribers.length} 位订阅者群发这期周刊？`
+          : `Send this newsletter issue to ${subscribers.length} subscribers from hello@indiehackers.cv?`
+      )
+    ) {
+      return;
+    }
+    setNlSending(true);
+    setNlNotice(null);
+    try {
+      const res = await fetch("/api/admin/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          subject: nlSubject,
+          headline: nlHeadline,
+          bodyMarkdown: nlBody,
+          ctaLabel: isZh ? "阅读完整项目拆解 →" : "Read Full Teardowns →",
+          ctaUrl: nlCtaUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setNlNotice(data.error || "Send failed.");
+      } else if (mode === "test") {
+        setNlNotice(
+          isZh
+            ? `✅ 测试邮件已发送至 ${data.recipient}（发件人：hello@indiehackers.cv）`
+            : `✅ Test email sent to ${data.recipient} from hello@indiehackers.cv`
+        );
+      } else {
+        setNlNotice(
+          isZh
+            ? `🚀 群发完成：成功投递 ${data.sentCount}/${data.totalRecipients} 位订阅者！`
+            : `🚀 Broadcast complete: ${data.sentCount}/${data.totalRecipients} delivered!`
+        );
+      }
+    } catch {
+      setNlNotice(isZh ? "网络异常，发送失败。" : "Network error sending email.");
+    } finally {
+      setNlSending(false);
+    }
+  };
 
   const handleUpdateSubmission = async (
     id: string,
@@ -603,6 +684,121 @@ export function StoryCuratorStudio({
           </div>
         </div>
       )}
+      {/* Admin Newsletter Subscribers & 1-Click Broadcast */}
+      <div className="rounded-3xl border border-cyan-500/25 bg-[#0B0B0F] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-base font-bold text-white">
+              <Mail className="h-5 w-5 text-cyan-400" />
+              <h2>
+                {isZh
+                  ? "周刊订阅者与一键群发 (hello@indiehackers.cv)"
+                  : "Newsletter Subscribers & Broadcast"}
+              </h2>
+              <span className="rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                {subscribers.length} {isZh ? "位订阅者" : "SUBSCRIBERS"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-zinc-400">
+              {isZh
+                ? "使用已验证的品牌发信域名 hello@indiehackers.cv 给自己发预览测试，或一键群发本周项目拆解周刊。"
+                : "Send a test preview to yourself or broadcast a weekly teardown issue via verified hello@indiehackers.cv."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadSubscribers}
+            aria-label={isZh ? "刷新订阅者列表" : "Refresh subscribers"}
+            title={isZh ? "刷新订阅者列表" : "Refresh subscribers"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <input
+            type="text"
+            value={nlSubject}
+            onChange={(e) => setNlSubject(e.target.value)}
+            placeholder={isZh ? "邮件标题 (Subject)" : "Email Subject"}
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none"
+          />
+          <input
+            type="text"
+            value={nlHeadline}
+            onChange={(e) => setNlHeadline(e.target.value)}
+            placeholder={isZh ? "正文大标题 (Headline)" : "Headline"}
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none"
+          />
+        </div>
+
+        <textarea
+          rows={4}
+          value={nlBody}
+          onChange={(e) => setNlBody(e.target.value)}
+          placeholder={
+            isZh
+              ? "输入本周周刊正文（例如本周拆解的 2 个赚钱项目亮点、MRR 数据与冷启动洞察）..."
+              : "Write this week's newsletter body (2 profitable projects, MRR highlights & lessons)..."
+          }
+          className="mt-3 w-full rounded-2xl border border-white/10 bg-black/50 p-3.5 text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none"
+        />
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <input
+            type="url"
+            value={nlCtaUrl}
+            onChange={(e) => setNlCtaUrl(e.target.value)}
+            placeholder="https://indiehackers.cv/stories"
+            className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-200 focus:border-cyan-500/50 focus:outline-none sm:max-w-xs"
+          />
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={nlSending || nlBody.trim().length < 10}
+              onClick={() => handleSendNewsletter("test")}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-bold text-zinc-200 hover:bg-white/10 disabled:opacity-50"
+            >
+              {nlSending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Mail className="h-3.5 w-3.5 text-cyan-400" />
+              )}
+              <span>{isZh ? "发测试信给我" : "Send Test to Me"}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={
+                nlSending ||
+                nlBody.trim().length < 10 ||
+                subscribers.length === 0
+              }
+              onClick={() => handleSendNewsletter("broadcast")}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-cyan-400 px-4 text-xs font-bold text-zinc-950 hover:bg-cyan-300 disabled:opacity-50"
+            >
+              {nlSending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {isZh
+                  ? `群发给 ${subscribers.length} 人`
+                  : `Broadcast (${subscribers.length})`}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {nlNotice && (
+          <div className="mt-3 rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200">
+            {nlNotice}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

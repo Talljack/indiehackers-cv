@@ -1152,6 +1152,28 @@ export function BentoProfileClient({
             </div>
           )}
         </div>
+
+        {/* Powered-by Viral Growth Badge (hidden only for Pro/Lifetime white-label users) */}
+        {!(
+          (profile.plan === "pro" || profile.plan === "lifetime") &&
+          profile.hideBranding
+        ) && (
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-current/10 px-4 py-3 text-xs">
+            <span className={cn("font-mono text-[11px]", mutedText)}>
+              {isZh
+                ? "由 indiehackers.cv 驱动 · 独立开发者实时 Proof-of-Work 履历"
+                : "Powered by indiehackers.cv · Verified Proof-of-Work CV for Indie Makers"}
+            </span>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-emerald-500 hover:underline dark:text-emerald-400"
+            >
+              <span>
+                {isZh ? "免费认领我的主页 →" : "Claim your handle free →"}
+              </span>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Tactile X Share Card Modal */}

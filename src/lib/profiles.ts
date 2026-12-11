@@ -146,11 +146,18 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     githubHandle: row.github_handle || undefined,
     website: row.website || undefined,
     telegramChatId: row.telegram_chat_id || undefined,
-    weeklyDigestEnabled: Boolean(row.weekly_digest_enabled),
+    weeklyDigestEnabled:
+      (row.plan === "pro" || row.plan === "lifetime") &&
+      Boolean(row.weekly_digest_enabled),
     plan: row.plan || "free",
     proExpiresAt: row.pro_expires_at || undefined,
-    customDomain: row.custom_domain || undefined,
-    hideBranding: Boolean(row.hide_branding),
+    customDomain:
+      row.plan === "pro" || row.plan === "lifetime"
+        ? row.custom_domain || undefined
+        : undefined,
+    hideBranding:
+      (row.plan === "pro" || row.plan === "lifetime") &&
+      Boolean(row.hide_branding),
     githubStats: {
       contributionsLastYear: row.github_contributions ?? 420,
       publicRepos: row.github_repos ?? 12,

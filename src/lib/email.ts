@@ -151,3 +151,127 @@ export async function sendMakerInquiryAlertEmail(params: {
     html,
   });
 }
+
+export async function sendSubmissionAlertEmail(params: {
+  adminEmails: string[];
+  makerName: string;
+  username: string;
+  website?: string | null;
+  mrrEstimate?: string | null;
+  storyPitch: string;
+  submittedBy?: string | null;
+}) {
+  if (!params.adminEmails.length) return { sent: false, reason: "no_admins" };
+  const subject = `[新投稿] ${params.makerName} (@${params.username}) · indiehackers.cv`;
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#18181b;line-height:1.65;">
+      <h2 style="margin:0 0 12px;color:#059669;">收到一条新的社区项目投稿 📥</h2>
+      <div style="background:#f4f4f5;border-radius:12px;padding:14px 16px;margin:14px 0;font-size:13px;">
+        <div><strong>创始人：</strong>${params.makerName} (@${params.username})</div>
+        ${params.website ? `<div><strong>官网：</strong><a href="${params.website}">${params.website}</a></div>` : ""}
+        ${params.mrrEstimate ? `<div><strong>预估 MRR：</strong>${params.mrrEstimate}</div>` : ""}
+        ${params.submittedBy ? `<div><strong>投稿人：</strong>${params.submittedBy}</div>` : ""}
+      </div>
+      <p style="white-space:pre-wrap;background:#fafafa;border-left:3px solid #10b981;padding:12px 14px;font-size:14px;">${params.storyPitch.replace(/</g, "&lt;")}</p>
+      <p style="margin-top:18px;">
+        <a href="https://indiehackers.cv/dashboard" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none;">去后台一键导入 AI 拆解 →</a>
+      </p>
+    </div>
+  `;
+  return sendResendEmail({
+    to: params.adminEmails,
+    replyTo:
+      params.submittedBy && params.submittedBy.includes("@")
+        ? params.submittedBy
+        : undefined,
+    subject,
+    html,
+  });
+}
+
+export async function sendSubmissionReceiptEmail(params: {
+  email: string;
+  makerName: string;
+  username: string;
+}) {
+  const subject = `已收到你的投稿：${params.makerName} · indiehackers.cv`;
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#18181b;line-height:1.65;">
+      <h2 style="margin:0 0 12px;color:#059669;">感谢向 indiehackers.cv 投稿！🎉</h2>
+      <p>我们已收到你提交的独立项目 / 创始人故事（<strong>${params.makerName}</strong> · <code>@${params.username}</code>）。</p>
+      <p>编辑团队通常会在 48 小时内审核并整理为中英双语项目拆解上线至首页项目库与故事专栏。在此之前，你也可以先免费认领自己的 Proof-of-Work 主页：</p>
+      <p style="margin-top:18px;">
+        <a href="https://indiehackers.cv/dashboard" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none;">立即创建我的 Maker CV →</a>
+      </p>
+    </div>
+  `;
+  return sendResendEmail({ to: params.email, subject, html });
+}
+
+export async function sendFridayDigestEmail(params: {
+  email: string;
+  name: string;
+  username: string;
+  weekLabel: string;
+  mrrCurrent: number;
+  commitsCount: number;
+  postX: string;
+  postJike: string;
+  posterLandscapeUrl: string;
+  posterPortraitUrl: string;
+}) {
+  const subject = `Your Friday Build-in-Public Pack (${params.weekLabel}) · indiehackers.cv`;
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:580px;margin:0 auto;padding:24px;color:#18181b;line-height:1.65;">
+      <h2 style="margin:0 0 10px;color:#059669;">周五交作业时间到 🚀 (${params.weekLabel})</h2>
+      <p>Hi ${params.name}，本周你的自动汇总战报已就绪：<strong>$${params.mrrCurrent.toLocaleString()}/mo MRR · ${params.commitsCount} commits</strong>。</p>
+      <p style="margin:16px 0;">
+        <a href="${params.posterLandscapeUrl}" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:9px 14px;border-radius:10px;text-decoration:none;margin-right:8px;">下载 16:9 横版海报 (X)</a>
+        <a href="${params.posterPortraitUrl}" style="display:inline-block;background:#18181b;color:#ffffff;font-weight:700;padding:9px 14px;border-radius:10px;text-decoration:none;">下载 3:4 竖版海报 (即刻/小红书)</a>
+      </p>
+      <div style="background:#f4f4f5;border-radius:12px;padding:14px 16px;margin:14px 0;">
+        <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">X / TWITTER DRAFT</div>
+        <div style="white-space:pre-wrap;font-size:13px;">${params.postX.replace(/</g, "&lt;")}</div>
+      </div>
+      <div style="background:#f4f4f5;border-radius:12px;padding:14px 16px;margin:14px 0;">
+        <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">即刻 / 小红书草稿</div>
+        <div style="white-space:pre-wrap;font-size:13px;">${params.postJike.replace(/</g, "&lt;")}</div>
+      </div>
+      <p style="font-size:12px;color:#71717a;">完整履历：https://indiehackers.cv/${params.username}</p>
+    </div>
+  `;
+  return sendResendEmail({ to: params.email, subject, html });
+}
+
+export async function sendNewsletterBroadcastEmail(params: {
+  to: string;
+  subject: string;
+  headline: string;
+  bodyMarkdown: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+}) {
+  const safeBody = params.bodyMarkdown
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/\n/g, "<br/>");
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:580px;margin:0 auto;padding:24px;color:#18181b;line-height:1.7;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#059669;text-transform:uppercase;margin-bottom:8px;">indiehackers.cv · Weekly Indie Teardown</div>
+      <h2 style="margin:0 0 14px;color:#09090b;">${params.headline.replace(/</g, "&lt;")}</h2>
+      <div style="font-size:14px;color:#27272a;">${safeBody}</div>
+      ${
+        params.ctaUrl
+          ? `<p style="margin-top:22px;"><a href="${params.ctaUrl}" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none;">${(params.ctaLabel || "阅读完整项目拆解 →").replace(/</g, "&lt;")}</a></p>`
+          : ""
+      }
+      <hr style="border:none;border-top:1px solid #e4e4e7;margin:24px 0 14px;" />
+      <p style="font-size:12px;color:#71717a;">You received this because you subscribed on <a href="https://indiehackers.cv" style="color:#059669;">indiehackers.cv</a>. Reply anytime with your indie product to get featured.</p>
+    </div>
+  `;
+  return sendResendEmail({
+    to: params.to,
+    subject: params.subject,
+    html,
+  });
+}
