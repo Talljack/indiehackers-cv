@@ -38,9 +38,35 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getServerLocale();
+  const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://indiehackers.cv"
+  ).replace(/\/$/, "");
+
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "indiehackers.cv",
+    url: siteUrl,
+    description:
+      "Profitable indie projects database, founder stories, MRR leaderboard, and verified Proof-of-Work CVs.",
+  };
 
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
+        {plausibleDomain && (
+          <script
+            defer
+            data-domain={plausibleDomain}
+            src="https://plausible.io/js/script.js"
+          />
+        )}
+      </head>
       <body className="min-h-screen flex flex-col bg-[#F8F9FA] text-zinc-950 dark:bg-[#050507] dark:text-zinc-100 selection:bg-emerald-400/25 selection:text-emerald-900 dark:selection:text-emerald-200">
         <ThemeProvider>
           <I18nProvider initialLocale={locale}>

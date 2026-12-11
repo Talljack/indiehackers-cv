@@ -3,7 +3,17 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Languages, LogIn, Moon, Search, Sparkles, Sun, User } from "lucide-react";
+import {
+  Languages,
+  LogIn,
+  Menu,
+  Moon,
+  Search,
+  Sparkles,
+  Sun,
+  User,
+  X,
+} from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { useI18n } from "@/lib/i18n/context";
 import { useSiteTheme } from "@/lib/theme/context";
@@ -15,6 +25,7 @@ export function Navbar() {
   const { locale, dict, setLocale } = useI18n();
   const { theme, toggleTheme } = useSiteTheme();
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -80,7 +91,7 @@ export function Navbar() {
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/60",
+                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/60",
                 item.active
                   ? "bg-zinc-900/10 text-zinc-950 dark:bg-white/10 dark:text-white"
                   : "text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
@@ -145,7 +156,7 @@ export function Navbar() {
 
           <Link
             href="/dashboard"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-950 px-3 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-950 px-3 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
           >
             {userEmail ? (
               <>
@@ -159,8 +170,44 @@ export function Navbar() {
               </>
             )}
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 md:hidden dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"
+          >
+            {mobileMenuOpen ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Menu className="h-4 w-4" />
+            )}
+          </button>
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="border-t border-zinc-200/80 bg-white px-4 py-3 md:hidden dark:border-white/[0.08] dark:bg-[#08080C]">
+          <div className="flex flex-col gap-1">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  "rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
+                  item.active
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

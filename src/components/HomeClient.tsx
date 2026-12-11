@@ -12,8 +12,6 @@ import {
   ExternalLink,
   GitCommitHorizontal,
   Layers,
-  LayoutGrid,
-  List,
   Search,
   Sparkles,
   TrendingUp,
@@ -25,6 +23,7 @@ import type { StoryEntry } from "@/lib/stories";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
 import { SpotlightCard } from "@/components/SpotlightCard";
+import { NewsletterCard } from "@/components/NewsletterCard";
 
 type DirectoryMode = "projects" | "leaderboard" | "makers";
 type ProjectMrrFilter = "all" | "1k_5k" | "5k_20k" | "20k_plus" | "exits" | "ai";
@@ -479,10 +478,10 @@ export function HomeClient({
 
       {/* Profitable Projects Database & Verified Maker Directory */}
       <section id="directory" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
             <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {directoryMode === "projects"
                   ? isZh
@@ -511,10 +510,10 @@ export function HomeClient({
                 {directoryMode === "projects" ? allProjects.length : makers.length}
               </span>
             </div>
-            <p className="mt-1.5 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-1.5 max-w-xl text-sm text-zinc-600 dark:text-zinc-400">
               {directoryMode === "projects"
                 ? isZh
-                  ? "按月收入、细分赛道与技术栈筛选真实赚钱的独立产品，点开直接看创始人履历与冷启动故事拆解。"
+                  ? "按月收入、细分赛道与技术栈筛选真实赚钱的独立产品，点开直达创始人履历与冷启动故事拆解。"
                   : "Filter real revenue-generating indie products by MRR tier, niche, and tech stack — click any card for the founder CV & growth story."
                 : directoryMode === "leaderboard"
                   ? isZh
@@ -524,107 +523,155 @@ export function HomeClient({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1 dark:border-white/10 dark:bg-white/[0.04]">
-              <button
-                type="button"
-                onClick={() => setDirectoryMode("projects")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                  directoryMode === "projects"
-                    ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
-                    : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                )}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span>{isZh ? "赚钱项目" : "Projects"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDirectoryMode("leaderboard");
-                  setViewMode("table");
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                  directoryMode === "leaderboard"
-                    ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
-                    : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                )}
-              >
-                <Trophy className="h-3.5 w-3.5" />
-                <span>{isZh ? "收入榜" : "Leaderboard"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDirectoryMode("makers");
-                  setViewMode("grid");
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                  directoryMode === "makers"
-                    ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
-                    : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                )}
-              >
-                <Users className="h-3.5 w-3.5" />
-                <span>{isZh ? "开发者 CV" : "Makers"}</span>
-              </button>
-            </div>
+          <div className="inline-flex shrink-0 self-start rounded-xl border border-zinc-200 bg-zinc-100 p-1 lg:self-end dark:border-white/10 dark:bg-white/[0.04]">
+            <button
+              type="button"
+              onClick={() => setDirectoryMode("projects")}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors",
+                directoryMode === "projects"
+                  ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
+                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+              )}
+            >
+              <Layers className="h-3.5 w-3.5 shrink-0" />
+              <span>{isZh ? "赚钱项目" : "Projects"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDirectoryMode("leaderboard");
+                setViewMode("table");
+              }}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors",
+                directoryMode === "leaderboard"
+                  ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
+                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+              )}
+            >
+              <Trophy className="h-3.5 w-3.5 shrink-0" />
+              <span>{isZh ? "收入榜" : "Leaderboard"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDirectoryMode("makers");
+                setViewMode("grid");
+              }}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors",
+                directoryMode === "makers"
+                  ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
+                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+              )}
+            >
+              <Users className="h-3.5 w-3.5 shrink-0" />
+              <span>{isZh ? "开发者 CV" : "Makers"}</span>
+            </button>
+          </div>
+        </div>
 
-            <div className="relative w-full sm:w-64">
+        {/* Dedicated Search + Mode Toolbar */}
+        <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          {directoryMode === "projects" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  ["all", isZh ? `全部项目 (${allProjects.length})` : `All (${allProjects.length})`],
+                  ["1k_5k", "$1k – $5k/mo"],
+                  ["5k_20k", "$5k – $20k/mo"],
+                  ["20k_plus", "$20k+/mo"],
+                  ["ai", isZh ? "AI 工具" : "AI Tools"],
+                  ["exits", isZh ? "已出售" : "Exited"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setProjectFilter(key)}
+                  className={cn(
+                    "whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                    projectFilter === key
+                      ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
+                      : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  ["all", dict.home.filterAll],
+                  ["curated", dict.home.filterCurated],
+                  ["verified", dict.home.filterVerified],
+                  ["exits", dict.home.filterExits],
+                  ["hire", locale === "zh" ? "可接单 / 联创" : "Hire / Collab"],
+                  ["for_sale", locale === "zh" ? "项目待售" : "For Sale"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilter(key)}
+                  className={cn(
+                    "whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                    filter === key
+                      ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
+                      : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="relative flex-1 sm:w-64 sm:flex-none">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={dict.home.searchPlaceholder}
-                className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                placeholder={isZh ? "搜索产品、开发者或技术栈..." : dict.home.searchPlaceholder}
+                className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
             </div>
+
+            {directoryMode === "projects" ? (
+              <Link
+                href="/submit"
+                className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 font-mono text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+              >
+                <span>{isZh ? "+ 投稿上榜" : "+ Submit"}</span>
+              </Link>
+            ) : (
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortMode)}
+                aria-label="Sort makers"
+                className="h-9 shrink-0 rounded-xl border border-zinc-200 bg-white px-2.5 font-mono text-[11px] font-medium text-zinc-700 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-300"
+              >
+                <option value="mrr">
+                  {locale === "zh" ? "按 MRR 排序" : "Sort: MRR"}
+                </option>
+                <option value="commits">
+                  {locale === "zh" ? "按 GitHub 提交" : "Sort: Commits"}
+                </option>
+                <option value="products">
+                  {locale === "zh" ? "按产品数量" : "Sort: Products"}
+                </option>
+              </select>
+            )}
           </div>
         </div>
 
         {directoryMode === "projects" ? (
           <>
-            {/* Profitable Projects Filter Pills */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {(
-                  [
-                    ["all", isZh ? `全部项目 (${allProjects.length})` : `All Projects (${allProjects.length})`],
-                    ["1k_5k", "$1k – $5k/mo"],
-                    ["5k_20k", "$5k – $20k/mo"],
-                    ["20k_plus", "$20k+/mo"],
-                    ["ai", isZh ? "AI 工具" : "AI Products"],
-                    ["exits", isZh ? "已出售 Exit" : "Exited"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setProjectFilter(key)}
-                    className={cn(
-                      "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
-                      projectFilter === key
-                        ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
-                        : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <Link
-                href="/submit"
-                className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
-              >
-                <span>{isZh ? "+ 提交你的项目上榜" : "+ Submit your product"}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
             {/* Profitable Projects Grid */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProjects.slice(0, 24).map(({ product, maker, storySlug }) => (
@@ -732,7 +779,7 @@ export function HomeClient({
             </div>
 
             {filteredProjects.length === 0 && (
-              <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-[#0B0B0F] py-12 text-center text-sm text-zinc-500">
+              <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white py-12 text-center text-sm text-zinc-500 dark:border-white/15 dark:bg-[#0B0B0F]">
                 {isZh ? "暂无匹配的独立项目。" : "No matching projects found."}{" "}
                 <button
                   type="button"
@@ -740,7 +787,7 @@ export function HomeClient({
                     setSearchQuery("");
                     setProjectFilter("all");
                   }}
-                  className="font-semibold text-emerald-400 underline"
+                  className="font-semibold text-emerald-600 underline dark:text-emerald-400"
                 >
                   {isZh ? "重置筛选" : "Reset filters"}
                 </button>
@@ -749,95 +796,6 @@ export function HomeClient({
           </>
         ) : (
         <>
-        {/* Filter Pills + Sort & View Controls */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                ["all", dict.home.filterAll],
-                ["curated", dict.home.filterCurated],
-                ["verified", dict.home.filterVerified],
-                ["exits", dict.home.filterExits],
-                ["hire", locale === "zh" ? "可接单 / 联创" : "Hire / Collab"],
-                ["for_sale", locale === "zh" ? "项目待售" : "For Sale"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                className={cn(
-                  "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
-                  filter === key
-                    ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
-                    : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
-                )}
-              >
-                {label}
-              </button>
-            ))}
-            <Link
-              href="/for-sale"
-              className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
-            >
-              <span>
-                {locale === "zh" ? "尽调广场" : "Sale Data Rooms"}
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortMode)}
-              aria-label="Sort makers"
-              className="h-8 rounded-lg border border-zinc-200 bg-white px-2.5 font-mono text-[11px] font-medium text-zinc-700 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-300"
-            >
-              <option value="mrr">
-                {locale === "zh" ? "按 MRR 排序" : "Sort: MRR"}
-              </option>
-              <option value="commits">
-                {locale === "zh" ? "按 GitHub 提交" : "Sort: Commits"}
-              </option>
-              <option value="products">
-                {locale === "zh" ? "按产品数量" : "Sort: Products"}
-              </option>
-            </select>
-
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 dark:border-white/10 dark:bg-[#0C0C10]">
-              <button
-                type="button"
-                onClick={() => setViewMode("grid")}
-                aria-label="Bento Grid View"
-                title={locale === "zh" ? "卡片视图" : "Bento Grid"}
-                className={cn(
-                  "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
-                  viewMode === "grid"
-                    ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
-                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-                )}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                aria-label="Leaderboard Table View"
-                title={locale === "zh" ? "排行榜视图" : "Leaderboard Table"}
-                className={cn(
-                  "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
-                  viewMode === "table"
-                    ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
-                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-                )}
-              >
-                <List className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-
         {/* Leaderboard Table View OR Bento Grid View */}
         {directoryMode === "leaderboard" || viewMode === "table" ? (
           <div className="mt-6 overflow-hidden rounded-3xl border border-zinc-200/90 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#0B0B0F]">
@@ -1075,7 +1033,7 @@ export function HomeClient({
         )}
 
         {filteredMakers.length === 0 && (
-          <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-[#0B0B0F] py-12 text-center text-sm text-zinc-500">
+          <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white py-12 text-center text-sm text-zinc-500 dark:border-white/15 dark:bg-[#0B0B0F]">
             No matching makers found.{" "}
             <button
               type="button"
@@ -1083,7 +1041,7 @@ export function HomeClient({
                 setSearchQuery("");
                 setFilter("all");
               }}
-              className="font-semibold text-emerald-400 underline"
+              className="font-semibold text-emerald-600 underline dark:text-emerald-400"
             >
               Reset filters
             </button>
@@ -1177,6 +1135,11 @@ export function HomeClient({
           </div>
         </section>
       )}
+
+      {/* Weekly Case Study Newsletter Capture (Owned Traffic Engine) */}
+      <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+        <NewsletterCard source="homepage" />
+      </section>
 
       {/* Featured Indie Sponsor Showcase (B2Indie Monetization Slot) */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">

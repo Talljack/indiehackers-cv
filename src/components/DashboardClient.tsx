@@ -1087,6 +1087,7 @@ export function DashboardClient() {
     "mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none";
 
   return (
+    <div className="min-h-screen bg-[#050507] text-zinc-100">
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -1283,7 +1284,7 @@ export function DashboardClient() {
             type="button"
             onClick={() => setActiveTab(key)}
             className={cn(
-              "rounded-xl px-4 py-2 text-xs font-semibold transition-colors",
+              "shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors",
               activeTab === key
                 ? "bg-emerald-400 text-zinc-950"
                 : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
@@ -3155,6 +3156,7 @@ export function DashboardClient() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

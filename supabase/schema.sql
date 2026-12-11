@@ -426,3 +426,18 @@ create policy "Curators can update their own stories"
 create policy "Curators can delete their own stories"
   on public.curated_stories for delete
   using (auth.uid() = created_by);
+
+-- Weekly Indie Case Study Newsletter Subscribers
+create table if not exists public.newsletter_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  source text not null default 'homepage',
+  locale text not null default 'zh',
+  created_at timestamptz not null default now()
+);
+
+alter table public.newsletter_subscribers enable row level security;
+
+create policy "Anyone can subscribe to newsletter"
+  on public.newsletter_subscribers for insert
+  with check (true);

@@ -157,7 +157,7 @@ export function StoriesIndexClient({ entries }: { entries: StoryEntry[] }) {
                 <Link
                   href={`/stories/${story.slug}`}
                   aria-label={tText(story.headline)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-emerald-400 hover:bg-emerald-400 hover:text-zinc-950"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600 transition-colors hover:border-emerald-500 hover:bg-emerald-500 hover:text-white dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-emerald-400 dark:hover:bg-emerald-400 dark:hover:text-zinc-950"
                 >
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
