@@ -10,6 +10,7 @@ import {
   Check,
   Code2,
   Copy,
+  CreditCard,
   Crown,
   Download,
   ExternalLink,
@@ -1117,6 +1118,35 @@ export function DashboardClient() {
                     : "FREE · UPGRADE"}
             </span>
           </Link>
+
+          {(profile.plan === "pro" || profile.plan === "lifetime") && (
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await fetch("/api/billing/portal", {
+                  method: "POST",
+                });
+                const data = await res.json();
+                if (data.url) {
+                  window.location.href = data.url;
+                } else {
+                  setSaveMsg({
+                    type: "err",
+                    text:
+                      data.error ||
+                      (isZh
+                        ? "暂未找到 Stripe 账单档案。"
+                        : "No Stripe billing profile found."),
+                  });
+                }
+              }}
+              aria-label={isZh ? "管理 Stripe 账单与订阅" : "Manage Stripe Billing"}
+              title={isZh ? "管理 Stripe 账单与订阅" : "Manage Stripe Billing"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white"
+            >
+              <CreditCard className="h-4 w-4" />
+            </button>
+          )}
 
           {supabaseReady &&
             (userEmail ? (

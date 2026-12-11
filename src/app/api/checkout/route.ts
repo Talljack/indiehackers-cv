@@ -137,19 +137,75 @@ export async function POST(request: Request) {
       productUrl: productUrl || sponsor?.url || "",
     };
 
-    const creemKey = process.env.CREEM_API_KEY;
-    const creemProductId = process.env[skuDef.creemProductEnv];
     const stripeKey = process.env.STRIPE_SECRET_KEY;
     const stripePriceId = process.env[skuDef.stripePriceEnv];
+    const creemKey = process.env.CREEM_API_KEY;
+    const creemProductId = process.env[skuDef.creemProductEnv];
 
+    const preferStripe =
+      provider === "stripe" || (provider === "auto" && Boolean(stripeKey));
     const preferCreem =
       provider === "creem" ||
-      (provider === "auto" && Boolean(creemKey && creemProductId));
-    const preferStripe =
-      provider === "stripe" ||
-      (provider === "auto" && Boolean(stripeKey && stripePriceId));
+      (provider === "auto" && !stripeKey && Boolean(creemKey && creemProductId));
 
-    // 1. Try Creem.io Checkout (recommended for global/CN indie makers)
+    // 1. Primary: Stripe Checkout (works out of the box with STRIPE_SECRET_KEY — uses Price ID if set, or dynamic price_data)
+    if (preferStripe && stripeKey) {
+      const stripe = new Stripe(stripeKey);
+      const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = stripePriceId
+        ? { price: stripePriceId, quantity: 1 }
+        : {
+            price_data: {
+              currency: "usd",
+              unit_amount: skuDef.amountCents,
+              product_data: {
+                name: skuDef.name,
+                description: skuDef.description,
+              },
+              ...(skuDef.mode === "subscription" && skuDef.interval
+                ? { recurring: { interval: skuDef.interval } }
+                : {}),
+            },
+            quantity: 1,
+          };
+
+      const session = await stripe.checkout.sessions.create({
+        mode: skuDef.mode,
+        line_items: [lineItem],
+        allow_promotion_codes: true,
+        customer_email: userEmail,
+        ...(skuDef.mode === "payment" ? { customer_creation: "always" } : {}),
+        metadata,
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+      });
+
+      const admin = getServiceSupabase();
+      if (admin && session.id) {
+        await admin.from("orders").upsert(
+          {
+            user_id: userId,
+            email: userEmail || null,
+            profile_username: username || null,
+            provider: "stripe",
+            provider_session_id: session.id,
+            sku,
+            amount_cents: skuDef.amountCents,
+            status: "pending",
+            metadata,
+          },
+          { onConflict: "provider_session_id" }
+        );
+      }
+
+      return NextResponse.json({
+        demo: false,
+        provider: "stripe",
+        plan: sku,
+        checkoutUrl: session.url,
+      });
+    }
+
+    // 2. Secondary: Creem.io Checkout
     if (preferCreem && creemKey && creemProductId) {
       const creemSession = await createCreemCheckoutSession({
         skuDef,
@@ -184,62 +240,6 @@ export async function POST(request: Request) {
           checkoutUrl: creemSession.checkoutUrl,
         });
       }
-    }
-
-    // 2. Try Stripe Checkout (supports fixed Price ID or inline price_data fallback when STRIPE_SECRET_KEY is set)
-    if ((preferStripe || (!creemKey && stripeKey)) && stripeKey) {
-      const stripe = new Stripe(stripeKey);
-      const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = stripePriceId
-        ? { price: stripePriceId, quantity: 1 }
-        : {
-            price_data: {
-              currency: "usd",
-              unit_amount: skuDef.amountCents,
-              product_data: {
-                name: skuDef.name,
-                description: skuDef.description,
-              },
-              ...(skuDef.mode === "subscription" && skuDef.interval
-                ? { recurring: { interval: skuDef.interval } }
-                : {}),
-            },
-            quantity: 1,
-          };
-
-      const session = await stripe.checkout.sessions.create({
-        mode: skuDef.mode,
-        line_items: [lineItem],
-        allow_promotion_codes: true,
-        customer_email: userEmail,
-        metadata,
-        success_url: successUrl,
-        cancel_url: cancelUrl,
-      });
-
-      const admin = getServiceSupabase();
-      if (admin && session.id) {
-        await admin.from("orders").upsert(
-          {
-            user_id: userId,
-            email: userEmail || null,
-            profile_username: username || null,
-            provider: "stripe",
-            provider_session_id: session.id,
-            sku,
-            amount_cents: skuDef.amountCents,
-            status: "pending",
-            metadata,
-          },
-          { onConflict: "provider_session_id" }
-        );
-      }
-
-      return NextResponse.json({
-        demo: false,
-        provider: "stripe",
-        plan: sku,
-        checkoutUrl: session.url,
-      });
     }
 
     // 3. Payment gateway env not configured yet — preserve draft & return clear setup guide
