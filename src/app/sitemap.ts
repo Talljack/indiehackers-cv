@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
-import { CURATED_MAKERS, getAllStories } from "@/data/curated-makers";
+import { CURATED_MAKERS } from "@/data/curated-makers";
+import { getMergedStories } from "@/lib/stories";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || "https://indiehackers.cv"
   ).replace(/\/$/, "");
@@ -19,6 +22,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/launch`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/for-sale`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/submit`,
@@ -53,14 +68,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  const storyRoutes: MetadataRoute.Sitemap = getAllStories().map(
-    ({ story }) => ({
-      url: `${baseUrl}/stories/${story.slug}`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    })
-  );
+  const mergedStories = await getMergedStories();
+  const storyRoutes: MetadataRoute.Sitemap = mergedStories.map(({ story }) => ({
+    url: `${baseUrl}/stories/${story.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
 
   return [...staticRoutes, ...storyRoutes, ...profileRoutes];
 }

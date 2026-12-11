@@ -275,3 +275,56 @@ export async function sendNewsletterBroadcastEmail(params: {
     html,
   });
 }
+
+export async function sendDailyCurateReportEmail(params: {
+  adminEmails: string[];
+  slug: string;
+  makerName: string;
+  productName: string;
+  headlineZh: string;
+  summaryZh: string;
+  sourceName: string;
+  sourceUrl: string;
+  mrr: number;
+  promoXhs: string;
+  promoJike: string;
+  promoX: string;
+}) {
+  if (!params.adminEmails.length) return { sent: false, reason: "no_admins" };
+  const liveUrl = `https://indiehackers.cv/stories/${params.slug}`;
+  const subject = `[今日自动上新] ${params.headlineZh} · indiehackers.cv`;
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#18181b;line-height:1.65;">
+      <div style="font-size:11px;font-weight:700;color:#059669;letter-spacing:0.08em;text-transform:uppercase;">DAILY AUTO-CURATOR · 全自动日更上线通知</div>
+      <h2 style="margin:8px 0 10px;color:#09090b;">${esc(params.headlineZh)}</h2>
+      <p style="font-size:14px;color:#3f3f46;">${esc(params.summaryZh)}</p>
+      <div style="background:#f4f4f5;border-radius:12px;padding:12px 16px;margin:14px 0;font-size:13px;">
+        <div><strong>产品 / 创始人：</strong>${esc(params.productName)} · ${esc(params.makerName)}</div>
+        <div><strong>来源：</strong>${esc(params.sourceName)} (<a href="${params.sourceUrl}">${esc(params.sourceUrl)}</a>)</div>
+        ${params.mrr > 0 ? `<div><strong>公开 MRR：</strong>$${params.mrr.toLocaleString()}/mo</div>` : ""}
+      </div>
+      <p style="margin:16px 0;">
+        <a href="${liveUrl}" style="display:inline-block;background:#10b981;color:#09090b;font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;margin-right:8px;">查看已上线拆解页 →</a>
+        <a href="https://indiehackers.cv/dashboard" style="display:inline-block;background:#18181b;color:#ffffff;font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;">去后台管理/下架</a>
+      </p>
+      <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:14px;margin-top:16px;">
+        <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">📱 小红书引流文案（直接复制）</div>
+        <div style="white-space:pre-wrap;font-size:12.5px;color:#27272a;">${esc(params.promoXhs)}</div>
+      </div>
+      <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:14px;margin-top:12px;">
+        <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">🟡 即刻独立开发圈文案</div>
+        <div style="white-space:pre-wrap;font-size:12.5px;color:#27272a;">${esc(params.promoJike)}</div>
+      </div>
+      <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:14px;margin-top:12px;">
+        <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">𝕏 X / Twitter 文案</div>
+        <div style="white-space:pre-wrap;font-size:12.5px;color:#27272a;">${esc(params.promoX)}</div>
+      </div>
+    </div>
+  `;
+  return sendResendEmail({
+    to: params.adminEmails,
+    subject,
+    html,
+  });
+}

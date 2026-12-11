@@ -4,21 +4,39 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
+  CalendarClock,
   Check,
   CheckCircle2,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Inbox,
   Loader2,
   Mail,
   RefreshCw,
   Send,
   Sparkles,
+  Trash2,
   Wand2,
   XCircle,
 } from "lucide-react";
 import type { StoryCategory } from "@/types/profile";
 import { cn, formatMrr } from "@/lib/utils";
+
+interface DbStoryItem {
+  id: string;
+  slug: string;
+  maker_name: string;
+  headline_zh: string;
+  headline_en: string;
+  website?: string | null;
+  total_mrr: number;
+  category: string;
+  published: boolean;
+  promo_xhs?: string | null;
+  created_at: string;
+}
 
 interface SubmissionItem {
   id: string;
@@ -127,10 +145,98 @@ export function StoryCuratorStudio({
     }
   }, [userEmail]);
 
+  // Auto-Curated & DB Stories Management
+  const [dbStories, setDbStories] = useState<DbStoryItem[]>([]);
+  const [runningDaily, setRunningDaily] = useState(false);
+  const [dailyResult, setDailyResult] = useState<{
+    ok: boolean;
+    text: string;
+    storyUrl?: string;
+  } | null>(null);
+
+  const loadDbStories = useCallback(async () => {
+    if (!userEmail) return;
+    try {
+      const res = await fetch("/api/admin/stories");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.stories)) {
+          setDbStories(data.stories as DbStoryItem[]);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, [userEmail]);
+
+  const handleRunDailyCurateNow = async () => {
+    setRunningDaily(true);
+    setDailyResult(null);
+    try {
+      const res = await fetch("/api/cron/daily-curate", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setDailyResult({
+          ok: false,
+          text: data.error || "Failed to run daily auto-curator.",
+        });
+      } else if (data.skipped) {
+        setDailyResult({
+          ok: true,
+          text: data.reason || (isZh ? "暂无新的未收录案例。" : "No new candidates."),
+        });
+      } else {
+        setDailyResult({
+          ok: true,
+          text: isZh
+            ? `🎉 已自动采集并上线：${data.headlineZh}（来源：${data.source}，邮件提醒已发送）`
+            : `🎉 Published: ${data.headlineEn} (from ${data.source})`,
+          storyUrl: data.storyUrl,
+        });
+        loadDbStories();
+      }
+    } catch {
+      setDailyResult({
+        ok: false,
+        text: isZh ? "网络异常，采集失败。" : "Network error running daily curator.",
+      });
+    } finally {
+      setRunningDaily(false);
+    }
+  };
+
+  const handleToggleStoryPublished = async (id: string, nextPublished: boolean) => {
+    const res = await fetch("/api/admin/stories", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, published: nextPublished }),
+    });
+    if (res.ok) {
+      setDbStories((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, published: nextPublished } : s))
+      );
+    }
+  };
+
+  const handleDeleteStory = async (id: string) => {
+    if (!window.confirm(isZh ? "确定删除这篇自动采集案例？" : "Delete this story?")) {
+      return;
+    }
+    const res = await fetch("/api/admin/stories", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (res.ok) {
+      setDbStories((prev) => prev.filter((s) => s.id !== id));
+    }
+  };
+
   useEffect(() => {
     loadSubmissions();
     loadSubscribers();
-  }, [loadSubmissions, loadSubscribers]);
+    loadDbStories();
+  }, [loadSubmissions, loadSubscribers, loadDbStories]);
 
   const handleSendNewsletter = async (mode: "test" | "broadcast") => {
     if (
@@ -275,6 +381,163 @@ export function StoryCuratorStudio({
 
   return (
     <div className="mt-6 space-y-5">
+      {/* Daily Auto-Curator Engine Control & Published Stories Manager */}
+      <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.08] via-[#0B0B0F] to-[#0B0B0F] p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-base font-bold text-white">
+              <CalendarClock className="h-5 w-5 text-emerald-400" />
+              <h2>
+                {isZh
+                  ? "全自动日更引擎（每日 09:00 自动上线）"
+                  : "Daily Auto-Curator Engine (09:00 UTC+8)"}
+              </h2>
+              <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                AUTO LIVE · {dbStories.length}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+              {isZh
+                ? "每天自动从 Show HN & Reddit 高赞贴抓取 1 个未收录的真实独立产品，DeepSeek 生成中英双语拆解直接上线首页与 /stories，并将 3 平台引流文案发到你邮箱。"
+                : "Runs daily at 09:00 UTC+8: discovers top Show HN & Reddit launches, generates a bilingual DeepSeek teardown, publishes live, and emails you promo copy."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={runningDaily}
+            onClick={handleRunDailyCurateNow}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(52,211,153,0.3)] hover:bg-emerald-300 disabled:opacity-50"
+          >
+            {runningDaily ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {runningDaily
+                ? isZh
+                  ? "正在抓取并 AI 拆解..."
+                  : "Discovering & Curating..."
+                : isZh
+                  ? "立即抓取 1 篇今日案例"
+                  : "Run Daily Curate Now"}
+            </span>
+          </button>
+        </div>
+
+        {dailyResult && (
+          <div
+            className={cn(
+              "mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs",
+              dailyResult.ok
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                : "border-red-500/40 bg-red-500/10 text-red-300"
+            )}
+          >
+            <span>{dailyResult.text}</span>
+            {dailyResult.storyUrl && (
+              <Link
+                href={dailyResult.storyUrl}
+                className="inline-flex items-center gap-1 font-mono font-bold text-emerald-300 underline"
+              >
+                <span>{dailyResult.storyUrl}</span>
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+          </div>
+        )}
+
+        {dbStories.length > 0 && (
+          <div className="mt-4 space-y-2">
+            {dbStories.slice(0, 10).map((st) => (
+              <div
+                key={st.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-black/40 px-4 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase",
+                        st.published
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "bg-zinc-700/60 text-zinc-300"
+                      )}
+                    >
+                      {st.published ? "LIVE" : "HIDDEN"}
+                    </span>
+                    <Link
+                      href={`/stories/${st.slug}`}
+                      className="truncate text-xs font-bold text-white hover:text-emerald-300"
+                    >
+                      {isZh ? st.headline_zh : st.headline_en}
+                    </Link>
+                  </div>
+                  <div className="mt-1 font-mono text-[10px] text-zinc-500">
+                    {st.maker_name}
+                    {st.total_mrr > 0 ? ` · ${formatMrr(st.total_mrr)}/mo` : ""} ·{" "}
+                    {new Date(st.created_at).toLocaleDateString()}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {st.promo_xhs && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(st.promo_xhs || "");
+                        setCopiedKey(st.id);
+                        setTimeout(() => setCopiedKey(null), 1500);
+                      }}
+                      aria-label={isZh ? "复制小红书文案" : "Copy promo copy"}
+                      title={isZh ? "复制小红书文案" : "Copy promo copy"}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
+                    >
+                      {copiedKey === st.id ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStoryPublished(st.id, !st.published)}
+                    aria-label={st.published ? "Unpublish story" : "Publish story"}
+                    title={
+                      st.published
+                        ? isZh
+                          ? "下架隐藏"
+                          : "Unpublish"
+                        : isZh
+                          ? "重新上线"
+                          : "Publish"
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
+                  >
+                    {st.published ? (
+                      <EyeOff className="h-3.5 w-3.5 text-amber-300" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteStory(st.id)}
+                    aria-label="Delete story"
+                    title={isZh ? "删除案例" : "Delete"}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-500/25 bg-red-500/10 text-red-300 hover:bg-red-500/20"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Admin Community Submissions Review Queue */}
       <div className="rounded-3xl border border-amber-500/25 bg-[#0B0B0F] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

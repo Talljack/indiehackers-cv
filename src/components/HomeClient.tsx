@@ -187,30 +187,51 @@ export function HomeClient({
   // Flatten all collected profitable indie projects across makers & Supabase-published stories
   const allProjects = useMemo(() => {
     const seen = new Set<string>();
-    const list: {
+    const freshDaily: {
       product: MakerProduct;
       maker: MakerProfile;
       storySlug?: string;
+      isFresh?: boolean;
+    }[] = [];
+    const rest: {
+      product: MakerProduct;
+      maker: MakerProfile;
+      storySlug?: string;
+      isFresh?: boolean;
     }[] = [];
 
-    const pushFromMaker = (m: MakerProfile, storySlug?: string) => {
+    const pushFromMaker = (
+      m: MakerProfile,
+      storySlug?: string,
+      isFresh = false
+    ) => {
       for (const p of m.products) {
         if (p.status === "graveyard") continue;
         const key = `${m.username.toLowerCase()}::${p.name.toLowerCase()}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        list.push({ product: p, maker: m, storySlug: storySlug || m.story?.slug });
+        const item = {
+          product: p,
+          maker: m,
+          storySlug: storySlug || m.story?.slug,
+          isFresh,
+        };
+        if (isFresh && freshDaily.length < 3) {
+          freshDaily.push(item);
+        } else {
+          rest.push(item);
+        }
       }
     };
 
     for (const entry of stories) {
-      pushFromMaker(entry.maker, entry.story.slug);
+      pushFromMaker(entry.maker, entry.story.slug, entry.source === "supabase");
     }
     for (const m of makers) {
-      pushFromMaker(m, m.story?.slug);
+      pushFromMaker(m, m.story?.slug, false);
     }
 
-    return list.sort((a, b) => b.product.mrr - a.product.mrr);
+    return [...freshDaily, ...rest.sort((a, b) => b.product.mrr - a.product.mrr)];
   }, [makers, stories]);
 
   const filteredProjects = useMemo(() => {
@@ -677,7 +698,9 @@ export function HomeClient({
           <>
             {/* Profitable Projects Grid */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredProjects.slice(0, 24).map(({ product, maker, storySlug }) => (
+              {filteredProjects
+                .slice(0, 24)
+                .map(({ product, maker, storySlug, isFresh }) => (
                 <SpotlightCard
                   key={`${maker.username}-${product.id}`}
                   className="flex h-full flex-col justify-between p-5"
@@ -693,6 +716,11 @@ export function HomeClient({
                             <h3 className="truncate text-sm font-bold text-zinc-950 dark:text-white">
                               {product.name}
                             </h3>
+                            {isFresh && (
+                              <span className="shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-emerald-600 dark:text-emerald-300">
+                                NEW
+                              </span>
+                            )}
                             {product.url && (
                               <a
                                 href={product.url}
@@ -716,13 +744,17 @@ export function HomeClient({
                           <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-600 dark:text-amber-300">
                             Exit {product.exitPrice || ""}
                           </span>
-                        ) : (
+                        ) : product.mrr > 0 ? (
                           <div className="font-mono text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
                             {formatMrr(product.mrr)}
                             <span className="text-[10px] font-normal text-zinc-500">
                               /mo
                             </span>
                           </div>
+                        ) : (
+                          <span className="rounded-full border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-cyan-600 dark:text-cyan-300">
+                            {isZh ? "热门新品" : "Trending"}
+                          </span>
                         )}
                       </div>
                     </div>
