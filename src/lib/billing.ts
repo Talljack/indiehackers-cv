@@ -1,4 +1,5 @@
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
+import { sendPaymentReceiptEmail } from "@/lib/email";
 
 export type CheckoutSku =
   | "monthly"
@@ -298,11 +299,21 @@ export async function fulfillPaidOrder(params: {
       .eq("id", params.productId);
   }
 
-  // 5. Optional Telegram revenue notification to founder
+  // 5. Send Resend payment confirmation & Pro welcome email
+  const usd = ((params.amountCents ?? skuDef.amountCents) / 100).toFixed(0);
+  if (params.email) {
+    await sendPaymentReceiptEmail({
+      email: params.email,
+      skuName: skuDef.name,
+      amountUsd: usd,
+      dashboardUrl: `https://indiehackers.cv${skuDef.successRedirect}`,
+    }).catch(() => {});
+  }
+
+  // 6. Optional Telegram revenue notification to founder
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const ownerChatId = process.env.OWNER_TELEGRAM_CHAT_ID;
   if (botToken && ownerChatId) {
-    const usd = ((params.amountCents ?? skuDef.amountCents) / 100).toFixed(0);
     const msg = [
       `💰 New Payment on indiehackers.cv!`,
       `SKU: ${skuDef.name} ($${usd})`,

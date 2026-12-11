@@ -3,6 +3,8 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { getServiceSupabase } from "@/lib/billing";
+import { sendMakerInquiryAlertEmail } from "@/lib/email";
 
 const InquirySchema = z.object({
   profileUsername: z.string().min(1).max(64),
@@ -180,9 +182,46 @@ export async function POST(request: Request) {
       // Read-only FS on serverless; ignore
     }
 
+    // Notify the maker immediately via Resend if they have a claimed profile email
+    let makerNotified = false;
+    try {
+      const admin = getServiceSupabase();
+      if (admin) {
+        const { data: profileRow } = await admin
+          .from("profiles")
+          .select("user_id, username")
+          .ilike("username", record.profile_username)
+          .maybeSingle();
+
+        if (profileRow?.user_id) {
+          const { data: authUser } = await admin.auth.admin.getUserById(
+            profileRow.user_id
+          );
+          const makerEmail = authUser?.user?.email;
+          if (makerEmail) {
+            const res = await sendMakerInquiryAlertEmail({
+              makerEmail,
+              makerUsername: profileRow.username || record.profile_username,
+              senderName: record.sender_name,
+              senderEmail: record.sender_email,
+              intent: record.intent,
+              budget: record.budget,
+              productName: record.product_name,
+              ndaAccepted: record.nda_accepted,
+              message: record.message,
+            });
+            makerNotified = res.sent;
+          }
+        }
+      }
+    } catch {
+      // Non-blocking email alert
+    }
+
     return NextResponse.json({
       ok: true,
       storedIn,
+      makerNotified,
       inquiryId: record.id,
     });
   } catch {

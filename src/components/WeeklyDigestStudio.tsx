@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Calendar,
   Check,
   Copy,
+  Crown,
   Download,
   GitCommitHorizontal,
   Loader2,
+  Lock,
   Send,
   Sparkles,
   TrendingUp,
@@ -48,7 +51,9 @@ export function WeeklyDigestStudio({
   const [ratio, setRatio] = useState<"16:9" | "3:4">("16:9");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [requiresPro, setRequiresPro] = useState(false);
   const [provider, setProvider] = useState<string | null>(null);
+  const isPro = profile.plan === "pro" || profile.plan === "lifetime";
   const [telegramSent, setTelegramSent] = useState(false);
   const [commitTitles, setCommitTitles] = useState<string[]>([]);
   const [currentDigest, setCurrentDigest] = useState<SavedDigest | null>(null);
@@ -74,6 +79,7 @@ export function WeeklyDigestStudio({
   const handleGenerate = async () => {
     setGenerating(true);
     setError(null);
+    setRequiresPro(false);
     setTelegramSent(false);
     try {
       const res = await fetch("/api/digest/weekly", {
@@ -88,11 +94,16 @@ export function WeeklyDigestStudio({
             prevMrr.trim() !== "" ? Number(prevMrr) || 0 : undefined,
           verifiedSource: profile.revenueSource,
           shippedHighlight: highlight.trim() || undefined,
-          telegramChatId: profile.telegramChatId?.trim() || undefined,
+          telegramChatId: isPro
+            ? profile.telegramChatId?.trim() || undefined
+            : undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 402 || data.requiresPro) {
+          setRequiresPro(true);
+        }
         setError(data.error || "Failed to generate weekly digest.");
       } else {
         const d: SavedDigest = {
@@ -164,6 +175,13 @@ export function WeeklyDigestStudio({
               <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
                 16:9 + 3:4
               </span>
+              {!isPro && userEmail && (
+                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                  {isZh
+                    ? `免费版试用 ${Math.min(history.length, 1)}/1`
+                    : `Free Trial ${Math.min(history.length, 1)}/1`}
+                </span>
+              )}
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
               {isZh
@@ -230,41 +248,91 @@ export function WeeklyDigestStudio({
           </div>
         </div>
 
-        {/* Friday Auto Cron + Telegram Settings */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-black/40 px-4 py-3">
-          <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs text-zinc-200">
+        {/* Friday Auto Cron + Telegram Settings (Pro Gated) */}
+        <div
+          className={cn(
+            "mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-black/40 px-4 py-3",
+            !isPro && "opacity-75"
+          )}
+        >
+          <label
+            className={cn(
+              "inline-flex items-center gap-2.5 text-xs text-zinc-200",
+              isPro ? "cursor-pointer" : "cursor-not-allowed"
+            )}
+          >
             <input
               type="checkbox"
-              checked={Boolean(profile.weeklyDigestEnabled)}
+              disabled={!isPro}
+              checked={isPro && Boolean(profile.weeklyDigestEnabled)}
               onChange={(e) =>
                 onUpdateProfile({ weeklyDigestEnabled: e.target.checked })
               }
-              className="h-4 w-4 accent-emerald-400"
+              className="h-4 w-4 accent-emerald-400 disabled:cursor-not-allowed"
             />
             <span>
               {isZh
                 ? "开启每周五 16:00 自动汇总战报（记得点右上角保存生效）"
                 : "Auto-generate every Friday at 16:00 UTC+8 (Save profile to enable)"}
             </span>
+            {!isPro && (
+              <span className="inline-flex items-center gap-1 rounded bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                <Lock className="h-2.5 w-2.5" />
+                PRO
+              </span>
+            )}
           </label>
 
           <div className="flex items-center gap-2">
-            <Send className="h-3.5 w-3.5 text-cyan-400" />
-            <input
-              type="text"
-              value={profile.telegramChatId || ""}
-              onChange={(e) =>
-                onUpdateProfile({ telegramChatId: e.target.value })
-              }
-              placeholder={
-                isZh ? "Telegram Chat ID（可选直推）" : "Telegram Chat ID (optional)"
-              }
-              className="h-8 w-52 rounded-lg border border-white/10 bg-black/60 px-2.5 font-mono text-[11px] text-zinc-200 placeholder:text-zinc-600 focus:border-cyan-400/50 focus:outline-none"
-            />
+            {isPro ? (
+              <>
+                <Send className="h-3.5 w-3.5 text-cyan-400" />
+                <input
+                  type="text"
+                  value={profile.telegramChatId || ""}
+                  onChange={(e) =>
+                    onUpdateProfile({ telegramChatId: e.target.value })
+                  }
+                  placeholder={
+                    isZh
+                      ? "Telegram Chat ID（可选直推）"
+                      : "Telegram Chat ID (optional)"
+                  }
+                  className="h-8 w-52 rounded-lg border border-white/10 bg-black/60 px-2.5 font-mono text-[11px] text-zinc-200 placeholder:text-zinc-600 focus:border-cyan-400/50 focus:outline-none"
+                />
+              </>
+            ) : (
+              <Link
+                href="/pricing"
+                className="inline-flex h-8 items-center gap-1 rounded-lg bg-amber-400 px-3 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+              >
+                <Crown className="h-3 w-3" />
+                <span>{isZh ? "升级 Pro 开启自动推送" : "Upgrade for Auto-Push"}</span>
+              </Link>
+            )}
           </div>
         </div>
 
-        {error && (
+        {requiresPro && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            <div className="flex items-center gap-2">
+              <Crown className="h-4 w-4 shrink-0 text-amber-400" />
+              <span>
+                {isZh
+                  ? "免费版包含 1 次周五战报体验。升级 Pro 解锁每周无限次 AI 战报、Telegram 自动推送与全部 20+ 篇创始人拆解。"
+                  : "Free tier includes 1 trial Friday Digest. Upgrade to Pro for unlimited AI digests, auto-push, and all 20+ founder stories."}
+              </span>
+            </div>
+            <Link
+              href="/pricing"
+              className="inline-flex h-8 shrink-0 items-center rounded-lg bg-amber-400 px-3 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+            >
+              {isZh ? "升级 Pro · $9/月 →" : "Upgrade Pro · $9/mo →"}
+            </Link>
+          </div>
+        )}
+
+        {error && !requiresPro && (
           <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
             {error}
           </div>

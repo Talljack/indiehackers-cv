@@ -19,6 +19,7 @@ import {
   Image as ImageIcon,
   Inbox,
   Loader2,
+  Lock,
   Mail,
   MousePointerClick,
   Plus,
@@ -246,10 +247,13 @@ export function DashboardClient() {
   } | null>(null);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  const isPro = profile.plan === "pro" || profile.plan === "lifetime";
 
   useEffect(() => {
     try {
@@ -429,6 +433,26 @@ export function DashboardClient() {
       }
     });
   }, [claimParam]);
+
+  // Check admin status for restricted Curator & Submissions review tab
+  useEffect(() => {
+    if (!userEmail) {
+      setIsAdmin(false);
+      return;
+    }
+    let active = true;
+    fetch("/api/admin/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active) setIsAdmin(Boolean(data?.isAdmin));
+      })
+      .catch(() => {
+        if (active) setIsAdmin(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userEmail]);
 
   // Load business inquiries when signed in
   useEffect(() => {
@@ -678,10 +702,12 @@ export function DashboardClient() {
               x_handle: updated.xHandle || null,
               github_handle: updated.githubHandle || null,
               website: updated.website || null,
-              custom_domain: updated.customDomain || null,
-              hide_branding: Boolean(updated.hideBranding),
-              telegram_chat_id: updated.telegramChatId || null,
-              weekly_digest_enabled: Boolean(updated.weeklyDigestEnabled),
+              custom_domain: isPro ? updated.customDomain || null : null,
+              hide_branding: isPro ? Boolean(updated.hideBranding) : false,
+              telegram_chat_id: isPro ? updated.telegramChatId || null : null,
+              weekly_digest_enabled: isPro
+                ? Boolean(updated.weeklyDigestEnabled)
+                : false,
               github_contributions: updated.githubStats.contributionsLastYear,
               github_repos: updated.githubStats.publicRepos,
               github_stars: updated.githubStats.totalStars,
@@ -1266,7 +1292,11 @@ export function DashboardClient() {
             ],
             ["verify", dict.dashboard.tabVerify],
             ["digest", isZh ? "周五战报" : "Friday Digest"],
-            ["curate", isZh ? "AI 采集案例" : "AI Curator"],
+            ...(isAdmin
+              ? ([
+                  ["curate", isZh ? "AI 采集与审核" : "Admin Curator"],
+                ] as const)
+              : []),
             [
               "inbox",
               `${isZh ? "商机收件箱" : "Inbox"}${
@@ -1277,7 +1307,7 @@ export function DashboardClient() {
             ],
             ["analytics", isZh ? "访客分析" : "Analytics"],
             ["share", dict.dashboard.tabShare],
-          ] as const
+          ] as [TabKey, string][]
         ).map(([key, label]) => (
           <button
             key={key}
@@ -1708,24 +1738,35 @@ export function DashboardClient() {
           <div className="sm:col-span-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Crown className="h-4 w-4 text-amber-400" />
+                {isPro ? (
+                  <Crown className="h-4 w-4 text-amber-400" />
+                ) : (
+                  <Lock className="h-4 w-4 text-amber-400" />
+                )}
                 <span className="text-xs font-bold text-white">
                   {isZh
                     ? "Pro 自定义域名与去水印"
                     : "Pro Custom Domain & White-Label"}
                 </span>
                 <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                  PRO
+                  {isPro ? (isZh ? "已解锁" : "UNLOCKED") : "PRO"}
                 </span>
               </div>
-              <Link
-                href="/pricing"
-                className="font-mono text-[11px] font-semibold text-emerald-400 hover:text-emerald-300"
-              >
-                {isZh ? "查看 Pro 定价 →" : "Upgrade to Pro →"}
-              </Link>
+              {!isPro && (
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+                >
+                  <span>{isZh ? "升级 Pro 解锁 →" : "Upgrade to Pro →"}</span>
+                </Link>
+              )}
             </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div
+              className={cn(
+                "mt-3 grid gap-3 sm:grid-cols-2",
+                !isPro && "opacity-60"
+              )}
+            >
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-400">
                   {isZh ? "自定义域名 (CNAME)" : "Custom Domain (CNAME)"}
@@ -1734,17 +1775,29 @@ export function DashboardClient() {
                   <Globe className="h-3.5 w-3.5 text-zinc-500" />
                   <input
                     type="text"
-                    value={profile.customDomain || ""}
+                    disabled={!isPro}
+                    value={isPro ? profile.customDomain || "" : ""}
                     onChange={(e) =>
                       setProfile({ ...profile, customDomain: e.target.value })
                     }
-                    placeholder="cv.yourdomain.com"
-                    className="h-9 w-full bg-transparent font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
+                    placeholder={
+                      isPro
+                        ? "cv.yourdomain.com"
+                        : isZh
+                          ? "升级 Pro 后绑定专属域名"
+                          : "Upgrade to Pro to bind custom domain"
+                    }
+                    className="h-9 w-full bg-transparent font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
               <div className="flex items-end">
-                <label className="flex h-9 w-full cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-300">
+                <label
+                  className={cn(
+                    "flex h-9 w-full items-center justify-between rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-300",
+                    isPro ? "cursor-pointer" : "cursor-not-allowed"
+                  )}
+                >
                   <span>
                     {isZh
                       ? "隐藏页脚 indiehackers.cv 品牌"
@@ -1752,14 +1805,15 @@ export function DashboardClient() {
                   </span>
                   <input
                     type="checkbox"
-                    checked={Boolean(profile.hideBranding)}
+                    disabled={!isPro}
+                    checked={isPro && Boolean(profile.hideBranding)}
                     onChange={(e) =>
                       setProfile({
                         ...profile,
                         hideBranding: e.target.checked,
                       })
                     }
-                    className="h-4 w-4 accent-emerald-400"
+                    className="h-4 w-4 accent-emerald-400 disabled:cursor-not-allowed"
                   />
                 </label>
               </div>
@@ -2420,8 +2474,8 @@ export function DashboardClient() {
         />
       )}
 
-      {/* Tab 3.3: AI Founder Story & Project Curator */}
-      {activeTab === "curate" && (
+      {/* Tab 3.3: AI Founder Story & Project Curator (Admin Only) */}
+      {activeTab === "curate" && isAdmin && (
         <StoryCuratorStudio isZh={isZh} userEmail={userEmail} />
       )}
 

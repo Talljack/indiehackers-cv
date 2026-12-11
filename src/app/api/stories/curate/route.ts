@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { isAdminEmail } from "@/lib/admin";
+import { getServiceSupabase } from "@/lib/billing";
 import { slugifyUsername } from "@/lib/utils";
 import type { StoryCategory } from "@/types/profile";
 
@@ -51,6 +53,23 @@ async function fetchPageSnippet(url: string): Promise<string> {
 
 export async function POST(request: Request) {
   try {
+    const supabase = await createServerSupabase();
+    const authResult = supabase ? await supabase.auth.getUser() : null;
+    const authUser = authResult?.data?.user ?? null;
+
+    if (!authUser || !isAdminEmail(authUser.email)) {
+      return NextResponse.json(
+        {
+          error:
+            "Admin access required to curate or publish stories directly. Community makers can submit at /submit.",
+          publishError:
+            "Only site admins can publish directly to /stories. Please use /submit.",
+          published: false,
+        },
+        { status: 403 }
+      );
+    }
+
     const json = await request.json();
     const parsed = CurateSchema.safeParse(json);
     if (!parsed.success) {
@@ -285,49 +304,44 @@ Return ONLY valid JSON (no markdown fences) with this exact structure:
     let publishError: string | null = null;
 
     if (input.publish) {
-      const supabase = await createServerSupabase();
-      if (supabase) {
-        const { data: auth } = await supabase.auth.getUser();
-        if (!auth.user) {
-          publishError = "Please sign in to publish curated stories directly to Supabase.";
+      const db = getServiceSupabase() || supabase;
+      if (db) {
+        const { error } = await db.from("curated_stories").upsert(
+          {
+            created_by: authUser.id,
+            slug: draft.slug,
+            maker_username: draft.makerUsername,
+            maker_name: draft.makerName,
+            maker_location: draft.makerLocation,
+            x_handle: draft.xHandle || null,
+            website: draft.website || null,
+            total_mrr: draft.totalMrr,
+            category: draft.category,
+            read_time_minutes: draft.readTimeMinutes,
+            headline_en: draft.headlineEn,
+            headline_zh: draft.headlineZh,
+            summary_en: draft.summaryEn,
+            summary_zh: draft.summaryZh,
+            how_first_dollar_en: draft.howFirstDollarEn,
+            how_first_dollar_zh: draft.howFirstDollarZh,
+            featured_quote_en: draft.featuredQuoteEn,
+            featured_quote_zh: draft.featuredQuoteZh,
+            growth_playbook: draft.growthPlaybook,
+            beginner_takeaways: draft.beginnerTakeaways,
+            key_metrics: draft.keyMetrics,
+            products: draft.products,
+            tech_stack: draft.techStack,
+            promo_xhs: draft.promoXhs,
+            promo_jike: draft.promoJike,
+            promo_x: draft.promoX,
+            published: true,
+          },
+          { onConflict: "slug" }
+        );
+        if (error) {
+          publishError = error.message;
         } else {
-          const { error } = await supabase.from("curated_stories").upsert(
-            {
-              created_by: auth.user.id,
-              slug: draft.slug,
-              maker_username: draft.makerUsername,
-              maker_name: draft.makerName,
-              maker_location: draft.makerLocation,
-              x_handle: draft.xHandle || null,
-              website: draft.website || null,
-              total_mrr: draft.totalMrr,
-              category: draft.category,
-              read_time_minutes: draft.readTimeMinutes,
-              headline_en: draft.headlineEn,
-              headline_zh: draft.headlineZh,
-              summary_en: draft.summaryEn,
-              summary_zh: draft.summaryZh,
-              how_first_dollar_en: draft.howFirstDollarEn,
-              how_first_dollar_zh: draft.howFirstDollarZh,
-              featured_quote_en: draft.featuredQuoteEn,
-              featured_quote_zh: draft.featuredQuoteZh,
-              growth_playbook: draft.growthPlaybook,
-              beginner_takeaways: draft.beginnerTakeaways,
-              key_metrics: draft.keyMetrics,
-              products: draft.products,
-              tech_stack: draft.techStack,
-              promo_xhs: draft.promoXhs,
-              promo_jike: draft.promoJike,
-              promo_x: draft.promoX,
-              published: true,
-            },
-            { onConflict: "slug" }
-          );
-          if (error) {
-            publishError = error.message;
-          } else {
-            published = true;
-          }
+          published = true;
         }
       }
     }

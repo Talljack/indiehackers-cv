@@ -1,18 +1,37 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
   Check,
+  CheckCircle2,
   Copy,
   ExternalLink,
+  Inbox,
   Loader2,
+  RefreshCw,
   Send,
   Sparkles,
+  Wand2,
+  XCircle,
 } from "lucide-react";
 import type { StoryCategory } from "@/types/profile";
 import { cn, formatMrr } from "@/lib/utils";
+
+interface SubmissionItem {
+  id: string;
+  maker_name: string;
+  username: string;
+  x_handle?: string | null;
+  github_handle?: string | null;
+  website?: string | null;
+  mrr_estimate?: string | null;
+  story_pitch?: string | null;
+  submitted_by?: string | null;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+}
 
 interface CuratedDraft {
   slug: string;
@@ -52,6 +71,87 @@ export function StoryCuratorStudio({
   const [provider, setProvider] = useState<string | null>(null);
   const [draft, setDraft] = useState<CuratedDraft | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Admin Community Submissions Review Queue
+  const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
+  const [subsLoading, setSubsLoading] = useState(false);
+  const [subsFilter, setSubsFilter] = useState<"pending" | "all">("pending");
+  const [updatingSubId, setUpdatingSubId] = useState<string | null>(null);
+
+  const loadSubmissions = useCallback(async () => {
+    if (!userEmail) return;
+    setSubsLoading(true);
+    try {
+      const res = await fetch("/api/admin/submissions");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.submissions)) {
+          setSubmissions(data.submissions as SubmissionItem[]);
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      setSubsLoading(false);
+    }
+  }, [userEmail]);
+
+  useEffect(() => {
+    loadSubmissions();
+  }, [loadSubmissions]);
+
+  const handleUpdateSubmission = async (
+    id: string,
+    status: "pending" | "approved" | "rejected"
+  ) => {
+    setUpdatingSubId(id);
+    try {
+      const res = await fetch("/api/admin/submissions", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      if (res.ok) {
+        setSubmissions((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, status } : s))
+        );
+      }
+    } finally {
+      setUpdatingSubId(null);
+    }
+  };
+
+  const handleImportSubmission = (sub: SubmissionItem) => {
+    setMakerName(sub.maker_name || "");
+    setSourceUrl(sub.website || "");
+    const numericMrr = sub.mrr_estimate
+      ? Number(sub.mrr_estimate.replace(/[^0-9.]/g, ""))
+      : NaN;
+    if (!Number.isNaN(numericMrr) && numericMrr > 0) {
+      const isK = /k/i.test(sub.mrr_estimate || "");
+      setMrrInput(String(isK && numericMrr < 1000 ? numericMrr * 1000 : numericMrr));
+    }
+    const notesParts = [
+      `Founder: ${sub.maker_name} (@${sub.username})`,
+      sub.x_handle ? `X: @${sub.x_handle}` : "",
+      sub.github_handle ? `GitHub: ${sub.github_handle}` : "",
+      sub.website ? `Website: ${sub.website}` : "",
+      sub.mrr_estimate ? `Reported MRR: ${sub.mrr_estimate}` : "",
+      sub.story_pitch ? `\nSubmission Pitch:\n${sub.story_pitch}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    setRawNotes(notesParts);
+    document
+      .getElementById("ai-curator-card")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const visibleSubmissions =
+    subsFilter === "pending"
+      ? submissions.filter((s) => s.status === "pending")
+      : submissions;
+  const pendingCount = submissions.filter((s) => s.status === "pending").length;
 
   const runCurate = async (publish: boolean) => {
     if (publish) setPublishing(true);
@@ -94,7 +194,184 @@ export function StoryCuratorStudio({
 
   return (
     <div className="mt-6 space-y-5">
-      <div className="rounded-3xl border border-emerald-500/25 bg-[#0B0B0F] p-6">
+      {/* Admin Community Submissions Review Queue */}
+      <div className="rounded-3xl border border-amber-500/25 bg-[#0B0B0F] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-base font-bold text-white">
+              <Inbox className="h-5 w-5 text-amber-400" />
+              <h2>
+                {isZh
+                  ? "社区投稿审核队列 (/submit)"
+                  : "Community Submissions Review Queue"}
+              </h2>
+              <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                {pendingCount} {isZh ? "待审" : "PENDING"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-zinc-400">
+              {isZh
+                ? "审核外部开发者在 /submit 提交的产品与故事；支持一键导入下方 AI 拆解器直接生成双语案例并发布。"
+                : "Review maker submissions from /submit — 1-click import into the AI Curator below or approve/reject."}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-xl border border-white/10 bg-black/50 p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setSubsFilter("pending")}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 transition-colors",
+                  subsFilter === "pending"
+                    ? "bg-amber-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-white"
+                )}
+              >
+                {isZh ? `待审核 (${pendingCount})` : `Pending (${pendingCount})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubsFilter("all")}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 transition-colors",
+                  subsFilter === "all"
+                    ? "bg-amber-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-white"
+                )}
+              >
+                {isZh ? `全部 (${submissions.length})` : `All (${submissions.length})`}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={loadSubmissions}
+              disabled={subsLoading}
+              aria-label={isZh ? "刷新投稿队列" : "Refresh submissions"}
+              title={isZh ? "刷新投稿队列" : "Refresh submissions"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 disabled:opacity-50"
+            >
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", subsLoading && "animate-spin")}
+              />
+            </button>
+          </div>
+        </div>
+
+        {subsLoading && submissions.length === 0 ? (
+          <div className="mt-5 flex items-center justify-center gap-2 py-6 text-xs text-zinc-400">
+            <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+            <span>{isZh ? "正在加载投稿..." : "Loading submissions..."}</span>
+          </div>
+        ) : visibleSubmissions.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-black/30 px-4 py-6 text-center text-xs text-zinc-500">
+            {subsFilter === "pending"
+              ? isZh
+                ? "当前没有待审核的社区投稿 🎉"
+                : "All caught up — no pending submissions!"
+              : isZh
+                ? "暂无社区投稿记录。"
+                : "No submissions yet."}
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2.5">
+            {visibleSubmissions.map((sub) => (
+              <div
+                key={sub.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-black/40 p-4 sm:flex-row sm:items-start"
+              >
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-white">
+                      {sub.maker_name}
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-400">
+                      @{sub.username}
+                    </span>
+                    {sub.mrr_estimate && (
+                      <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                        {sub.mrr_estimate}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase",
+                        sub.status === "approved"
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : sub.status === "rejected"
+                            ? "bg-red-500/15 text-red-300"
+                            : "bg-amber-500/15 text-amber-300"
+                      )}
+                    >
+                      {sub.status}
+                    </span>
+                    {sub.website && (
+                      <a
+                        href={
+                          sub.website.startsWith("http")
+                            ? sub.website
+                            : `https://${sub.website}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-cyan-400 hover:underline"
+                      >
+                        <span className="max-w-[180px] truncate">{sub.website}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    )}
+                  </div>
+                  {sub.story_pitch && (
+                    <p className="line-clamp-3 text-xs leading-relaxed text-zinc-300">
+                      {sub.story_pitch}
+                    </p>
+                  )}
+                  <div className="font-mono text-[10px] text-zinc-500">
+                    {sub.submitted_by ? `${sub.submitted_by} · ` : ""}
+                    {new Date(sub.created_at).toLocaleString()}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleImportSubmission(sub)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20"
+                  >
+                    <Wand2 className="h-3.5 w-3.5" />
+                    <span>{isZh ? "导入 AI 拆解" : "Import to AI"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={updatingSubId === sub.id}
+                    onClick={() => handleUpdateSubmission(sub.id, "approved")}
+                    aria-label={isZh ? "标记通过" : "Approve submission"}
+                    title={isZh ? "标记通过" : "Approve submission"}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={updatingSubId === sub.id}
+                    onClick={() => handleUpdateSubmission(sub.id, "rejected")}
+                    aria-label={isZh ? "标记拒绝" : "Reject submission"}
+                    title={isZh ? "标记拒绝" : "Reject submission"}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+                  >
+                    <XCircle className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div
+        id="ai-curator-card"
+        className="rounded-3xl border border-emerald-500/25 bg-[#0B0B0F] p-6"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-base font-bold text-white">

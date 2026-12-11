@@ -26,6 +26,15 @@ export async function generateMetadata({
   if (!entry) {
     return { title: "Story Not Found" };
   }
+  const ogParams = new URLSearchParams({
+    title: entry.story.headline.en,
+    maker: entry.maker.name,
+    username: entry.maker.username,
+    category: entry.story.category,
+    mrr: String(entry.maker.totalMrr || 0),
+  });
+  const ogUrl = `/api/og/story?${ogParams.toString()}`;
+
   return {
     title: entry.story.headline.en,
     description: entry.story.summary.en,
@@ -33,6 +42,20 @@ export async function generateMetadata({
       title: entry.story.headline.en,
       description: entry.story.summary.en,
       type: "article",
+      images: [
+        {
+          url: ogUrl,
+          width: 1200,
+          height: 630,
+          alt: entry.story.headline.en,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: entry.story.headline.en,
+      description: entry.story.summary.en,
+      images: [ogUrl],
     },
   };
 }

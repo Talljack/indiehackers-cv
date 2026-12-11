@@ -329,6 +329,44 @@ export async function POST(request: Request) {
     }
 
     const d = parsed.data;
+
+    // Enforce Pro entitlement on signed-in free users (1 free trial digest; unlimited + Telegram auto-push for Pro/Lifetime)
+    let isProUser = false;
+    let signedInUserId: string | null = null;
+    const supabase = await createServerSupabase();
+    if (supabase) {
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData.user) {
+        signedInUserId = userData.user.id;
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("plan")
+          .eq("user_id", userData.user.id)
+          .maybeSingle();
+
+        const plan = prof?.plan ?? "free";
+        isProUser = plan === "pro" || plan === "lifetime";
+
+        if (!isProUser) {
+          const { count } = await supabase
+            .from("weekly_digests")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userData.user.id);
+
+          if ((count ?? 0) >= 1) {
+            return NextResponse.json(
+              {
+                error:
+                  "Free tier includes 1 trial Friday Digest. Upgrade to Pro for unlimited weekly digests & automated pushes.",
+                requiresPro: true,
+              },
+              { status: 402 }
+            );
+          }
+        }
+      }
+    }
+
     const weekLabel = getIsoWeekLabel();
     const gh = await fetchWeeklyGithubActivity(d.githubHandle);
     const mrrDelta =
@@ -365,24 +403,20 @@ export async function POST(request: Request) {
     };
 
     let savedId: string | null = null;
-    const supabase = await createServerSupabase();
-    if (supabase) {
-      const { data: userData } = await supabase.auth.getUser();
-      if (userData.user) {
-        const { data: inserted } = await supabase
-          .from("weekly_digests")
-          .insert({
-            user_id: userData.user.id,
-            ...record,
-          })
-          .select("id")
-          .single();
-        savedId = inserted?.id ?? null;
-      }
+    if (supabase && signedInUserId) {
+      const { data: inserted } = await supabase
+        .from("weekly_digests")
+        .insert({
+          user_id: signedInUserId,
+          ...record,
+        })
+        .select("id")
+        .single();
+      savedId = inserted?.id ?? null;
     }
 
     let telegramSent = false;
-    if (d.telegramChatId) {
+    if (d.telegramChatId && isProUser) {
       const tgMsg = `🚀 indiehackers.cv Friday Report (${weekLabel})\nMRR: $${d.mrrCurrent.toLocaleString()}/mo | Commits: ${gh.commitsCount}\n\n--- X ---\n${posts.postX}\n\n--- 即刻 ---\n${posts.postJike}`;
       telegramSent = await sendTelegramDigest(d.telegramChatId, tgMsg);
     }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getServiceSupabase } from "@/lib/billing";
+import { sendNewsletterWelcomeEmail } from "@/lib/email";
 
 const SubscribeSchema = z.object({
   email: z.string().email().max(160),
@@ -51,6 +52,11 @@ export async function POST(request: Request) {
       }
     }
 
+    // Send bilingual welcome email with 3 featured case studies via Resend
+    const emailResult = await sendNewsletterWelcomeEmail(email, locale).catch(
+      () => ({ sent: false })
+    );
+
     // Optional founder Telegram ping
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     const ownerChat = process.env.OWNER_TELEGRAM_CHAT_ID;
@@ -65,7 +71,11 @@ export async function POST(request: Request) {
       }).catch(() => {});
     }
 
-    return NextResponse.json({ ok: true, alreadySubscribed: false });
+    return NextResponse.json({
+      ok: true,
+      alreadySubscribed: false,
+      welcomeEmailSent: emailResult.sent,
+    });
   } catch {
     return NextResponse.json(
       { error: "Failed to subscribe. Please try again." },

@@ -9,10 +9,13 @@ import {
   BadgeCheck,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ExternalLink,
   GitCommitHorizontal,
+  HelpCircle,
   Layers,
   Search,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   Trophy,
@@ -1264,6 +1267,88 @@ export function HomeClient({
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* Homepage FAQ Accordion & Trust Strip */}
+      <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+        <div className="rounded-3xl border border-zinc-200/90 bg-white/90 p-6 sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span>{isZh ? "常见问题 · FAQ" : "FREQUENTLY ASKED QUESTIONS"}</span>
+              </div>
+              <h2 className="mt-1.5 text-xl font-bold tracking-tight text-zinc-950 sm:text-2xl dark:text-white">
+                {isZh
+                  ? "关于数据真实性、免费体验与 Pro 权益"
+                  : "Revenue Verification, Free Tier & Pro Guarantee"}
+              </h2>
+            </div>
+            <div className="inline-flex flex-wrap items-center gap-2 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-emerald-700 dark:text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {isZh ? "Stripe 实时加密结算" : "Stripe Live Checkout"}
+              </span>
+              <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono dark:border-white/10 dark:bg-white/[0.04]">
+                {isZh ? "7 天无理由退款" : "7-Day Refund"}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-3 md:grid-cols-2">
+            {(isZh
+              ? [
+                  {
+                    q: "MRR 收入验证安全吗？你们会保存我的 Stripe 密钥吗？",
+                    a: "绝对安全。我们仅要求使用只读（Restricted Read-Only）API Key，服务端只拉取汇总月经常性收入（MRR）并立即丢弃密钥，绝不存储密钥明文，也无法操作你的任何资金或客户数据。",
+                  },
+                  {
+                    q: "我现在收入还是 $0，适合用 indiehackers.cv 吗？",
+                    a: "非常适合！你可以先免费浏览全球赚钱项目库与公开样篇拆解寻找方向，同时免费认领 indiehackers.cv/你的名字 主页，用 GitHub 提交热力图与免费 1 次周五战报先开始 Build in Public。",
+                  },
+                  {
+                    q: "升级 Pro 解锁了什么？支持随时取消或退款吗？",
+                    a: "Pro（$9/月、$59/年或 $79 早鸟终身买断）一次解锁全部 20+ 篇创始人深度冷启动拆解、无限次 AI 周五战报与海报、自定义域名与去水印白标履历。Stripe 随时一键取消，7 天内不满意发邮件全额退款。",
+                  },
+                  {
+                    q: "怎么把我的独立产品和故事投稿上榜？",
+                    a: "点击顶部「投稿上榜」或在 Dashboard 认领主页后提交产品链接与冷启动笔记，审核通过后会同步进入首页赚钱项目库与创始人故事专栏，为你带来持续的开发者自然流量与 DoFollow 外链。",
+                  },
+                ]
+              : [
+                  {
+                    q: "Is Stripe / Creem MRR verification safe? Do you store my keys?",
+                    a: "100% safe. We only accept read-only restricted API keys, calculate your verified MRR snapshot in memory, and immediately discard the key. We never store raw keys or access payouts/customer PII.",
+                  },
+                  {
+                    q: "I am still at $0 MRR — is indiehackers.cv useful for me?",
+                    a: "Yes! Browse the profitable projects database & free sample teardowns for validated ideas, claim your free indiehackers.cv/handle CV with GitHub proof-of-work, and try your first Friday Build-in-Public digest free.",
+                  },
+                  {
+                    q: "What does Pro unlock, and can I cancel or get a refund?",
+                    a: "Pro ($9/mo, $59/yr, or $79 Lifetime) unlocks all 20+ full founder playbooks, unlimited AI Friday Digests & posters, custom domain, and white-label CVs. Cancel anytime in Stripe Billing Portal, backed by our 7-day refund guarantee.",
+                  },
+                  {
+                    q: "How do I get my indie product featured in the directory & stories?",
+                    a: "Submit via the Submit page or claim your Maker CV in Studio. Once reviewed by our editors, your project appears in the Profitable Projects DB and Story Library with a DoFollow backlink.",
+                  },
+                ]
+            ).map((item) => (
+              <details
+                key={item.q}
+                className="group rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4 transition-colors open:border-emerald-500/35 open:bg-white dark:border-white/[0.08] dark:bg-white/[0.02] dark:open:border-emerald-500/30 dark:open:bg-white/[0.04]"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100 [&::-webkit-details-marker]:hidden">
+                  <span>{item.q}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 group-open:rotate-180 group-open:text-emerald-500" />
+                </summary>
+                <p className="mt-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  {item.a}
+                </p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
