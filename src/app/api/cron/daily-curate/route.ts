@@ -56,6 +56,29 @@ function normalizeHost(rawUrl?: string | null): string | null {
   }
 }
 
+function cleanProductUrl(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
+    for (const k of Array.from(u.searchParams.keys())) {
+      if (/^(via|ref|utm_|source|fbclid|gclid)/i.test(k)) {
+        u.searchParams.delete(k);
+      }
+    }
+    return u.toString().replace(/\/$/, "");
+  } catch {
+    return rawUrl;
+  }
+}
+
+function slugifyStorySlug(raw: string): string {
+  const clean = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (clean.length <= 64) return clean;
+  return clean.slice(0, 64).replace(/-[^-]*$/, "") || clean.slice(0, 64);
+}
+
 function stripHtml(html: string): string {
   return html
     .replace(/<[^>]+>/g, " ")
@@ -589,12 +612,14 @@ async function runDailyCurate(request: Request) {
         : "ship_fast";
 
       let safeSlug =
-        slugifyUsername(String(ai.slug || candidate.title)) ||
+        slugifyStorySlug(String(ai.slug || candidate.title)) ||
         `daily-${Date.now()}`;
       if (existingSlugs.has(safeSlug)) {
         safeSlug = `${safeSlug}-${Date.now().toString().slice(-4)}`;
       }
 
+      const cleanUrl = cleanProductUrl(candidate.productUrl);
+      const exactStoryLink = `https://indiehackers.cv/stories/${safeSlug}`;
       const totalMrr =
         typeof ai.totalMrr === "number" && ai.totalMrr >= 0
           ? Math.round(ai.totalMrr)
@@ -606,17 +631,27 @@ async function runDailyCurate(request: Request) {
       const headlineZh = String(ai.headlineZh || headlineEn);
       const summaryEn = String(ai.summaryEn || candidate.title);
       const summaryZh = String(ai.summaryZh || summaryEn);
-      const promoXhs = String(ai.promoXhs || "").includes("indiehackers.cv")
-        ? String(ai.promoXhs)
-        : `${String(ai.promoXhs || headlineZh)}\n完整拆解：https://indiehackers.cv/stories/${safeSlug}`;
-      const promoJike = String(ai.promoJike || "").includes("indiehackers.cv")
-        ? String(ai.promoJike)
-        : `${String(ai.promoJike || headlineZh)} https://indiehackers.cv/stories/${safeSlug}`;
-      const promoX = String(ai.promoX || "").includes("indiehackers.cv")
-        ? String(ai.promoX)
-        : `${String(ai.promoX || headlineEn)} https://indiehackers.cv/stories/${safeSlug}`;
+      const ensureStoryLink = (rawText: string, fallbackPrefix: string) => {
+        const text = rawText.trim() || fallbackPrefix;
+        if (text.includes(`/stories/${safeSlug}`)) return text;
+        if (/indiehackers\.cv\b/i.test(text)) {
+          return text.replace(
+            /https?:\/\/indiehackers\.cv(?:\/stories\/[^\s]*)?|indiehackers\.cv(?:\/stories\/[^\s]*)?/i,
+            exactStoryLink
+          );
+        }
+        return `${text}\n${exactStoryLink}`;
+      };
+      const promoXhs = ensureStoryLink(String(ai.promoXhs || ""), headlineZh);
+      const promoJike = ensureStoryLink(String(ai.promoJike || ""), headlineZh);
+      const promoX = ensureStoryLink(String(ai.promoX || ""), headlineEn);
 
-      const products = Array.isArray(ai.products) ? ai.products : [];
+      const products = Array.isArray(ai.products)
+        ? (ai.products as Record<string, unknown>[]).map((p) => ({
+            ...p,
+            url: p.url ? cleanProductUrl(String(p.url)) : cleanUrl,
+          }))
+        : [];
       const mainProductName =
         (products[0] as { name?: string } | undefined)?.name ||
         candidate.title.split(/[–—:-]/)[0]?.trim() ||
@@ -629,7 +664,7 @@ async function runDailyCurate(request: Request) {
           maker_name: makerName,
           maker_location: String(ai.makerLocation || "Remote"),
           x_handle: ai.xHandle ? String(ai.xHandle) : null,
-          website: candidate.productUrl,
+          website: cleanUrl,
           total_mrr: totalMrr,
           category: safeCategory,
           read_time_minutes: Number(ai.readTimeMinutes || 5),
