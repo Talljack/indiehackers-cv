@@ -292,6 +292,8 @@ export async function sendDailyCurateReportEmail(params: {
   sourceName: string;
   sourceUrl: string;
   mrr: number;
+  qualityScore?: number;
+  monetizationSignal?: string;
   promoXhs: string;
   promoJike: string;
   promoX: string;
@@ -309,6 +311,7 @@ export async function sendDailyCurateReportEmail(params: {
         <div><strong>产品 / 创始人：</strong>${esc(params.productName)} · ${esc(params.makerName)}</div>
         <div><strong>来源：</strong>${esc(params.sourceName)} (<a href="${params.sourceUrl}">${esc(params.sourceUrl)}</a>)</div>
         ${params.mrr > 0 ? `<div><strong>公开 MRR：</strong>$${params.mrr.toLocaleString()}/mo</div>` : ""}
+        ${params.qualityScore ? `<div><strong>商业化质量分：</strong>${params.qualityScore}/10${params.monetizationSignal ? ` · ${esc(params.monetizationSignal)}` : ""}</div>` : ""}
       </div>
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;">
         <tr>
@@ -332,6 +335,32 @@ export async function sendDailyCurateReportEmail(params: {
         <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:6px;">𝕏 X / Twitter 文案</div>
         <div style="white-space:pre-wrap;font-size:12.5px;color:#27272a;">${esc(params.promoX)}</div>
       </div>
+    </div>
+  `;
+  return sendResendEmail({
+    to: params.adminEmails,
+    subject,
+    html,
+  });
+}
+
+export async function sendDailyCurateAlertEmail(params: {
+  adminEmails: string[];
+  reason: string;
+  details?: string;
+}) {
+  if (!params.adminEmails.length) return { sent: false, reason: "no_admins" };
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const subject = `[告警] 今日自动日更未发布 · indiehackers.cv`;
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#18181b;line-height:1.65;">
+      <div style="font-size:11px;font-weight:700;color:#dc2626;letter-spacing:0.08em;text-transform:uppercase;">DAILY AUTO-CURATOR ALERT</div>
+      <h2 style="margin:8px 0 10px;color:#09090b;">今日自动采集触发质量拦截或异常</h2>
+      <p style="font-size:14px;color:#3f3f46;"><strong>原因：</strong>${esc(params.reason)}</p>
+      ${params.details ? `<pre style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;font-size:12px;white-space:pre-wrap;color:#991b1b;">${esc(params.details)}</pre>` : ""}
+      <p style="margin-top:18px;">
+        <a href="https://indiehackers.cv/dashboard" style="display:inline-block;background:#18181b;color:#ffffff;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none;">打开站长后台手动补发 →</a>
+      </p>
     </div>
   `;
   return sendResendEmail({

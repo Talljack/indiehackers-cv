@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { CURATED_MAKERS } from "@/data/curated-makers";
 import { getAdminEmails, isAdminEmail } from "@/lib/admin";
 import { getServiceSupabase } from "@/lib/billing";
-import { sendDailyCurateReportEmail } from "@/lib/email";
+import {
+  sendDailyCurateAlertEmail,
+  sendDailyCurateReportEmail,
+} from "@/lib/email";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { slugifyUsername } from "@/lib/utils";
 import type { StoryCategory } from "@/types/profile";
@@ -36,7 +39,12 @@ const BLOCKED_HOSTS = new Set([
   "en.wikipedia.org",
   "nytimes.com",
   "techcrunch.com",
+  "substack.com",
 ]);
+
+const CODE_HOST_RE = /^(github\.com|gitlab\.com|codeberg\.org|npmjs\.com|pypi\.org|crates\.io)$/i;
+const COMMERCIAL_RE =
+  /\b(mrr|arr|revenue|paying|customers|saas|pricing|stripe|bootstrapped|indie|profit|profitable|subscription|lifetime|sold|acquired|exit|micro-saas|\$\d[\d,]*(?:k|\/mo|\/month|\/yr)?)\b/i;
 
 function normalizeHost(rawUrl?: string | null): string | null {
   if (!rawUrl) return null;
@@ -60,15 +68,16 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-async function fetchHnShowCandidates(): Promise<Candidate[]> {
+async function fetchHnQuery(
+  url: string,
+  sourceName: string,
+  baseBoost = 0
+): Promise<Candidate[]> {
   try {
-    const res = await fetch(
-      "https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&numericFilters=points>25&hitsPerPage=30",
-      {
-        headers: { "User-Agent": "indiehackers.cv-daily-curator/1.0" },
-        signal: AbortSignal.timeout(8000),
-      }
-    );
+    const res = await fetch(url, {
+      headers: { "User-Agent": "indiehackers.cv-daily-curator/2.0" },
+      signal: AbortSignal.timeout(8000),
+    });
     if (!res.ok) return [];
     const data = (await res.json()) as {
       hits?: {
@@ -92,19 +101,26 @@ async function fetchHnShowCandidates(): Promise<Candidate[]> {
       const rawText = stripHtml(h.story_text || "");
       const points = Number(h.points || 0);
       const comments = Number(h.num_comments || 0);
-      const combined = `${cleanTitle} ${rawText}`.toLowerCase();
+      const combined = `${cleanTitle} ${rawText}`;
+      const hasCommercial = COMMERCIAL_RE.test(combined);
+      const isCodeRepo = CODE_HOST_RE.test(host);
 
-      let score = Math.min(points, 300) / 4 + Math.min(comments, 150) / 4;
-      if (/\b(mrr|arr|revenue|paying|customers|saas|stripe|bootstrapped|indie|\$\d)/i.test(combined)) {
-        score += 40;
-      }
-      if (!host.includes("github.com") && !host.includes("github.io")) {
-        score += 18;
+      // Strongly favor standalone commercial indie products over pure free CLI/OSS repos
+      let score =
+        baseBoost +
+        Math.min(points, 200) / 5 +
+        Math.min(comments, 120) / 5;
+
+      if (hasCommercial) score += 80;
+      if (!isCodeRepo) {
+        score += 45;
+      } else if (!hasCommercial) {
+        score -= 55;
       }
       if (rawText.length > 80) score += 12;
 
       list.push({
-        sourceName: "Show HN",
+        sourceName,
         sourceId: `hn-${h.objectID}`,
         title: cleanTitle,
         productUrl: h.url,
@@ -122,16 +138,46 @@ async function fetchHnShowCandidates(): Promise<Candidate[]> {
   }
 }
 
+async function fetchHnCandidates(): Promise<Candidate[]> {
+  const since30d = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
+  const [saasShow, mrrStories, generalShow] = await Promise.all([
+    fetchHnQuery(
+      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=SaaS&numericFilters=points>12,created_at_i>${since30d}&hitsPerPage=20`,
+      "Show HN (SaaS)",
+      25
+    ),
+    fetchHnQuery(
+      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=pricing&numericFilters=points>12,created_at_i>${since30d}&hitsPerPage=20`,
+      "Show HN (Monetized)",
+      25
+    ),
+    fetchHnQuery(
+      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&numericFilters=points>25&hitsPerPage=25`,
+      "Show HN",
+      0
+    ),
+  ]);
+
+  const byId = new Map<string, Candidate>();
+  for (const c of [...saasShow, ...mrrStories, ...generalShow]) {
+    const prev = byId.get(c.sourceId);
+    if (!prev || c.score > prev.score) {
+      byId.set(c.sourceId, c);
+    }
+  }
+  return Array.from(byId.values());
+}
+
 async function fetchRedditCandidates(): Promise<Candidate[]> {
-  const subs = ["SaaS", "SideProject"];
+  const subs = ["SaaS", "SideProject", "indiehackers"];
   const list: Candidate[] = [];
   for (const sub of subs) {
     try {
       const res = await fetch(
         `https://www.reddit.com/r/${sub}/top.json?t=week&limit=15`,
         {
-          headers: { "User-Agent": "indiehackers.cv-daily-curator/1.0" },
-          signal: AbortSignal.timeout(5000),
+          headers: { "User-Agent": "indiehackers.cv-daily-curator/2.0" },
+          signal: AbortSignal.timeout(4500),
         }
       );
       if (!res.ok) continue;
@@ -154,7 +200,7 @@ async function fetchRedditCandidates(): Promise<Candidate[]> {
 
       for (const child of json.data?.children ?? []) {
         const d = child.data;
-        if (!d?.id || !d.title || (d.ups ?? 0) < 20) continue;
+        if (!d?.id || !d.title || (d.ups ?? 0) < 15) continue;
         const text = (d.selftext || "").trim();
         const urlMatch = `${d.url || ""} ${text}`.match(
           /https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s)\]"']*)?/
@@ -163,11 +209,11 @@ async function fetchRedditCandidates(): Promise<Candidate[]> {
         const host = normalizeHost(productUrl);
         if (!host || BLOCKED_HOSTS.has(host)) continue;
 
-        const combined = `${d.title} ${text}`.toLowerCase();
-        let score = Math.min(d.ups || 0, 300) / 4 + Math.min(d.num_comments || 0, 150) / 4;
-        if (/\b(mrr|arr|revenue|paying|customers|launched|saas|\$\d)/i.test(combined)) {
-          score += 55;
-        }
+        const combined = `${d.title} ${text}`;
+        let score =
+          Math.min(d.ups || 0, 200) / 5 + Math.min(d.num_comments || 0, 120) / 5;
+        if (COMMERCIAL_RE.test(combined)) score += 90;
+        if (!CODE_HOST_RE.test(host)) score += 45;
         if (text.length > 200) score += 15;
 
         list.push({
@@ -186,7 +232,7 @@ async function fetchRedditCandidates(): Promise<Candidate[]> {
         });
       }
     } catch {
-      // Reddit often blocks datacenter IPs; HN fallback covers daily runs reliably
+      // Reddit often blocks datacenter IPs; HN covers reliably
     }
   }
   return list;
@@ -204,12 +250,14 @@ async function fetchHnItemDetails(objectId: string): Promise<string> {
     };
     const parts: string[] = [];
     if (item.text) {
-      parts.push(`Founder Post: ${stripHtml(item.text).slice(0, 1200)}`);
+      parts.push(`Founder Post: ${stripHtml(item.text).slice(0, 1400)}`);
     }
     const comments = (item.children ?? [])
       .filter((c) => c.text)
-      .slice(0, 5)
-      .map((c) => `${c.author || "user"}: ${stripHtml(c.text || "").slice(0, 320)}`);
+      .slice(0, 6)
+      .map(
+        (c) => `${c.author || "user"}: ${stripHtml(c.text || "").slice(0, 320)}`
+      );
     if (comments.length > 0) {
       parts.push(`Top Community Q&A:\n${comments.join("\n")}`);
     }
@@ -219,13 +267,19 @@ async function fetchHnItemDetails(objectId: string): Promise<string> {
   }
 }
 
-async function fetchWebsiteExcerpt(url: string): Promise<string> {
+async function fetchWebsiteAnalysis(url: string): Promise<{
+  excerpt: string;
+  hasMonetizationSignals: boolean;
+  signalsSummary: string;
+}> {
   try {
     const res = await fetch(url, {
-      headers: { "User-Agent": "indiehackers.cv-daily-curator/1.0" },
+      headers: { "User-Agent": "indiehackers.cv-daily-curator/2.0" },
       signal: AbortSignal.timeout(6000),
     });
-    if (!res.ok) return "";
+    if (!res.ok) {
+      return { excerpt: "", hasMonetizationSignals: false, signalsSummary: "" };
+    }
     const html = await res.text();
     const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || "";
     const desc =
@@ -238,10 +292,27 @@ async function fetchWebsiteExcerpt(url: string): Promise<string> {
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 1800);
-    return `Website Title: ${title}\nMeta Description: ${desc}\nExcerpt: ${body}`;
+      .slice(0, 2200);
+
+    const signals: string[] = [];
+    if (/\/pricing\b|pricing/i.test(html)) signals.push("Pricing Page");
+    if (/\$\s?\d+(?:\.\d{1,2})?\s?(?:\/\s?mo|\/month|per month|\/yr|\/year|lifetime)/i.test(body)) {
+      signals.push("Public Subscription/Lifetime Price");
+    }
+    if (/start free trial|upgrade to pro|buy now|get started|subscribe/i.test(body)) {
+      signals.push("Commercial CTA");
+    }
+    if (/stripe\.com|lemonsqueezy|paddle|creem\.io/i.test(html)) {
+      signals.push("Payment Gateway Detected");
+    }
+
+    return {
+      excerpt: `Website Title: ${title}\nMeta Description: ${desc}\nExcerpt: ${body}`,
+      hasMonetizationSignals: signals.length > 0,
+      signalsSummary: signals.join(" · "),
+    };
   } catch {
-    return "";
+    return { excerpt: "", hasMonetizationSignals: false, signalsSummary: "" };
   }
 }
 
@@ -252,7 +323,6 @@ async function authorizeCronOrAdmin(request: Request): Promise<boolean> {
     return true;
   }
 
-  // Allow signed-in site admins to trigger manual run from Dashboard
   const supabase = await createServerSupabase();
   if (supabase) {
     const { data } = await supabase.auth.getUser();
@@ -261,12 +331,136 @@ async function authorizeCronOrAdmin(request: Request): Promise<boolean> {
     }
   }
 
-  // If CRON_SECRET is not set yet, allow Vercel Cron header
   if (!secret && request.headers.get("x-vercel-cron")) {
     return true;
   }
 
   return false;
+}
+
+async function curateWithDeepSeek(args: {
+  candidate: Candidate;
+  websiteExcerpt: string;
+  monetizationSignals: string;
+  hnExtra: string;
+}) {
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) return null;
+
+  const baseUrl = (
+    process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com"
+  ).replace(/\/$/, "");
+
+  const prompt = `You are the editor-in-chief of indiehackers.cv (a bilingual Profitable Indie Projects & Founder Playbooks database).
+Analyze the real indie product below and produce a factual, high-signal bilingual teardown.
+
+QUALITY & COMMERCIAL FIT GATE:
+- Score "commercialRelevanceScore" from 1 to 10 based on how valuable this case is for indie hackers learning to build & monetize profitable products:
+  - 8-10: Real commercial SaaS / micro-SaaS / paid app with clear pricing, paying users, or MRR/revenue story.
+  - 6-7: Promising commercializable indie product with standalone site + clear SaaS/freemium/paid business model.
+  - 1-5: Pure academic project, unmonetized hobby script, free CLI rewrite with no business model, or generic blog post.
+- HONESTY RULE: Never invent fake MRR! Extract exact integer "totalMrr" ONLY if disclosed; otherwise set "totalMrr": 0 and document the real pricing model & traction in "keyMetrics".
+- Category must be one of: "solo_millionaire" | "ai_pivot" | "ship_fast" | "seo_growth" | "micro_saas_exit".
+
+Source metadata:
+- Platform: ${args.candidate.sourceName} (${args.candidate.points} upvotes, ${args.candidate.comments} comments)
+- Title: ${args.candidate.title}
+- Author Handle: ${args.candidate.author}
+- Product URL: ${args.candidate.productUrl}
+- Discussion URL: ${args.candidate.discussionUrl}
+- Detected Website Commercial Signals: ${args.monetizationSignals || "None detected"}
+
+Raw post & discussion:
+${args.candidate.rawText}
+${args.hnExtra}
+
+Live website excerpt:
+${args.websiteExcerpt}
+
+Return ONLY valid JSON with exact keys:
+{
+  "commercialRelevanceScore": 8,
+  "monetizationSummary": "e.g. $19/mo SaaS with free tier",
+  "slug": "clean-url-slug-product-name-angle",
+  "makerUsername": "lowercasehandle",
+  "makerName": "Founder real name or handle",
+  "makerLocation": "Location or Remote",
+  "xHandle": "twitterhandle_or_empty",
+  "website": "${args.candidate.productUrl}",
+  "totalMrr": 0,
+  "category": "ship_fast",
+  "readTimeMinutes": 5,
+  "headlineEn": "Compelling, factual English headline focused on the product & indie business angle",
+  "headlineZh": "有数据、有商业洞察的中文爆款标题",
+  "summaryEn": "2 crisp factual English sentences",
+  "summaryZh": "2 句精炼中文摘要，讲清痛点、差异化与变现方式",
+  "howFirstDollarEn": "Concrete English breakdown of monetization model, pricing, and early acquisition (60-100 words)",
+  "howFirstDollarZh": "具体拆解定价模型、商业化路径与早期获客打法（100-160字）",
+  "featuredQuoteEn": "Sharp founder/business insight quote in English",
+  "featuredQuoteZh": "一句值得收藏的商业洞察中文金句",
+  "growthPlaybook": [
+    { "en": "Concrete tactic 1", "zh": "打法 1（具体可执行）" },
+    { "en": "Concrete tactic 2", "zh": "打法 2（具体可执行）" },
+    { "en": "Concrete tactic 3", "zh": "打法 3（具体可执行）" }
+  ],
+  "beginnerTakeaways": [
+    { "en": "Actionable lesson 1", "zh": "新手可照搬的变现/产品启发 1" },
+    { "en": "Actionable lesson 2", "zh": "新手可照搬的启发 2" },
+    { "en": "Actionable lesson 3", "zh": "新手可照搬的启发 3" }
+  ],
+  "keyMetrics": [
+    { "label": { "en": "Community Traction", "zh": "首发热度" }, "value": "${args.candidate.points}+ pts" },
+    { "label": { "en": "Pricing / Model", "zh": "定价模式" }, "value": "SaaS / Freemium" },
+    { "label": { "en": "Niche", "zh": "细分赛道" }, "value": "B2B / DevTool" }
+  ],
+  "products": [
+    {
+      "id": "product-slug",
+      "name": "Exact Product Name",
+      "icon": "⚡",
+      "url": "${args.candidate.productUrl}",
+      "mrr": 0,
+      "status": "active",
+      "launchedYear": ${new Date().getFullYear()},
+      "tagline": { "en": "Crisp EN tagline", "zh": "一句话中文卖点" },
+      "techStack": ["Next.js", "TypeScript"]
+    }
+  ],
+  "techStack": ["TypeScript", "Next.js"],
+  "promoXhs": "小红书引流短文（带吸睛标题、商业拆解亮点与 indiehackers.cv 链接）",
+  "promoJike": "即刻独立开发圈口吻分享短文（自然、有干货、带链接）",
+  "promoX": "Punchy English X post (<260 chars) summarizing the teardown with link"
+}`;
+
+  const res = await fetch(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "deepseek-chat",
+      temperature: 0.55,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: "Output strictly valid JSON only." },
+        { role: "user", content: prompt },
+      ],
+    }),
+    signal: AbortSignal.timeout(25000),
+  });
+
+  if (!res.ok) return null;
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  const raw = data.choices?.[0]?.message?.content?.trim() || "";
+  const cleaned = raw
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  return JSON.parse(cleaned) as Record<string, unknown>;
 }
 
 async function runDailyCurate(request: Request) {
@@ -282,6 +476,8 @@ async function runDailyCurate(request: Request) {
       { status: 503 }
     );
   }
+
+  const adminEmails = getAdminEmails();
 
   // 1. Gather existing hosts & slugs for strict deduplication
   const existingHosts = new Set<string>();
@@ -308,363 +504,226 @@ async function runDailyCurate(request: Request) {
     if (h) existingHosts.add(h);
   }
 
-  // 2. Fetch fresh real candidates from Show HN & Reddit
+  // 2. Fetch candidates (commercial SaaS prioritized)
   const [hnList, redditList] = await Promise.all([
-    fetchHnShowCandidates(),
+    fetchHnCandidates(),
     fetchRedditCandidates(),
   ]);
 
-  const candidates = [...hnList, ...redditList]
+  const rawCandidates = [...hnList, ...redditList]
     .filter((c) => {
       const host = normalizeHost(c.productUrl);
       if (!host) return false;
-      if (host === "github.com") {
-        // Deduplicate by full repo path slug instead of host
-        const pathSlug = slugifyUsername(c.productUrl.replace(/^https?:\/\/github\.com\//i, ""));
+      if (CODE_HOST_RE.test(host)) {
+        const pathSlug = slugifyUsername(
+          c.productUrl.replace(/^https?:\/\/[^/]+\//i, "")
+        );
         return !existingSlugs.has(pathSlug);
       }
       return !existingHosts.has(host);
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
 
-  if (candidates.length === 0) {
+  if (rawCandidates.length === 0) {
+    await sendDailyCurateAlertEmail({
+      adminEmails,
+      reason: "No fresh uncollected candidates returned from Show HN / Reddit.",
+    }).catch(() => {});
     return NextResponse.json({
       ok: true,
       skipped: true,
-      reason: "No fresh uncollected high-signal candidates found right now.",
+      reason: "No fresh uncollected candidates found right now.",
     });
   }
 
-  const winner = candidates[0];
-  const [websiteExcerpt, hnExtra] = await Promise.all([
-    fetchWebsiteExcerpt(winner.productUrl),
-    winner.sourceId.startsWith("hn-")
-      ? fetchHnItemDetails(winner.sourceId.replace(/^hn-/, ""))
-      : Promise.resolve(""),
-  ]);
+  // 3. Probe top candidates' live websites to boost truly commercialized SaaS products
+  const enriched = await Promise.all(
+    rawCandidates.slice(0, 4).map(async (c) => {
+      const site = await fetchWebsiteAnalysis(c.productUrl);
+      const boostedScore = c.score + (site.hasMonetizationSignals ? 65 : 0);
+      return { candidate: c, site, boostedScore };
+    })
+  );
+  enriched.sort((a, b) => b.boostedScore - a.boostedScore);
 
-  // 3. Generate structured bilingual case study via DeepSeek
-  const apiKey = process.env.DEEPSEEK_API_KEY;
-  const baseUrl = (
-    process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com"
-  ).replace(/\/$/, "");
+  // 4. Evaluate top 3 with DeepSeek; require commercialRelevanceScore >= 6
+  const validCategories: StoryCategory[] = [
+    "solo_millionaire",
+    "ai_pivot",
+    "ship_fast",
+    "seo_growth",
+    "micro_saas_exit",
+  ];
+  const rejectedLog: string[] = [];
 
-  const hostLabel =
-    normalizeHost(winner.productUrl)?.split(".")[0] || winner.title.slice(0, 24);
-  const fallbackProductName =
-    winner.title.split(/[–—:-]/)[0]?.trim().slice(0, 48) || hostLabel;
-  const fallbackSlug =
-    slugifyUsername(`${winner.author}-${fallbackProductName}`) ||
-    `daily-${Date.now()}`;
-
-  let draft = {
-    slug: fallbackSlug,
-    makerUsername: slugifyUsername(winner.author) || "indiemaker",
-    makerName: winner.author,
-    makerLocation: "Remote",
-    xHandle: "",
-    website: winner.productUrl,
-    totalMrr: 0,
-    category: "ship_fast" as StoryCategory,
-    readTimeMinutes: 5,
-    headlineEn: `${fallbackProductName}: How ${winner.author} Shipped a Focused Indie Product on ${winner.sourceName}`,
-    headlineZh: `${fallbackProductName}：独立开发者 ${winner.author} 如何凭单点痛点在 ${winner.sourceName} 获 ${winner.points}+ 高赞`,
-    summaryEn: `${winner.title}. Launched on ${winner.sourceName} with ${winner.points} upvotes and ${winner.comments} comments.`,
-    summaryZh: `${winner.title}。在 ${winner.sourceName} 收获 ${winner.points}+ 点赞与 ${winner.comments} 条真实讨论的独立产品拆解。`,
-    howFirstDollarEn: `Validated directly in public on ${winner.sourceName} (${winner.points} upvotes), converting early adopters who felt the exact workflow pain point.`,
-    howFirstDollarZh: `在 ${winner.sourceName} 公开发布验证刚需（获 ${winner.points}+ 赞），从高频痛点切入拿下第一批种子与付费用户。`,
-    featuredQuoteEn: "Build something sharp enough that users understand the value in 10 seconds.",
-    featuredQuoteZh: "把产品打磨到用户 10 秒内就能看懂价值，分发才会事半功倍。",
-    growthPlaybook: [
-      {
-        en: `Launched directly on ${winner.sourceName} with a working live demo and transparent founder notes.`,
-        zh: `带着可立即体验的线上 Demo 与坦诚的技术复盘直接首发 ${winner.sourceName}。`,
-      },
-      {
-        en: "Replied thoroughly to technical & pricing questions in the launch thread to convert skeptics into early users.",
-        zh: "在评论区逐条回应定价、架构与竞品对比问题，将围观开发者转化为早期用户。",
-      },
-      {
-        en: "Focused tightly on one clear developer/creator pain point with minimal onboarding friction.",
-        zh: "聚焦单一刚需场景，大幅降低上手门槛，靠口碑自然扩散。",
-      },
-    ],
-    beginnerTakeaways: [
-      {
-        en: "Lead with a live interactive demo or concrete screenshot instead of vague marketing slogans.",
-        zh: "首发直接放可上手的 Demo 或效果对比图，远比空洞口号更能拿赞。",
-      },
-      {
-        en: "Launch early in niche builder communities to validate both messaging and willingness to pay.",
-        zh: "尽早在垂直开发者社区公开发布，用真实反馈校准定位和定价。",
-      },
-      {
-        en: "Turn launch thread Q&A directly into your landing page FAQ and comparison SEO pages.",
-        zh: "把发布帖里大家问得最多的问题直接沉淀为官网 FAQ 和 SEO 内容。",
-      },
-    ],
-    keyMetrics: [
-      {
-        label: { en: "Launch Traction", zh: "首发热度" },
-        value: `${winner.points} pts · ${winner.comments} comments`,
-      },
-      {
-        label: { en: "Source", zh: "发现渠道" },
-        value: winner.sourceName,
-      },
-      {
-        label: { en: "Team", zh: "团队规模" },
-        value: "Indie / Small",
-      },
-    ],
-    products: [
-      {
-        id: slugifyUsername(fallbackProductName) || "prod-1",
-        name: fallbackProductName,
-        icon: "🚀",
-        url: winner.productUrl,
-        mrr: 0,
-        status: "active",
-        launchedYear: new Date().getFullYear(),
-        tagline: {
-          en: winner.title.slice(0, 120),
-          zh: winner.title.slice(0, 120),
-        },
-        techStack: ["Web", "SaaS"],
-      },
-    ],
-    techStack: ["TypeScript", "Next.js", "PostgreSQL"],
-    promoXhs: `今日份独立开发好项目拆解来啦 🚀\n${fallbackProductName} 在 ${winner.sourceName} 收获 ${winner.points}+ 高赞！\n它切入的痛点非常精准，完整中英文拆解 + 冷启动打法已收录：indiehackers.cv/stories/${fallbackSlug}`,
-    promoJike: `今天自动拆解了一个在 ${winner.sourceName} 拿到 ${winner.points}+ 赞的新独立项目「${fallbackProductName}」(${winner.productUrl})，切入点很克制、很有启发。完整冷启动与产品拆解：indiehackers.cv/stories/${fallbackSlug}`,
-    promoX: `Just broke down ${fallbackProductName} (${winner.points}+ pts on ${winner.sourceName}) — sharp niche positioning & launch playbook live on indiehackers.cv/stories/${fallbackSlug} 🚀`,
-  };
-
-  let provider = "template";
-
-  if (apiKey) {
-    const prompt = `You are the editor-in-chief of indiehackers.cv (a bilingual Starter Story + Profitable Indie Projects database).
-Write a factual, high-signal, bilingual (English + Chinese) teardown of the real indie product below.
-
-CRITICAL HONESTY RULES:
-- Base every claim strictly on the provided source text and website excerpt.
-- If exact MRR/revenue is explicitly stated in the source, extract it as an integer USD amount in "totalMrr" and in "products[0].mrr".
-- If MRR is NOT disclosed in the source, set "totalMrr": 0 and "products[0].mrr": 0 — DO NOT invent fake MRR numbers! Instead highlight real traction metrics (e.g. "${winner.points}+ ${winner.sourceName} pts", pricing model, open-source stars, or launch speed) in "keyMetrics".
-- Category must be one of: "solo_millionaire" | "ai_pivot" | "ship_fast" | "seo_growth" | "micro_saas_exit".
-
-Source metadata:
-- Platform: ${winner.sourceName} (${winner.points} upvotes, ${winner.comments} comments)
-- Title: ${winner.title}
-- Author Handle: ${winner.author}
-- Product URL: ${winner.productUrl}
-- Discussion URL: ${winner.discussionUrl}
-
-Raw post & discussion:
-${winner.rawText}
-${hnExtra}
-
-Live website excerpt:
-${websiteExcerpt}
-
-Return ONLY valid JSON with exact keys:
-{
-  "slug": "clean-url-slug-product-name-angle",
-  "makerUsername": "lowercasehandle",
-  "makerName": "Founder real name or handle",
-  "makerLocation": "Location or Remote",
-  "xHandle": "twitterhandle_or_empty",
-  "website": "${winner.productUrl}",
-  "totalMrr": 0,
-  "category": "ship_fast",
-  "readTimeMinutes": 5,
-  "headlineEn": "Compelling, factual English headline",
-  "headlineZh": "有数据、有吸引力的中文爆款标题（贴合独立开发者口味）",
-  "summaryEn": "2 crisp factual English sentences",
-  "summaryZh": "2 句精炼中文摘要，讲清解决什么痛点与亮点",
-  "howFirstDollarEn": "Concrete English analysis of their launch, monetization model, and early user acquisition (60-100 words)",
-  "howFirstDollarZh": "具体说明这款产品的变现模式、首发策略与早期获客路径（100-160字）",
-  "featuredQuoteEn": "Sharp takeaway quote in English",
-  "featuredQuoteZh": "一句值得收藏的中文金句",
-  "growthPlaybook": [
-    { "en": "Concrete tactic 1", "zh": "打法 1（具体可执行）" },
-    { "en": "Concrete tactic 2", "zh": "打法 2（具体可执行）" },
-    { "en": "Concrete tactic 3", "zh": "打法 3（具体可执行）" }
-  ],
-  "beginnerTakeaways": [
-    { "en": "Actionable lesson 1", "zh": "新手可照搬的启发 1" },
-    { "en": "Actionable lesson 2", "zh": "新手可照搬的启发 2" },
-    { "en": "Actionable lesson 3", "zh": "新手可照搬的启发 3" }
-  ],
-  "keyMetrics": [
-    { "label": { "en": "Community Traction", "zh": "首发热度" }, "value": "${winner.points}+ pts" },
-    { "label": { "en": "Monetization", "zh": "变现模式" }, "value": "SaaS / Freemium" },
-    { "label": { "en": "Category", "zh": "赛道方向" }, "value": "DevTool / AI" }
-  ],
-  "products": [
-    {
-      "id": "product-slug",
-      "name": "Exact Product Name",
-      "icon": "⚡",
-      "url": "${winner.productUrl}",
-      "mrr": 0,
-      "status": "active",
-      "launchedYear": ${new Date().getFullYear()},
-      "tagline": { "en": "Crisp EN tagline", "zh": "一句话中文卖点" },
-      "techStack": ["Next.js", "TypeScript"]
-    }
-  ],
-  "techStack": ["TypeScript", "React"],
-  "promoXhs": "小红书引流短文（带吸睛标题、痛点拆解、互动提问与 indiehackers.cv 链接）",
-  "promoJike": "即刻独立开发圈口吻分享短文（自然、有干货、带链接）",
-  "promoX": "Punchy English X post (<260 chars) summarizing the teardown with link"
-}`;
+  for (const entry of enriched.slice(0, 3)) {
+    const { candidate, site } = entry;
+    const hnExtra = candidate.sourceId.startsWith("hn-")
+      ? await fetchHnItemDetails(candidate.sourceId.replace(/^hn-/, ""))
+      : "";
 
     try {
-      const res = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "deepseek-chat",
-          temperature: 0.6,
-          response_format: { type: "json_object" },
-          messages: [
-            {
-              role: "system",
-              content: "Output strictly valid JSON only.",
-            },
-            { role: "user", content: prompt },
-          ],
-        }),
-        signal: AbortSignal.timeout(25000),
+      const ai = await curateWithDeepSeek({
+        candidate,
+        websiteExcerpt: site.excerpt,
+        monetizationSignals: site.signalsSummary,
+        hnExtra,
       });
 
-      if (res.ok) {
-        const data = (await res.json()) as {
-          choices?: { message?: { content?: string } }[];
-        };
-        const raw = data.choices?.[0]?.message?.content?.trim() || "";
-        const cleaned = raw
-          .replace(/^```json\s*/i, "")
-          .replace(/^```\s*/i, "")
-          .replace(/\s*```$/i, "")
-          .trim();
-        const ai = JSON.parse(cleaned) as Partial<typeof draft>;
-        const validCategories: StoryCategory[] = [
-          "solo_millionaire",
-          "ai_pivot",
-          "ship_fast",
-          "seo_growth",
-          "micro_saas_exit",
-        ];
-        const safeCategory = validCategories.includes(
-          ai.category as StoryCategory
-        )
-          ? (ai.category as StoryCategory)
-          : draft.category;
-
-        let safeSlug = slugifyUsername(ai.slug || draft.slug) || draft.slug;
-        if (existingSlugs.has(safeSlug)) {
-          safeSlug = `${safeSlug}-${Date.now().toString().slice(-4)}`;
-        }
-
-        draft = {
-          ...draft,
-          ...ai,
-          slug: safeSlug,
-          category: safeCategory,
-          website: winner.productUrl,
-          makerUsername:
-            slugifyUsername(ai.makerUsername || draft.makerUsername) ||
-            draft.makerUsername,
-          totalMrr:
-            typeof ai.totalMrr === "number" && ai.totalMrr >= 0
-              ? Math.round(ai.totalMrr)
-              : 0,
-        };
-        provider = "deepseek";
+      if (!ai) {
+        rejectedLog.push(`${candidate.title}: DeepSeek unavailable`);
+        continue;
       }
-    } catch {
-      // keep clean structured fallback draft
+
+      const relScore = Number(ai.commercialRelevanceScore ?? 0);
+      if (relScore < 6) {
+        rejectedLog.push(
+          `${candidate.title} (${candidate.productUrl}): score ${relScore}/10 < 6`
+        );
+        continue;
+      }
+
+      const safeCategory = validCategories.includes(ai.category as StoryCategory)
+        ? (ai.category as StoryCategory)
+        : "ship_fast";
+
+      let safeSlug =
+        slugifyUsername(String(ai.slug || candidate.title)) ||
+        `daily-${Date.now()}`;
+      if (existingSlugs.has(safeSlug)) {
+        safeSlug = `${safeSlug}-${Date.now().toString().slice(-4)}`;
+      }
+
+      const totalMrr =
+        typeof ai.totalMrr === "number" && ai.totalMrr >= 0
+          ? Math.round(ai.totalMrr)
+          : 0;
+      const makerName = String(ai.makerName || candidate.author);
+      const makerUsername =
+        slugifyUsername(String(ai.makerUsername || makerName)) || "indiemaker";
+      const headlineEn = String(ai.headlineEn || candidate.title);
+      const headlineZh = String(ai.headlineZh || headlineEn);
+      const summaryEn = String(ai.summaryEn || candidate.title);
+      const summaryZh = String(ai.summaryZh || summaryEn);
+      const promoXhs = String(ai.promoXhs || "").includes("indiehackers.cv")
+        ? String(ai.promoXhs)
+        : `${String(ai.promoXhs || headlineZh)}\n完整拆解：https://indiehackers.cv/stories/${safeSlug}`;
+      const promoJike = String(ai.promoJike || "").includes("indiehackers.cv")
+        ? String(ai.promoJike)
+        : `${String(ai.promoJike || headlineZh)} https://indiehackers.cv/stories/${safeSlug}`;
+      const promoX = String(ai.promoX || "").includes("indiehackers.cv")
+        ? String(ai.promoX)
+        : `${String(ai.promoX || headlineEn)} https://indiehackers.cv/stories/${safeSlug}`;
+
+      const products = Array.isArray(ai.products) ? ai.products : [];
+      const mainProductName =
+        (products[0] as { name?: string } | undefined)?.name ||
+        candidate.title.split(/[–—:-]/)[0]?.trim() ||
+        makerName;
+
+      const { error: insertErr } = await admin.from("curated_stories").upsert(
+        {
+          slug: safeSlug,
+          maker_username: makerUsername,
+          maker_name: makerName,
+          maker_location: String(ai.makerLocation || "Remote"),
+          x_handle: ai.xHandle ? String(ai.xHandle) : null,
+          website: candidate.productUrl,
+          total_mrr: totalMrr,
+          category: safeCategory,
+          read_time_minutes: Number(ai.readTimeMinutes || 5),
+          headline_en: headlineEn,
+          headline_zh: headlineZh,
+          summary_en: summaryEn,
+          summary_zh: summaryZh,
+          how_first_dollar_en: String(ai.howFirstDollarEn || summaryEn),
+          how_first_dollar_zh: String(ai.howFirstDollarZh || summaryZh),
+          featured_quote_en: String(ai.featuredQuoteEn || ""),
+          featured_quote_zh: String(ai.featuredQuoteZh || ""),
+          growth_playbook: Array.isArray(ai.growthPlaybook)
+            ? ai.growthPlaybook
+            : [],
+          beginner_takeaways: Array.isArray(ai.beginnerTakeaways)
+            ? ai.beginnerTakeaways
+            : [],
+          key_metrics: Array.isArray(ai.keyMetrics) ? ai.keyMetrics : [],
+          products,
+          tech_stack: Array.isArray(ai.techStack)
+            ? (ai.techStack as string[])
+            : ["Next.js", "TypeScript"],
+          promo_xhs: promoXhs,
+          promo_jike: promoJike,
+          promo_x: promoX,
+          published: true,
+        },
+        { onConflict: "slug" }
+      );
+
+      if (insertErr) {
+        await sendDailyCurateAlertEmail({
+          adminEmails,
+          reason: `Supabase upsert failed: ${insertErr.message}`,
+        }).catch(() => {});
+        return NextResponse.json({ error: insertErr.message }, { status: 500 });
+      }
+
+      const monetizationSignal =
+        String(ai.monetizationSummary || "") || site.signalsSummary || undefined;
+
+      const emailRes = await sendDailyCurateReportEmail({
+        adminEmails,
+        slug: safeSlug,
+        makerName,
+        productName: mainProductName,
+        headlineZh,
+        summaryZh,
+        sourceName: candidate.sourceName,
+        sourceUrl: candidate.discussionUrl,
+        mrr: totalMrr,
+        qualityScore: relScore,
+        monetizationSignal,
+        promoXhs,
+        promoJike,
+        promoX,
+      }).catch(() => ({ sent: false }));
+
+      return NextResponse.json({
+        ok: true,
+        provider: "deepseek",
+        qualityScore: relScore,
+        monetizationSignal: monetizationSignal || null,
+        source: candidate.sourceName,
+        sourceUrl: candidate.discussionUrl,
+        productUrl: candidate.productUrl,
+        slug: safeSlug,
+        storyUrl: `/stories/${safeSlug}`,
+        headlineZh,
+        headlineEn,
+        rejectedCandidates: rejectedLog,
+        adminEmailed: emailRes.sent,
+        ranAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      rejectedLog.push(
+        `${candidate.title}: ${err instanceof Error ? err.message : "error"}`
+      );
     }
   }
 
-  // Ensure slug uniqueness & exact links inside promo captions
-  if (existingSlugs.has(draft.slug)) {
-    draft.slug = `${draft.slug}-${Date.now().toString().slice(-4)}`;
-  }
-
-  const { error: insertErr } = await admin.from("curated_stories").upsert(
-    {
-      slug: draft.slug,
-      maker_username: draft.makerUsername,
-      maker_name: draft.makerName,
-      maker_location: draft.makerLocation,
-      x_handle: draft.xHandle || null,
-      website: draft.website || winner.productUrl,
-      total_mrr: draft.totalMrr,
-      category: draft.category,
-      read_time_minutes: draft.readTimeMinutes,
-      headline_en: draft.headlineEn,
-      headline_zh: draft.headlineZh,
-      summary_en: draft.summaryEn,
-      summary_zh: draft.summaryZh,
-      how_first_dollar_en: draft.howFirstDollarEn,
-      how_first_dollar_zh: draft.howFirstDollarZh,
-      featured_quote_en: draft.featuredQuoteEn,
-      featured_quote_zh: draft.featuredQuoteZh,
-      growth_playbook: draft.growthPlaybook,
-      beginner_takeaways: draft.beginnerTakeaways,
-      key_metrics: draft.keyMetrics,
-      products: draft.products,
-      tech_stack: draft.techStack,
-      promo_xhs: draft.promoXhs,
-      promo_jike: draft.promoJike,
-      promo_x: draft.promoX,
-      published: true,
-    },
-    { onConflict: "slug" }
-  );
-
-  if (insertErr) {
-    return NextResponse.json(
-      { error: `Failed to save story: ${insertErr.message}` },
-      { status: 500 }
-    );
-  }
-
-  const mainProductName =
-    draft.products?.[0]?.name || fallbackProductName;
-
-  // 4. Email admin the published link + ready-to-post XHS/Jike/X promo captions
-  const emailRes = await sendDailyCurateReportEmail({
-    adminEmails: getAdminEmails(),
-    slug: draft.slug,
-    makerName: draft.makerName,
-    productName: mainProductName,
-    headlineZh: draft.headlineZh,
-    summaryZh: draft.summaryZh,
-    sourceName: winner.sourceName,
-    sourceUrl: winner.discussionUrl,
-    mrr: draft.totalMrr,
-    promoXhs: draft.promoXhs,
-    promoJike: draft.promoJike,
-    promoX: draft.promoX,
-  }).catch(() => ({ sent: false }));
+  // All top candidates failed quality gate -> send alert instead of publishing low-quality filler
+  await sendDailyCurateAlertEmail({
+    adminEmails,
+    reason:
+      "今日候选均未通过商业化质量门禁（score < 6）或 DeepSeek 调用失败，已拦截未发布水文。",
+    details: rejectedLog.join("\n"),
+  }).catch(() => {});
 
   return NextResponse.json({
-    ok: true,
-    provider,
-    source: winner.sourceName,
-    sourceUrl: winner.discussionUrl,
-    productUrl: winner.productUrl,
-    slug: draft.slug,
-    storyUrl: `/stories/${draft.slug}`,
-    headlineZh: draft.headlineZh,
-    headlineEn: draft.headlineEn,
-    adminEmailed: emailRes.sent,
-    ranAt: new Date().toISOString(),
+    ok: false,
+    skipped: true,
+    reason: "No candidate passed commercial relevance quality gate (>= 6/10).",
+    rejectedCandidates: rejectedLog,
   });
 }
 
