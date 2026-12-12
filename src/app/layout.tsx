@@ -68,12 +68,12 @@ export default async function RootLayout({
           />
         )}
       </head>
-      <body className="min-h-screen flex flex-col bg-[#F8F9FA] text-zinc-950 dark:bg-[#050507] dark:text-zinc-100 selection:bg-emerald-400/25 selection:text-emerald-900 dark:selection:text-emerald-200">
+      <body className="min-h-screen flex flex-col overflow-x-hidden bg-[#F8F9FA] text-zinc-950 dark:bg-[#050507] dark:text-zinc-100 selection:bg-emerald-400/25 selection:text-emerald-900 dark:selection:text-emerald-200">
         <ThemeProvider>
           <I18nProvider initialLocale={locale}>
             <Navbar />
             <CommandPalette />
-            <main className="flex-1">{children}</main>
+            <main className="min-w-0 flex-1">{children}</main>
             <Footer />
           </I18nProvider>
         </ThemeProvider>

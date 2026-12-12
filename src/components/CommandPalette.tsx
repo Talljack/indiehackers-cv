@@ -385,11 +385,11 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[10vh] backdrop-blur-sm dark:bg-black/75"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 pt-[6vh] backdrop-blur-sm sm:px-4 sm:pt-[10vh] dark:bg-black/75"
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80"
+        className="flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mode Switcher Bar */}

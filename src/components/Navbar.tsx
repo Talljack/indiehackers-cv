@@ -94,13 +94,13 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/80 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#050507]/80">
-      <div className="mx-auto flex h-15 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-15 sm:px-6">
         <Link
           href="/"
-          className="group flex items-center gap-2.5 font-semibold tracking-tight text-zinc-950 dark:text-white"
+          className="group flex shrink-0 items-center gap-2 font-semibold tracking-tight text-zinc-950 sm:gap-2.5 dark:text-white"
         >
           <BrandMark
-            size={28}
+            size={26}
             className="shadow-[0_0_16px_rgba(16,185,129,0.22)] transition-transform group-hover:scale-105"
           />
           <span className="font-mono text-sm font-bold tracking-tight">
@@ -126,16 +126,16 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={openCommandPalette}
-            aria-label="Open quick search"
-            title="Search (⌘K)"
-            className="hidden h-8 items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 font-mono text-[11px] text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-900 sm:inline-flex dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-zinc-200"
+            aria-label={locale === "zh" ? "打开全站搜索与 Agent" : "Open search & Indie Agent"}
+            title="Search & Agent (⌘K)"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 font-mono text-[11px] text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900 sm:w-auto sm:gap-2 sm:px-2.5 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-zinc-200"
           >
-            <Search className="h-3 w-3" />
-            <span>⌘K</span>
+            <Search className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+            <span className="hidden sm:inline">⌘K</span>
           </button>
 
           <button
@@ -145,7 +145,7 @@ export function Navbar() {
               theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
             }
             title={theme === "dark" ? "切换浅色模式" : "切换暗黑模式"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            className="hidden h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 sm:inline-flex dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white"
           >
             {theme === "dark" ? (
               <Sun className="h-3.5 w-3.5 text-amber-400" />
@@ -159,7 +159,7 @@ export function Navbar() {
             onClick={() => setLocale(locale === "en" ? "zh" : "en")}
             aria-label={locale === "en" ? "Switch to Chinese" : "切换到英文"}
             title={locale === "en" ? "切换中文" : "Switch to English"}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            className="hidden h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 sm:inline-flex dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white"
           >
             <Languages className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
             <span className="font-mono text-[11px]">
@@ -179,9 +179,19 @@ export function Navbar() {
             </button>
           )}
 
+          {userEmail && (
+            <Link
+              href="/dashboard"
+              aria-label={locale === "zh" ? "打开工作台" : "Open Studio"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-emerald-400 shadow-sm sm:hidden dark:bg-emerald-400 dark:text-zinc-950"
+            >
+              <User className="h-3.5 w-3.5" />
+            </Link>
+          )}
+
           <Link
             href="/dashboard"
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-950 px-3 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
+            className="hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-950 px-3 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 sm:inline-flex dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
           >
             {userEmail ? (
               <>
@@ -213,7 +223,7 @@ export function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="border-t border-zinc-200/80 bg-white px-4 py-3 md:hidden dark:border-white/[0.08] dark:bg-[#08080C]">
+        <div className="border-t border-zinc-200/80 bg-white px-4 py-3.5 shadow-lg md:hidden dark:border-white/[0.08] dark:bg-[#08080C]">
           <div className="flex flex-col gap-1">
             {navItems.map((item) => (
               <Link
@@ -230,6 +240,56 @@ export function Navbar() {
                 {item.label}
               </Link>
             ))}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-200/80 pt-3 dark:border-white/[0.08]">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-zinc-700" />
+              )}
+              <span>
+                {theme === "dark"
+                  ? locale === "zh"
+                    ? "浅色"
+                    : "Light"
+                  : locale === "zh"
+                    ? "深色"
+                    : "Dark"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "en" ? "zh" : "en")}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+            >
+              <Languages className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+              <span>{locale === "en" ? "切换中文" : "English"}</span>
+            </button>
+
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 text-xs font-bold text-white dark:bg-emerald-400 dark:text-zinc-950"
+            >
+              {userEmail ? (
+                <>
+                  <User className="h-3.5 w-3.5" />
+                  <span>{locale === "zh" ? "进入工作台" : "Studio"}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{dict.nav.claimCta}</span>
+                </>
+              )}
+            </Link>
           </div>
         </div>
       )}
