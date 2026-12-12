@@ -12,8 +12,7 @@ import {
 } from "@/data/indie-toolkit";
 import { isAdminEmail } from "@/lib/admin";
 import { requireSignedInUser } from "@/lib/auth-guard";
-import { getMergedStories } from "@/lib/stories";
-import { getViewerPlan } from "@/lib/stories";
+import { getMergedStories, getViewerPlan } from "@/lib/stories";
 import { formatMrr } from "@/lib/utils";
 
 const FREE_DAILY_LIMIT = 10;
@@ -22,11 +21,19 @@ const PRO_DAILY_SOFT_LIMIT = 100;
 const requestSchema = z.object({
   question: z.string().trim().min(2).max(400),
   locale: z.enum(["zh", "en"]).optional().default("zh"),
+  webResearch: z.boolean().optional().default(false),
 });
 
 interface RagDoc {
   id: string;
-  kind: "story" | "maker" | "toolkit" | "channel" | "payment" | "playbook" | "roadmap";
+  kind:
+    | "story"
+    | "maker"
+    | "toolkit"
+    | "channel"
+    | "payment"
+    | "playbook"
+    | "roadmap";
   title: string;
   badge: string;
   href: string;
@@ -38,6 +45,13 @@ export interface AgentReference {
   title: string;
   href: string;
   badge: string;
+}
+
+export interface WebResearchSource {
+  title: string;
+  url: string;
+  source: string;
+  snippet: string;
 }
 
 const dailyUsage = new Map<string, number>();
@@ -59,13 +73,11 @@ function extractTokens(input: string): string[] {
   const lower = input.toLowerCase();
   const tokens = new Set<string>();
 
-  // Latin words / numbers / tech terms (e.g. next.js, $5k, ios, stripe)
   const latinMatches = lower.match(/[a-z0-9][a-z0-9.+$-]{1,}/g) || [];
   for (const w of latinMatches) {
     tokens.add(w);
   }
 
-  // Chinese sequences: add whole phrase + 2-char bigrams for reliable matching
   const zhChunks = lower.match(/[\u4e00-\u9fff]{2,}/g) || [];
   for (const chunk of zhChunks) {
     tokens.add(chunk);
@@ -103,7 +115,8 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
     const firstDollar =
       locale === "zh" ? story.howFirstDollar.zh : story.howFirstDollar.en;
     const productNames = maker.products.map((p) => p.name).join(", ");
-    const mrrLabel = maker.totalMrr > 0 ? `${formatMrr(maker.totalMrr)}/mo` : "Trending";
+    const mrrLabel =
+      maker.totalMrr > 0 ? `${formatMrr(maker.totalMrr)}/mo` : "Trending";
 
     docs.push({
       id: `story:${story.slug}`,
@@ -135,7 +148,8 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
   for (const maker of CURATED_MAKERS) {
     if (storyMakerUsernames.has(maker.username)) continue;
     const productNames = maker.products.map((p) => p.name).join(", ");
-    const mrrLabel = maker.totalMrr > 0 ? `${formatMrr(maker.totalMrr)}/mo` : "Builder";
+    const mrrLabel =
+      maker.totalMrr > 0 ? `${formatMrr(maker.totalMrr)}/mo` : "Builder";
     docs.push({
       id: `maker:${maker.username}`,
       kind: "maker",
@@ -189,7 +203,14 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       id: `channel:${ch.id}`,
       kind: "channel",
       title: ch.name,
-      badge: ch.region === "cn" ? (locale === "zh" ? "中文渠道" : "CN Channel") : (locale === "zh" ? "出海渠道" : "Global Channel"),
+      badge:
+        ch.region === "cn"
+          ? locale === "zh"
+            ? "中文渠道"
+            : "CN Channel"
+          : locale === "zh"
+            ? "出海渠道"
+            : "Global Channel",
       href: "/launch",
       searchText: [
         ch.name,
@@ -331,7 +352,6 @@ function selectTopDocs(docs: RagDoc[], question: string): RagDoc[] {
 
   const positive = scored.filter((s) => s.score > 0);
   if (positive.length === 0) {
-    // Fallback to a balanced starter set of stories + toolkit
     return [
       ...docs.filter((d) => d.kind === "story").slice(0, 3),
       ...docs.filter((d) => d.kind === "roadmap").slice(0, 2),
@@ -339,11 +359,11 @@ function selectTopDocs(docs: RagDoc[], question: string): RagDoc[] {
     ];
   }
 
-  // Keep top 8 while ensuring stories don't crowd out toolkit playbooks (or vice versa)
   const picked: RagDoc[] = [];
   const counts: Record<string, number> = {};
   for (const item of positive) {
-    const bucket = item.doc.kind === "story" || item.doc.kind === "maker" ? "case" : "guide";
+    const bucket =
+      item.doc.kind === "story" || item.doc.kind === "maker" ? "case" : "guide";
     const limit = bucket === "case" ? 4 : 5;
     if ((counts[bucket] || 0) >= limit) continue;
     picked.push(item.doc);
@@ -353,11 +373,104 @@ function selectTopDocs(docs: RagDoc[], question: string): RagDoc[] {
   return picked;
 }
 
-function buildFallbackAnswer(
-  docs: RagDoc[],
-  locale: "zh" | "en"
-): string {
-  const lines = docs.slice(0, 4).map((d, idx) => `${idx + 1}. ${d.title} (${d.badge}) — ${d.href}`);
+/**
+ * Live Web Research for Pro / Lifetime users:
+ * - Uses Tavily API if TAVILY_API_KEY is configured
+ * - Falls back seamlessly to live Hacker News (Algolia) + GitHub Repo search (zero extra API key required)
+ */
+async function runLiveWebResearch(
+  question: string
+): Promise<WebResearchSource[]> {
+  const tavilyKey = process.env.TAVILY_API_KEY;
+  if (tavilyKey) {
+    try {
+      const res = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          api_key: tavilyKey,
+          query: `indie hacker SaaS ${question}`.slice(0, 220),
+          search_depth: "basic",
+          max_results: 4,
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rows = Array.isArray(data?.results) ? data.results : [];
+        const mapped: WebResearchSource[] = rows
+          .filter((r: { url?: string; title?: string }) => r.url && r.title)
+          .slice(0, 4)
+          .map((r: { title: string; url: string; content?: string }) => ({
+            title: r.title.slice(0, 90),
+            url: r.url,
+            source: (() => {
+              try {
+                return new URL(r.url).hostname.replace(/^www\./, "");
+              } catch {
+                return "web";
+              }
+            })(),
+            snippet: (r.content || "").slice(0, 260),
+          }));
+        if (mapped.length > 0) return mapped;
+      }
+    } catch {
+      // fall through to HN + GitHub live search
+    }
+  }
+
+  // Zero-key live research across Hacker News & GitHub
+  const cleanQuery = question.replace(/[^\w\u4e00-\u9fff\s.-]/g, " ").trim().slice(0, 120);
+  const sources: WebResearchSource[] = [];
+
+  const [hnRes, ghRes] = await Promise.allSettled([
+    fetch(
+      `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(cleanQuery)}&tags=story&hitsPerPage=3`,
+      { signal: AbortSignal.timeout(4500) }
+    ).then((r) => (r.ok ? r.json() : null)),
+    fetch(
+      `https://api.github.com/search/repositories?q=${encodeURIComponent(cleanQuery)}&sort=stars&per_page=3`,
+      {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: AbortSignal.timeout(4500),
+      }
+    ).then((r) => (r.ok ? r.json() : null)),
+  ]);
+
+  if (hnRes.status === "fulfilled" && Array.isArray(hnRes.value?.hits)) {
+    for (const hit of hnRes.value.hits.slice(0, 3)) {
+      if (!hit.title) continue;
+      const url =
+        hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`;
+      sources.push({
+        title: String(hit.title).slice(0, 90),
+        url,
+        source: "Hacker News",
+        snippet: `HN (${hit.points || 0} pts, ${hit.num_comments || 0} comments): ${hit.title}`,
+      });
+    }
+  }
+
+  if (ghRes.status === "fulfilled" && Array.isArray(ghRes.value?.items)) {
+    for (const repo of ghRes.value.items.slice(0, 2)) {
+      if (!repo.full_name || !repo.html_url) continue;
+      sources.push({
+        title: `${repo.full_name} (★${repo.stargazers_count || 0})`,
+        url: repo.html_url,
+        source: "GitHub",
+        snippet: (repo.description || repo.full_name).slice(0, 220),
+      });
+    }
+  }
+
+  return sources.slice(0, 5);
+}
+
+function buildFallbackAnswer(docs: RagDoc[], locale: "zh" | "en"): string {
+  const lines = docs
+    .slice(0, 4)
+    .map((d, idx) => `${idx + 1}. ${d.title} (${d.badge}) — ${d.href}`);
   if (locale === "zh") {
     return `AI 模型暂时繁忙，已先为你从 indiehackers.cv 站内知识库匹配到最相关的实战资料：\n\n${lines.join("\n")}\n\n你可以直接点击下方站内链接查看完整拆解与工具箱方案。`;
   }
@@ -378,14 +491,27 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { question, locale } = parsed.data;
+  const { question, locale, webResearch } = parsed.data;
 
-  // Check Pro / Lifetime / Admin status for unlimited quota
   const [plan, isAdmin] = await Promise.all([
     getViewerPlan(),
     Promise.resolve(isAdminEmail(auth.email)),
   ]);
   const isPro = plan === "pro" || plan === "lifetime" || isAdmin;
+
+  // Live Web Research is Pro / Lifetime only
+  if (webResearch && !isPro) {
+    return NextResponse.json(
+      {
+        error:
+          locale === "zh"
+            ? "实时联网 Research 仅限 Pro / 早鸟终身版使用，升级即可解锁站内库 + 全网实时检索。"
+            : "Live Web Research is a Pro / Lifetime feature. Upgrade to combine site data with real-time web research.",
+        code: "PRO_REQUIRED",
+      },
+      { status: 403 }
+    );
+  }
 
   const today = getUtcDayKey();
   pruneStaleUsage(today);
@@ -397,8 +523,8 @@ export async function POST(req: NextRequest) {
       {
         error:
           locale === "zh"
-            ? `今日免费提问次数（${FREE_DAILY_LIMIT}/${FREE_DAILY_LIMIT}）已用完，升级 Pro 即可解锁无限次站内独立开发 Agent 问答。`
-            : `You have used all ${FREE_DAILY_LIMIT}/${FREE_DAILY_LIMIT} free daily Agent queries. Upgrade to Pro for unlimited access.`,
+            ? `今日免费提问次数（${FREE_DAILY_LIMIT}/${FREE_DAILY_LIMIT}）已用完，升级 Pro 或 $39 早鸟终身版即可解锁无限次独立开发 Agent。`
+            : `You have used all ${FREE_DAILY_LIMIT}/${FREE_DAILY_LIMIT} free daily Agent queries. Upgrade to Pro or $39 Lifetime for unlimited access.`,
         code: "QUOTA_EXCEEDED",
         quota: {
           used: usedBefore,
@@ -430,8 +556,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Retrieve grounded site context
-  const kb = await buildKnowledgeBase(locale);
+  const [kb, webSources] = await Promise.all([
+    buildKnowledgeBase(locale),
+    webResearch && isPro ? runLiveWebResearch(question) : Promise.resolve([]),
+  ]);
+
   const topDocs = selectTopDocs(kb, question);
 
   const references: AgentReference[] = [];
@@ -454,6 +583,11 @@ export async function POST(req: NextRequest) {
       ok: true,
       answer: buildFallbackAnswer(topDocs, locale),
       references,
+      webSources: webSources.map(({ title, url, source }) => ({
+        title,
+        url,
+        source,
+      })),
       quota: {
         used: usedBefore,
         limit: isPro ? null : FREE_DAILY_LIMIT,
@@ -469,19 +603,27 @@ export async function POST(req: NextRequest) {
     : "https://api.openai.com/v1/chat/completions";
   const model = useDeepSeek ? "deepseek-chat" : "gpt-4o-mini";
 
-  const contextBlock = topDocs.map((d, i) => `(${i + 1}) ${d.snippet}`).join("\n");
+  const siteContext = topDocs.map((d, i) => `(${i + 1}) ${d.snippet}`).join("\n");
+  const webContext =
+    webSources.length > 0
+      ? `\n\nLive Web Research results:\n${webSources
+          .map((w, i) => `[Web ${i + 1} · ${w.source}] ${w.title} (${w.url}): ${w.snippet}`)
+          .join("\n")}`
+      : "";
 
   const systemPrompt =
     locale === "zh"
       ? [
-          "你是 indiehackers.cv 站内的「独立开发实战 Agent」，风格像经验丰富的独立开发者导师（直白、数据驱动、零废话、重分发与变现）。",
-          "请严格优先基于下方提供的站内真实案例与工具箱资料回答问题，明确点出具体项目/工具名称、收入区间或关键打法，并给出 3-4 条可立刻执行的行动建议。",
-          "回答控制在 220-380 字以内，使用清晰的短段落或数字列表（不要用冗长开场白）。",
+          "你是 indiehackers.cv 站内专属的「独立开发实战 Agent」（专注独立开发、SaaS、Micro-SaaS、iOS/App 开发、技术栈、UI/Skills、定价收款、出海合规、冷启动推广、SEO/ASO、AI API 控本、监控运维、项目出售与 indiehackers.cv 平台使用）。",
+          "【严格领域护栏】如果用户的提问与独立开发/软件产品/创业变现/编程技术完全无关（例如：做菜食谱、写语文作文、情感咨询、八卦、算命、医学诊断、常规闲聊等），你必须返回 JSON：{\"inScope\": false, \"answer\": \"我是 indiehackers.cv 专属的独立开发实战 Agent，仅回答独立开发、SaaS/iOS 产品、出海收款、增长推广、AI 控本与技术栈相关问题（本次未扣除你的每日额度）。你可以试试问我：无海外公司怎么收款？或某个赛道的赚钱案例。\"}。",
+          "如果问题属于独立开发相关领域，请返回 JSON：{\"inScope\": true, \"answer\": \"...\"}。",
+          "回答要求：风格直白、数据驱动、零废话；优先结合站内真实案例、工具箱方案（以及提供的联网 Research 结果），给出具体项目/工具名称和 3-4 条可立刻执行的步骤，控制在 240-400 字以内。",
         ].join("\n")
       : [
-          "You are the Indie Hacker Agent built into indiehackers.cv — a sharp, pragmatic solo-founder mentor focused on distribution, pricing, shipping, and real revenue.",
-          "Ground your answer in the site's retrieved founder stories, MRR benchmarks, and Indie Toolkit playbooks below. Cite specific projects/tools and give 3-4 concrete, immediately actionable steps.",
-          "Keep the answer crisp (150-260 words) with short bullet points and zero fluff.",
+          "You are the dedicated Indie Hacker Agent on indiehackers.cv, specialized strictly in indie hacking, SaaS/Micro-SaaS, iOS/App development, tech stacks, UI/Skills, global payments/pricing, cold-start marketing, SEO/ASO, AI API cost control, ops/monitoring, micro-acquisitions, and indiehackers.cv usage.",
+          "STRICT DOMAIN GUARDRAIL: If the user's question is unrelated to indie hacking, software building, tech, or online business (e.g. cooking recipes, school essays, horoscopes, gossip, medical advice, general chitchat), return JSON: {\"inScope\": false, \"answer\": \"I'm indiehackers.cv's dedicated Indie Hacker Agent, focused strictly on solo software building, SaaS/iOS monetization, distribution, AI cost control, and growth (no daily quota was deducted). Try asking about payments, cold-start channels, or profitable case studies!\"}.",
+          "If in scope, return JSON: {\"inScope\": true, \"answer\": \"...\"}.",
+          "Be crisp, pragmatic, and grounded in the retrieved site data (and live web research if provided), citing specific projects/tools and 3-4 actionable steps in 160-280 words.",
         ].join("\n");
 
   try {
@@ -493,17 +635,18 @@ export async function POST(req: NextRequest) {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.35,
-        max_tokens: 700,
+        temperature: 0.3,
+        max_tokens: 800,
+        response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
           {
             role: "user",
-            content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${contextBlock}`,
+            content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${siteContext}${webContext}`,
           },
         ],
       }),
-      signal: AbortSignal.timeout(22000),
+      signal: AbortSignal.timeout(24000),
     });
 
     if (!res.ok) {
@@ -511,6 +654,11 @@ export async function POST(req: NextRequest) {
         ok: true,
         answer: buildFallbackAnswer(topDocs, locale),
         references,
+        webSources: webSources.map(({ title, url, source }) => ({
+          title,
+          url,
+          source,
+        })),
         quota: {
           used: usedBefore,
           limit: isPro ? null : FREE_DAILY_LIMIT,
@@ -521,9 +669,44 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await res.json();
-    const answer =
-      (data?.choices?.[0]?.message?.content as string | undefined)?.trim() ||
-      buildFallbackAnswer(topDocs, locale);
+    const rawContent =
+      (data?.choices?.[0]?.message?.content as string | undefined)?.trim() || "";
+
+    let inScope = true;
+    let answer = "";
+    try {
+      const parsedJson = JSON.parse(rawContent) as {
+        inScope?: boolean;
+        answer?: string;
+      };
+      if (parsedJson.inScope === false) {
+        inScope = false;
+      }
+      answer = (parsedJson.answer || "").trim();
+    } catch {
+      answer = rawContent;
+    }
+
+    if (!answer) {
+      answer = buildFallbackAnswer(topDocs, locale);
+    }
+
+    // Off-topic refusal: do NOT deduct quota and do not attach irrelevant refs
+    if (!inScope) {
+      return NextResponse.json({
+        ok: true,
+        offTopic: true,
+        answer,
+        references: [],
+        webSources: [],
+        quota: {
+          used: usedBefore,
+          limit: isPro ? null : FREE_DAILY_LIMIT,
+          remaining: isPro ? null : Math.max(0, FREE_DAILY_LIMIT - usedBefore),
+          isPro,
+        },
+      });
+    }
 
     const usedAfter = isAdmin ? usedBefore : usedBefore + 1;
     if (!isAdmin) {
@@ -532,8 +715,14 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      offTopic: false,
       answer,
       references,
+      webSources: webSources.map(({ title, url, source }) => ({
+        title,
+        url,
+        source,
+      })),
       quota: {
         used: usedAfter,
         limit: isPro ? null : FREE_DAILY_LIMIT,
@@ -546,6 +735,11 @@ export async function POST(req: NextRequest) {
       ok: true,
       answer: buildFallbackAnswer(topDocs, locale),
       references,
+      webSources: webSources.map(({ title, url, source }) => ({
+        title,
+        url,
+        source,
+      })),
       quota: {
         used: usedBefore,
         limit: isPro ? null : FREE_DAILY_LIMIT,

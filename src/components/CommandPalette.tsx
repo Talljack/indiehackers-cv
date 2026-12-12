@@ -8,6 +8,8 @@ import {
   Bot,
   Compass,
   Crown,
+  ExternalLink,
+  Globe,
   Loader2,
   Lock,
   Search,
@@ -49,6 +51,12 @@ interface AgentReference {
   title: string;
   href: string;
   badge: string;
+}
+
+interface WebResearchSource {
+  title: string;
+  url: string;
+  source: string;
 }
 
 interface AgentQuota {
@@ -238,6 +246,9 @@ export function CommandPalette() {
   const [agentLoading, setAgentLoading] = useState(false);
   const [agentAnswer, setAgentAnswer] = useState<string | null>(null);
   const [agentRefs, setAgentRefs] = useState<AgentReference[]>([]);
+  const [agentWebSources, setAgentWebSources] = useState<WebResearchSource[]>([]);
+  const [webResearch, setWebResearch] = useState(false);
+  const [agentProRequired, setAgentProRequired] = useState(false);
   const [agentQuota, setAgentQuota] = useState<AgentQuota | null>(null);
   const [agentError, setAgentError] = useState<string | null>(null);
   const [agentAuthRequired, setAgentAuthRequired] = useState(false);
@@ -336,12 +347,13 @@ export function CommandPalette() {
     setAgentError(null);
     setAgentAuthRequired(false);
     setAgentQuotaExceeded(false);
+    setAgentProRequired(false);
 
     try {
       const res = await fetch("/api/ai/indie-agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, locale }),
+        body: JSON.stringify({ question: q, locale, webResearch }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -349,6 +361,18 @@ export function CommandPalette() {
         setAgentAuthRequired(true);
         setAgentAnswer(null);
         setAgentRefs([]);
+        setAgentWebSources([]);
+        return;
+      }
+
+      if (res.status === 403 && data.code === "PRO_REQUIRED") {
+        setAgentProRequired(true);
+        setAgentError(
+          data.error ||
+            (isZh
+              ? "实时联网 Research 仅限 Pro / 早鸟终身版使用。"
+              : "Live Web Research is a Pro / Lifetime feature.")
+        );
         return;
       }
 
@@ -374,6 +398,7 @@ export function CommandPalette() {
 
       setAgentAnswer(data.answer || "");
       setAgentRefs(Array.isArray(data.references) ? data.references : []);
+      setAgentWebSources(Array.isArray(data.webSources) ? data.webSources : []);
       if (data.quota) setAgentQuota(data.quota);
     } catch {
       setAgentError(
@@ -494,6 +519,28 @@ export function CommandPalette() {
               }
               className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
+            <button
+              type="button"
+              onClick={() => setWebResearch((v) => !v)}
+              title={
+                isZh
+                  ? "开启后实时结合全网 HN/GitHub/Web 检索（Pro 专属）"
+                  : "Combine live web research with site data (Pro only)"
+              }
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 font-mono text-[10px] font-semibold transition-colors ${
+                webResearch
+                  ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:text-zinc-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400 dark:hover:text-zinc-200"
+              }`}
+            >
+              <Globe className="h-3 w-3" />
+              <span className="hidden sm:inline">
+                {isZh ? "联网 Research" : "Web Research"}
+              </span>
+              <span className="rounded bg-amber-500/20 px-1 text-[9px] font-bold text-amber-600 dark:text-amber-300">
+                PRO
+              </span>
+            </button>
             <button
               type="submit"
               disabled={agentLoading || agentInput.trim().length < 2}
@@ -681,7 +728,7 @@ export function CommandPalette() {
           /* Agent Mode Body */
           <div className="max-h-[440px] overflow-y-auto p-4">
             {/* Starter Prompts */}
-            {!agentAnswer && !agentLoading && !agentAuthRequired && !agentQuotaExceeded && (
+            {!agentAnswer && !agentLoading && !agentAuthRequired && !agentQuotaExceeded && !agentProRequired && (
               <div className="space-y-2.5">
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                   {isZh
@@ -767,8 +814,48 @@ export function CommandPalette() {
               </div>
             )}
 
+            {/* 403 Pro Required for Live Web Research */}
+            {agentProRequired && !agentLoading && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-center">
+                <Globe className="mx-auto mb-2.5 h-6 w-6 text-amber-500" />
+                <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  {isZh
+                    ? "实时联网 Research 仅限 Pro / 早鸟终身版"
+                    : "Live Web Research is a Pro / Lifetime Feature"}
+                </p>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+                  {agentError}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/pricing")}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
+                  >
+                    {isZh ? "升级 Pro / $39 终身版" : "Upgrade to Pro / $39 Lifetime"}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWebResearch(false);
+                      setAgentProRequired(false);
+                      setAgentError(null);
+                    }}
+                    className="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:bg-white/[0.05] dark:text-zinc-200"
+                  >
+                    {isZh ? "切回站内免费模式" : "Use Free Site Mode"}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Generic Error */}
-            {agentError && !agentQuotaExceeded && !agentAuthRequired && !agentLoading && (
+            {agentError &&
+              !agentQuotaExceeded &&
+              !agentAuthRequired &&
+              !agentProRequired &&
+              !agentLoading && (
               <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300">
                 {agentError}
               </div>
@@ -780,6 +867,35 @@ export function CommandPalette() {
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200">
                   {agentAnswer}
                 </div>
+
+                {agentWebSources.length > 0 && (
+                  <div>
+                    <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      {isZh ? "🌐 实时联网 Research 来源" : "🌐 Live Web Research Sources"}
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {agentWebSources.map((src) => (
+                        <a
+                          key={src.url}
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.05] px-3 py-2 text-left transition-colors hover:border-amber-500/50"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                              {src.title}
+                            </div>
+                            <div className="font-mono text-[10px] text-amber-600 dark:text-amber-400">
+                              {src.source}
+                            </div>
+                          </div>
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {agentRefs.length > 0 && (
                   <div>

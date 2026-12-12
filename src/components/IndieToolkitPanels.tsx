@@ -7,7 +7,9 @@ import {
   ArrowUpRight,
   Bot,
   Check,
+  CheckCircle2,
   ChevronDown,
+  Copy,
   Cpu,
   ExternalLink,
   Globe,
@@ -28,6 +30,7 @@ import {
   TOOLKIT_ITEMS,
   type ToolkitCategory,
 } from "@/data/indie-toolkit";
+import { ROADMAP_TASK_SOPS } from "@/data/roadmap-sops";
 import { cn } from "@/lib/utils";
 
 const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";
@@ -80,6 +83,7 @@ export function IndieRoadmapPanel({
 }) {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>("val-1");
+  const [copiedTaskId, setCopiedTaskId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -292,11 +296,93 @@ export function IndieRoadmapPanel({
                         </div>
 
                         {isExpanded && (
-                          <div className="border-t border-zinc-200/70 px-3 pb-3 pt-2.5 pl-10 dark:border-white/[0.07]">
-                            <p className="text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300">
-                              {isZh ? task.tip.zh : task.tip.en}
-                            </p>
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                          <div className="border-t border-zinc-200/70 px-3 pb-3.5 pt-3 pl-9 dark:border-white/[0.07]">
+                            {(() => {
+                              const sop = ROADMAP_TASK_SOPS[task.id];
+                              if (!sop) {
+                                return (
+                                  <p className="text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                                    {isZh ? task.tip.zh : task.tip.en}
+                                  </p>
+                                );
+                              }
+                              return (
+                                <div className="space-y-2.5">
+                                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                    {isZh ? "实操步骤（按顺序做）" : "Step-by-Step Playbook"}
+                                  </div>
+                                  <ol className="space-y-1.5">
+                                    {sop.steps.map((step, idx) => (
+                                      <li
+                                        key={idx}
+                                        className="flex items-start gap-2 text-[11px] leading-relaxed text-zinc-700 dark:text-zinc-300"
+                                      >
+                                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                          {idx + 1}
+                                        </span>
+                                        <span>{isZh ? step.zh : step.en}</span>
+                                      </li>
+                                    ))}
+                                  </ol>
+
+                                  {sop.copyText && (
+                                    <div className="rounded-xl border border-zinc-200 bg-zinc-100/80 p-2.5 dark:border-white/10 dark:bg-black/40">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="font-mono text-[10px] font-semibold text-zinc-500">
+                                          {sop.copyLabel
+                                            ? isZh
+                                              ? sop.copyLabel.zh
+                                              : sop.copyLabel.en
+                                            : isZh
+                                              ? "可直接复制的模板"
+                                              : "Ready-to-Use Template"}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            navigator.clipboard?.writeText(sop.copyText!);
+                                            setCopiedTaskId(task.id);
+                                            setTimeout(() => setCopiedTaskId(null), 1800);
+                                          }}
+                                          aria-label={isZh ? "复制模板" : "Copy template"}
+                                          className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-700 hover:border-emerald-500/50 dark:border-white/15 dark:bg-white/[0.06] dark:text-zinc-200"
+                                        >
+                                          {copiedTaskId === task.id ? (
+                                            <Check className="h-3 w-3 text-emerald-500" />
+                                          ) : (
+                                            <Copy className="h-3 w-3" />
+                                          )}
+                                          <span>
+                                            {copiedTaskId === task.id
+                                              ? isZh
+                                                ? "已复制"
+                                                : "Copied"
+                                              : isZh
+                                                ? "复制"
+                                                : "Copy"}
+                                          </span>
+                                        </button>
+                                      </div>
+                                      <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-zinc-800 dark:text-emerald-200/90">
+                                        {sop.copyText}
+                                      </pre>
+                                    </div>
+                                  )}
+
+                                  <div className="flex items-start gap-1.5 rounded-lg bg-emerald-500/[0.07] px-2.5 py-1.5 text-[11px] text-emerald-800 dark:text-emerald-200">
+                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                                    <span>
+                                      <strong className="font-semibold">
+                                        {isZh ? "完成标准：" : "Done when: "}
+                                      </strong>
+                                      {isZh ? sop.doneCriteria.zh : sop.doneCriteria.en}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
                               {quickAction?.tab && (
                                 <button
                                   type="button"
