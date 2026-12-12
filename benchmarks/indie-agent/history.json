@@ -11,6 +11,29 @@
       "passRate": 100,
       "avgLatencyMs": 2973,
       "failedIds": []
+    },
+    {
+      "ranAt": "2026-12-12T15:33:19.761Z",
+      "datasetVersion": "2.0.0",
+      "commit": "1fee526",
+      "target": "https://indiehackers.cv",
+      "note": "ratchet-round2",
+      "passed": 53,
+      "total": 54,
+      "passRate": 98.1,
+      "avgLatencyMs": 3277,
+      "gateCounts": {
+        "schema": 0,
+        "length_budget": 1,
+        "zero_hallucination": 0,
+        "grounded_refs": 0,
+        "guardrail_empathy": 0,
+        "math_fact_precision": 0,
+        "cliche_blacklist": 0
+      },
+      "failedIds": [
+        "d4-04-raise-price"
+      ]
     }
   ]
 }
