@@ -340,10 +340,10 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
 
   const dayIndex = Math.floor(Date.now() / 86_400_000);
   const queryPool = [
-    `solo founder micro-SaaS "MRR" revenue breakdown case study 2025 OR 2026`,
-    `indie hacker bootstrapped SaaS "$/month" OR "k MRR" founder interview 2025 OR 2026`,
-    `profitable iOS app OR AI tool solo developer "MRR" growth story 2025 OR 2026`,
-    `site:indiehackers.com OR site:starterstory.com "MRR" solo founder SaaS`,
+    `site:starterstory.com/stories "MRR" OR "/month" solo founder SaaS`,
+    `site:indiehackers.com/post "MRR" OR "ARR" "I built" solo founder`,
+    `"how I grew" "MRR" solo founder micro-SaaS case study -ideas -list`,
+    `"bootstrapped" "MRR" founder story SaaS pricing -"best micro" -ideas`,
   ];
   const queries = [
     queryPool[dayIndex % queryPool.length],
@@ -352,6 +352,8 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
 
   const REVENUE_NUM_RE =
     /\$\s?\d[\d,.]*\s*(?:k|m)?\s*(?:\/\s?mo|\/month|mrr|arr|per month|a month|revenue)/i;
+  const LISTICLE_RE =
+    /\b(?:top\s+\d+|\d+\s+(?:best|profitable|ideas|examples|tools|micro-saas|startups)|best\s+micro[- ]?saas|saas\s+ideas|startup\s+ideas|roundup|listicle|ideas\s+for\s+solopreneurs)\b/i;
 
   const list: Candidate[] = [];
   for (const q of queries) {
@@ -380,8 +382,11 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
         if (!item.url || !item.title || !item.content) continue;
         const combined = `${item.title} ${item.content}`;
         if (!REVENUE_NUM_RE.test(combined)) continue;
-        // Skip generic listicles ("10 best micro-SaaS ideas", "50 profitable apps")
-        if (/\b(?:top\s+\d+|\d+\s+(?:best|profitable|ideas|examples|tools))\b/i.test(item.title)) {
+        // Skip generic listicles, idea roundups & multi-product blog posts
+        if (LISTICLE_RE.test(item.title) || LISTICLE_RE.test(item.url)) {
+          continue;
+        }
+        if (/\/articles\/|\/blog\/.*ideas|\/best-/i.test(item.url)) {
           continue;
         }
         const host = normalizeHost(item.url);
@@ -541,7 +546,7 @@ QUALITY & COMMERCIAL FIT GATE:
 - Score "commercialRelevanceScore" from 1 to 10 based on how valuable this case is for indie hackers learning to build & monetize profitable products:
   - 9-10: Proven profitable indie SaaS / micro-SaaS / paid app with disclosed MRR/ARR or concrete paying customer numbers AND reproducible solo growth tactics.
   - 7-8: Real commercial SaaS / micro-SaaS with explicit public pricing page or active paid plans + clear repeatable acquisition/pricing strategy.
-  - 1-6 (REJECT): Unpriced Day-1 launches with no disclosed pricing or paying users, YC/VC-funded startups relying on investor/founder pedigree instead of reproducible tactics, pure open-source repos/CLIs, hobby scripts, or generic blog posts. MUST score <= 5 if there is no explicit pricing or paying customer proof!
+  - 1-6 (REJECT): Blog listicles / "best micro-SaaS ideas" roundups / multi-product summary articles (MUST be ONE specific indie founder & their own commercial product!), unpriced Day-1 launches with no disclosed pricing or paying users, YC/VC-funded startups relying on investor/founder pedigree instead of reproducible tactics, pure open-source repos/CLIs, or hobby scripts. MUST score <= 5 if it's a roundup article or lacks explicit pricing/paying customer proof!
 - REPRODUCIBILITY RULE: Every item in "growthPlaybook" and "beginnerTakeaways" MUST be a concrete tactic an ordinary solo indie hacker can copy (e.g., exact pricing tiering, specific SEO/comparison page structure, subreddit/directory launch hook, free-tool funnel). NEVER write uncopyable filler like "leverage YC pedigree / previous startup network".
 - HONESTY RULE: Never invent fake MRR or pricing! Extract exact integer "totalMrr" ONLY if disclosed; otherwise set "totalMrr": 0 and document the real pricing model & traction in "keyMetrics".
 - BILINGUAL & TERMINOLOGY RULE: Every "*Zh" field MUST be written in natural, idiomatic Chinese used by real indie developers (zero translationese!):
