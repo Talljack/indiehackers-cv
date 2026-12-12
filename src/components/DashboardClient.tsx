@@ -208,6 +208,14 @@ export function DashboardClient() {
     text: string;
   } | null>(null);
 
+  // 1-Click Product Import (App Store / GitHub / Website URL)
+  const [importProductUrl, setImportProductUrl] = useState("");
+  const [importingProduct, setImportingProduct] = useState(false);
+  const [importProductMsg, setImportProductMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
   // Business Leads Inbox state
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const [inquiriesLoading, setInquiriesLoading] = useState(false);
@@ -1072,6 +1080,46 @@ export function DashboardClient() {
     }
   };
 
+  const handleImportProductUrl = async () => {
+    const raw = importProductUrl.trim();
+    if (!raw) return;
+    setImportingProduct(true);
+    setImportProductMsg(null);
+    try {
+      const res = await fetch("/api/import/product", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: raw }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.product) {
+        setImportProductMsg({
+          type: "err",
+          text: data.error || (isZh ? "解析该链接失败，请检查 URL。" : "Could not parse product URL."),
+        });
+      } else {
+        setProfile((prev) => ({
+          ...prev,
+          products: [data.product as MakerProduct, ...prev.products],
+        }));
+        setImportProductUrl("");
+        setImportProductMsg({
+          type: "ok",
+          text: isZh
+            ? `已自动导入「${data.product.name}」（来源：${data.source}）！微调后点击右上角「保存并发布」即可展示在你的主页。`
+            : `Imported "${data.product.name}" (${data.source})! Click Save & Publish to make it live.`,
+        });
+      }
+    } catch {
+      setImportProductMsg({
+        type: "err",
+        text: isZh ? "网络异常，解析失败。" : "Network error importing product.",
+      });
+    } finally {
+      setImportingProduct(false);
+    }
+  };
+
   const addProduct = () => {
     const newProd: MakerProduct = {
       id: `prod-${Date.now()}`,
@@ -1830,6 +1878,67 @@ export function DashboardClient() {
       {/* Tab 2: Products */}
       {activeTab === "products" && (
         <div className="mt-6 space-y-4">
+          {/* 1-Click Import Product from App Store / GitHub / Website URL */}
+          <div className="rounded-3xl border border-emerald-500/25 bg-emerald-500/[0.05] p-5">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-bold text-white">
+                  <Sparkles className="h-4 w-4 text-emerald-400" />
+                  <span>
+                    {isZh
+                      ? "粘贴 App Store / GitHub / 官网链接，一键自动添加产品"
+                      : "Paste App Store, GitHub, or Website URL to Auto-Add Product"}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-zinc-400">
+                  {isZh
+                    ? "支持 Apple App Store（如 apps.apple.com/app/id...）、GitHub 仓库或任意 SaaS 官网，自动提取名称、简介与平台标签。"
+                    : "Works with Apple App Store links, GitHub repos, or any live website — auto-fills name, tagline, icon & tech stack."}
+                </p>
+              </div>
+              <div className="flex w-full gap-2 sm:w-auto">
+                <input
+                  type="url"
+                  value={importProductUrl}
+                  onChange={(e) => setImportProductUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleImportProductUrl();
+                    }
+                  }}
+                  placeholder="https://apps.apple.com/app/id..."
+                  className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none sm:w-64"
+                />
+                <button
+                  type="button"
+                  onClick={handleImportProductUrl}
+                  disabled={importingProduct || !importProductUrl.trim()}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+                >
+                  {importingProduct ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isZh ? "一键添加" : "Import"}</span>
+                </button>
+              </div>
+            </div>
+            {importProductMsg && (
+              <p
+                className={cn(
+                  "mt-2.5 text-xs font-medium",
+                  importProductMsg.type === "ok"
+                    ? "text-emerald-300"
+                    : "text-red-300"
+                )}
+              >
+                {importProductMsg.text}
+              </p>
+            )}
+          </div>
+
           {profile.products.map((product) => (
             <div
               key={product.id}
