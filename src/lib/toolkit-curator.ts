@@ -45,7 +45,7 @@ export async function getLiveCuratedToolkitItems(): Promise<StoredToolkitPayload
 
   try {
     const publicUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${BUCKET}/${FILE_PATH}`;
-    const res = await fetch(publicUrl, { next: { revalidate: 300 } });
+    const res = await fetch(publicUrl, { next: { revalidate: 30 } });
     if (!res.ok) return { updatedAt: "", items: [] };
     const data = (await res.json()) as Partial<StoredToolkitPayload>;
     if (!Array.isArray(data.items)) return { updatedAt: "", items: [] };
@@ -268,6 +268,14 @@ export async function runDailyToolkitCuration(maxAdd = 3): Promise<{
             content: [
               `You are the senior curator for indiehackers.cv's Indie Hacker Toolkit.`,
               `From the candidate list below, select the best ${maxAdd} genuinely practical tools, Agent Skills, MCP servers, UI libraries, iOS libraries, or SaaS infra tools for solo indie hackers. Reject toys, spam, or irrelevant repos.`,
+              `STRICT CATEGORY RULES (never misclassify!):`,
+              `- "skills": ONLY AI Agent Skills (SKILL.md packs), MCP servers, and AI coding-agent workflows (NEVER generic note/snippet apps).`,
+              `- "design": UI component libraries, shadcn/Tailwind kits, icons, animations, design systems.`,
+              `- "ai_cost": LLM gateways, cheap models, AI SDKs, token/cost observability, prompt caching.`,
+              `- "ios": SwiftUI, StoreKit 2, RevenueCat/Superwall, iOS paywall/UI/ASO stacks.`,
+              `- "global": Global payments/MoR, auth, email, i18n, full-stack SaaS starter templates & overseas infra.`,
+              `- "ops_risk": Error tracking, analytics, uptime monitoring, anti-bot/fraud, secrets management.`,
+              `Write natural Chinese used by indie devs (keep "MCP", "AI Agent", "SaaS", "SSO" in English; zero translationese).`,
               `For each selected item, return strict JSON: { "selected": [ { "index": number, "category": "skills"|"design"|"ai_cost"|"ios"|"global"|"ops_risk", "displayName": "clean short name", "badgeEn": "2-3 words", "badgeZh": "4-8 Chinese chars", "freeTierEn": "e.g. Open Source", "freeTierZh": "e.g. 开源免费", "summaryEn": "1 crisp sentence <= 120 chars", "summaryZh": "1 crisp Chinese sentence <= 55 chars", "whenToUseEn": "1 actionable tip <= 110 chars", "whenToUseZh": "1 actionable Chinese tip <= 50 chars" } ] }`,
             ].join("\n"),
           },

@@ -150,19 +150,24 @@ async function fetchHnQuery(
       const combined = `${cleanTitle} ${rawText}`;
       const hasCommercial = COMMERCIAL_RE.test(combined);
       const hasStrongMonetization = STRONG_MONETIZATION_RE.test(combined);
+      const hasProvenRevenue =
+        /\$\s?\d[\d,.]*(?:k|m)?\s*(?:\/\s?mo|\/month|mrr|arr|revenue|profit|per month|in sales)|profitable|paying customers|first \$|crossed \$/i.test(
+          combined
+        );
       const isCodeRepo = CODE_HOST_RE.test(host);
 
       // Skip pure open-source code repos unless the launch explicitly discusses revenue/paid monetization
-      if (isCodeRepo && !hasStrongMonetization) continue;
+      if (isCodeRepo && !hasStrongMonetization && !hasProvenRevenue) continue;
 
-      // Strongly favor standalone commercial indie products over pure free CLI/OSS repos
+      // Strongly favor proven-profitable indie products over unpriced Day-1 launches or OSS repos
       let score =
         baseBoost +
         Math.min(points, 200) / 5 +
         Math.min(comments, 120) / 5;
 
-      if (hasStrongMonetization) score += 95;
-      else if (hasCommercial) score += 65;
+      if (hasProvenRevenue) score += 140;
+      else if (hasStrongMonetization) score += 90;
+      else if (hasCommercial) score += 55;
       if (!isCodeRepo) {
         score += 50;
       } else {
@@ -192,48 +197,54 @@ async function fetchHnQuery(
 async function fetchHnCandidates(): Promise<Candidate[]> {
   const since60d = Math.floor(Date.now() / 1000) - 60 * 24 * 60 * 60;
   const since14d = Math.floor(Date.now() / 1000) - 14 * 24 * 60 * 60;
-  const [mrrShow, saasShow, pricingShow, stripeShow, customersShow, subShow, generalShow] =
+  const [mrrShow, profitShow, saasShow, pricingShow, stripeShow, customersShow, subShow, generalShow] =
     await Promise.all([
       fetchHnQuery(
         `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=MRR&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
         "Show HN (MRR)",
-        35
+        55
+      ),
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=profitable&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
+        "Show HN (Profitable)",
+        50
       ),
       fetchHnQuery(
         `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=SaaS&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
         "Show HN (SaaS)",
-        30
+        25
       ),
       fetchHnQuery(
         `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=pricing&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
         "Show HN (Pricing)",
-        30
+        25
       ),
       fetchHnQuery(
         `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=Stripe&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
         "Show HN (Stripe)",
-        30
+        25
       ),
       fetchHnQuery(
         `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=customers&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
         "Show HN (Customers)",
-        25
+        35
       ),
       fetchHnQuery(
         `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=subscription&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
         "Show HN (Subscription)",
-        25
+        20
       ),
       fetchHnQuery(
         `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&numericFilters=points>20,created_at_i>${since14d}&hitsPerPage=20`,
         "Show HN",
-        -15
+        -25
       ),
     ]);
 
   const byId = new Map<string, Candidate>();
   for (const c of [
     ...mrrShow,
+    ...profitShow,
     ...saasShow,
     ...pricingShow,
     ...stripeShow,
@@ -456,11 +467,15 @@ Analyze the real indie product below and produce a factual, high-signal bilingua
 
 QUALITY & COMMERCIAL FIT GATE:
 - Score "commercialRelevanceScore" from 1 to 10 based on how valuable this case is for indie hackers learning to build & monetize profitable products:
-  - 8-10: Real commercial SaaS / micro-SaaS / paid app with clear public pricing, paying users, or MRR/revenue story.
-  - 6-7: Commercial indie product with standalone site + clear active SaaS/freemium/paid business model (live pricing or checkout).
-  - 1-5 (REJECT): Pure open-source repo/CLI/library rewrite, academic project, unmonetized hobby script, free developer utility with no disclosed pricing or revenue model, or generic blog post. MUST score <= 4 if there is no active monetization or pricing!
+  - 9-10: Proven profitable indie SaaS / micro-SaaS / paid app with disclosed MRR/ARR or concrete paying customer numbers AND reproducible solo growth tactics.
+  - 7-8: Real commercial SaaS / micro-SaaS with explicit public pricing page or active paid plans + clear repeatable acquisition/pricing strategy.
+  - 1-6 (REJECT): Unpriced Day-1 launches with no disclosed pricing or paying users, YC/VC-funded startups relying on investor/founder pedigree instead of reproducible tactics, pure open-source repos/CLIs, hobby scripts, or generic blog posts. MUST score <= 5 if there is no explicit pricing or paying customer proof!
+- REPRODUCIBILITY RULE: Every item in "growthPlaybook" and "beginnerTakeaways" MUST be a concrete tactic an ordinary solo indie hacker can copy (e.g., exact pricing tiering, specific SEO/comparison page structure, subreddit/directory launch hook, free-tool funnel). NEVER write uncopyable filler like "leverage YC pedigree / previous startup network".
 - HONESTY RULE: Never invent fake MRR or pricing! Extract exact integer "totalMrr" ONLY if disclosed; otherwise set "totalMrr": 0 and document the real pricing model & traction in "keyMetrics".
-- BILINGUAL COMPLETENESS RULE: Every "*Zh" field MUST be written in natural, idiomatic Simplified Chinese (never leave English fallback text), and every "*En" field MUST be written in crisp English. Keep "promoX" under 220 characters (excluding URL) so it fits cleanly on X with the full story link.
+- BILINGUAL & TERMINOLOGY RULE: Every "*Zh" field MUST be written in natural, idiomatic Chinese used by real indie developers (zero translationese!):
+  - Keep standard industry terms in English: "AI Agent" (NEVER "AI 代理"), "SaaS", "MRR", "ARR", "SEO", "Pricing", "Show HN".
+  - Translate "multiplayer" as "多人协作" (NEVER "多玩家"), "workflow" as "工作流", "freemium" as "免费增值".
+  - Keep "promoX" under 220 characters (excluding URL) so it fits cleanly on X with the full story link.
 - Category must be one of: "solo_millionaire" | "ai_pivot" | "ship_fast" | "seo_growth" | "micro_saas_exit".
 
 Source metadata:
