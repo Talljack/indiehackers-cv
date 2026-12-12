@@ -554,6 +554,7 @@ QUALITY & COMMERCIAL FIT GATE:
   - 1-6 (REJECT): Blog listicles / "best micro-SaaS ideas" roundups / multi-product summary articles (MUST be ONE specific indie founder & their own commercial product!), unpriced Day-1 launches with no disclosed pricing or paying users, YC/VC-funded startups relying on investor/founder pedigree instead of reproducible tactics, pure open-source repos/CLIs, or hobby scripts. MUST score <= 5 if it's a roundup article or lacks explicit pricing/paying customer proof!
 - REPRODUCIBILITY RULE: Every item in "growthPlaybook" and "beginnerTakeaways" MUST be a concrete tactic an ordinary solo indie hacker can copy (e.g., exact pricing tiering, specific SEO/comparison page structure, subreddit/directory launch hook, free-tool funnel). NEVER write uncopyable filler like "leverage YC pedigree / previous startup network".
 - HONESTY RULE: Never invent fake MRR or pricing! Extract exact integer "totalMrr" ONLY if disclosed; otherwise set "totalMrr": 0 and document the real pricing model & traction in "keyMetrics".
+- PRODUCT URL RULE: If the source URL is an interview/article page (indiehackers.com, starterstory.com, failory.com), set "website" and "products[0].url" to the founder's ACTUAL product homepage URL (e.g. "https://unicornplatform.com") whenever mentioned in the text or well-known; NEVER leave an interview article URL when the real product domain is known.
 - BILINGUAL & TERMINOLOGY RULE: Every "*Zh" field MUST be written in natural, idiomatic Chinese used by real indie developers (zero translationese!):
   - Keep standard industry terms in English: "AI Agent" (NEVER "AI 代理"), "SaaS", "MRR", "ARR", "SEO", "Pricing", "Show HN".
   - Translate "multiplayer" as "多人协作" (NEVER "多玩家"), "workflow" as "工作流", "freemium" as "免费增值".
@@ -584,7 +585,7 @@ Return ONLY valid JSON with exact keys:
   "makerName": "Founder real name or handle",
   "makerLocation": "Location or Remote",
   "xHandle": "twitterhandle_or_empty",
-  "website": "${args.candidate.productUrl}",
+  "website": "https://actual-product-homepage.com",
   "totalMrr": 0,
   "category": "ship_fast",
   "readTimeMinutes": 5,
@@ -616,7 +617,7 @@ Return ONLY valid JSON with exact keys:
       "id": "product-slug",
       "name": "Exact Product Name",
       "icon": "⚡",
-      "url": "${args.candidate.productUrl}",
+      "url": "https://actual-product-homepage.com",
       "mrr": 0,
       "status": "active",
       "launchedYear": ${new Date().getFullYear()},
@@ -676,6 +677,8 @@ async function runDailyCurate(request: Request) {
   }
 
   const adminEmails = getAdminEmails();
+  const shouldNotify =
+    new URL(request.url).searchParams.get("notify") === "1";
 
   // 1. Gather existing product keys & slugs for strict deduplication (including unpublished rows)
   const existingProductKeys = new Set<string>();
@@ -719,13 +722,16 @@ async function runDailyCurate(request: Request) {
     .slice(0, 12);
 
   if (rawCandidates.length === 0) {
-    await sendDailyCurateAlertEmail({
-      adminEmails,
-      reason: "No fresh uncollected candidates returned from Show HN / Reddit.",
-    }).catch(() => {});
+    if (shouldNotify) {
+      await sendDailyCurateAlertEmail({
+        adminEmails,
+        reason: "No fresh uncollected candidates returned from Show HN / Reddit.",
+      }).catch(() => {});
+    }
     return NextResponse.json({
       ok: true,
       skipped: true,
+      adminEmailed: false,
       reason: "No fresh uncollected candidates found right now.",
     });
   }
@@ -830,7 +836,34 @@ async function runDailyCurate(request: Request) {
         safeSlug = `${safeSlug}-${Date.now().toString().slice(-4)}`;
       }
 
-      const cleanUrl = cleanProductUrl(candidate.productUrl);
+      const interviewHostRe =
+        /(^|\.)(indiehackers\.com|starterstory\.com|failory\.com)$/i;
+      const pickRealProductUrl = (aiUrl: unknown, fallbackUrl: string) => {
+        const fallbackClean = cleanProductUrl(fallbackUrl);
+        if (typeof aiUrl === "string" && /^https?:\/\//i.test(aiUrl.trim())) {
+          const aiClean = cleanProductUrl(aiUrl.trim());
+          const aiHost = normalizeHost(aiClean) || "";
+          if (aiHost && !interviewHostRe.test(aiHost)) {
+            return aiClean;
+          }
+        }
+        return fallbackClean;
+      };
+      const firstAiProductUrl =
+        Array.isArray(ai.products) && ai.products.length > 0
+          ? (ai.products[0] as { url?: unknown })?.url
+          : undefined;
+      const cleanUrl = pickRealProductUrl(
+        ai.website || firstAiProductUrl,
+        candidate.productUrl
+      );
+      const resolvedKey = normalizeProductKey(cleanUrl);
+      if (resolvedKey && existingProductKeys.has(resolvedKey)) {
+        rejectedLog.push(
+          `${candidate.title}: product ${cleanUrl} already curated`
+        );
+        continue;
+      }
       const exactStoryLink = `https://indiehackers.cv/stories/${safeSlug}`;
       const totalMrr =
         typeof ai.totalMrr === "number" && ai.totalMrr >= 0
@@ -856,7 +889,7 @@ async function runDailyCurate(request: Request) {
       const products = Array.isArray(ai.products)
         ? (ai.products as Record<string, unknown>[]).map((p) => ({
             ...p,
-            url: p.url ? cleanProductUrl(String(p.url)) : cleanUrl,
+            url: pickRealProductUrl(p.url, cleanUrl),
           }))
         : [];
       const mainProductName =
@@ -899,32 +932,36 @@ async function runDailyCurate(request: Request) {
       );
 
       if (insertErr) {
-        await sendDailyCurateAlertEmail({
-          adminEmails,
-          reason: `Supabase upsert failed: ${insertErr.message}`,
-        }).catch(() => {});
+        if (shouldNotify) {
+          await sendDailyCurateAlertEmail({
+            adminEmails,
+            reason: `Supabase upsert failed: ${insertErr.message}`,
+          }).catch(() => {});
+        }
         return NextResponse.json({ error: insertErr.message }, { status: 500 });
       }
 
       const monetizationSignal =
         String(ai.monetizationSummary || "") || site.signalsSummary || undefined;
 
-      const emailRes = await sendDailyCurateReportEmail({
-        adminEmails,
-        slug: safeSlug,
-        makerName,
-        productName: mainProductName,
-        headlineZh,
-        summaryZh,
-        sourceName: candidate.sourceName,
-        sourceUrl: candidate.discussionUrl,
-        mrr: totalMrr,
-        qualityScore: relScore,
-        monetizationSignal,
-        promoXhs,
-        promoJike,
-        promoX,
-      }).catch(() => ({ sent: false }));
+      const emailRes = shouldNotify
+        ? await sendDailyCurateReportEmail({
+            adminEmails,
+            slug: safeSlug,
+            makerName,
+            productName: mainProductName,
+            headlineZh,
+            summaryZh,
+            sourceName: candidate.sourceName,
+            sourceUrl: candidate.discussionUrl,
+            mrr: totalMrr,
+            qualityScore: relScore,
+            monetizationSignal,
+            promoXhs,
+            promoJike,
+            promoX,
+          }).catch(() => ({ sent: false }))
+        : { sent: false };
 
       // Also run daily AI toolkit & Agent Skills curation (non-blocking if it fails)
       const toolkitResult = await runDailyToolkitCuration(3).catch(() => ({
@@ -940,7 +977,7 @@ async function runDailyCurate(request: Request) {
         monetizationSignal: monetizationSignal || null,
         source: candidate.sourceName,
         sourceUrl: candidate.discussionUrl,
-        productUrl: candidate.productUrl,
+        productUrl: cleanUrl,
         slug: safeSlug,
         storyUrl: `/stories/${safeSlug}`,
         headlineZh,
@@ -957,17 +994,20 @@ async function runDailyCurate(request: Request) {
     }
   }
 
-  // All top candidates failed quality gate -> send alert instead of publishing low-quality filler
-  await sendDailyCurateAlertEmail({
-    adminEmails,
-    reason:
-      "今日候选均未通过商业化质量门禁（score < 6）或 DeepSeek 调用失败，已拦截未发布水文。",
-    details: rejectedLog.join("\n"),
-  }).catch(() => {});
+  // All top candidates failed quality gate -> alert only if ?notify=1
+  if (shouldNotify) {
+    await sendDailyCurateAlertEmail({
+      adminEmails,
+      reason:
+        "今日候选均未通过商业化质量门禁（score < 6）或 DeepSeek 调用失败，已拦截未发布水文。",
+      details: rejectedLog.join("\n"),
+    }).catch(() => {});
+  }
 
   return NextResponse.json({
     ok: false,
     skipped: true,
+    adminEmailed: false,
     reason: "No candidate passed commercial relevance quality gate (>= 6/10).",
     rejectedCandidates: rejectedLog,
   });
