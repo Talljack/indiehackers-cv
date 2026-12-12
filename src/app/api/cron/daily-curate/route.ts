@@ -340,10 +340,10 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
 
   const dayIndex = Math.floor(Date.now() / 86_400_000);
   const queryPool = [
-    `site:starterstory.com/stories "MRR" OR "/month" solo founder SaaS`,
-    `site:indiehackers.com/post "MRR" OR "ARR" "I built" solo founder`,
-    `"how I grew" "MRR" solo founder micro-SaaS case study -ideas -list`,
-    `"bootstrapped" "MRR" founder story SaaS pricing -"best micro" -ideas`,
+    `"MRR" OR "/month" solo founder micro-SaaS case study`,
+    `"how I built" "MRR" bootstrapped SaaS founder interview`,
+    `solo developer profitable SaaS "$k/month" OR "MRR" growth story`,
+    `micro-SaaS founder "$k MRR" first customers pricing breakdown`,
   ];
   const queries = [
     queryPool[dayIndex % queryPool.length],
@@ -364,6 +364,11 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
         body: JSON.stringify({
           api_key: apiKey,
           query: q,
+          include_domains: [
+            "starterstory.com",
+            "indiehackers.com",
+            "failory.com",
+          ],
           search_depth: "basic",
           max_results: 6,
         }),
@@ -382,11 +387,11 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
         if (!item.url || !item.title || !item.content) continue;
         const combined = `${item.title} ${item.content}`;
         if (!REVENUE_NUM_RE.test(combined)) continue;
-        // Skip generic listicles, idea roundups & multi-product blog posts
+        // Skip generic listicles, idea roundups & non-story directory pages
         if (LISTICLE_RE.test(item.title) || LISTICLE_RE.test(item.url)) {
           continue;
         }
-        if (/\/articles\/|\/blog\/.*ideas|\/best-/i.test(item.url)) {
+        if (/\/ideas\/|\/blog\/|\/articles\/|\/best-|\/explore/i.test(item.url)) {
           continue;
         }
         const host = normalizeHost(item.url);
@@ -767,9 +772,10 @@ async function runDailyCurate(request: Request) {
       }
 
       const relScore = Number(ai.commercialRelevanceScore ?? 0);
-      const passedGate =
-        relScore >= 7 ||
-        (relScore >= 6 && site.hasMonetizationSignals && !isCodeRepo);
+      const isTavilySource = candidate.sourceName.startsWith("Tavily");
+      const passedGate = isTavilySource
+        ? relScore >= 8
+        : relScore >= 7 && !isCodeRepo;
       if (!passedGate) {
         rejectedLog.push(
           `${candidate.title} (${candidate.productUrl}): score ${relScore}/10 (signals: ${site.signalsSummary || "none"})`
