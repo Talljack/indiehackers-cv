@@ -27,6 +27,7 @@ export type ToolkitCategory =
   | "global"
   | "ios"
   | "ai_cost"
+  | "ops_risk"
   | "design"
   | "skills";
 
@@ -687,6 +688,72 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     },
   },
 
+  // Ops, Monitoring & Risk Control
+  {
+    id: "sentry-monitoring",
+    category: "ops_risk",
+    name: "Sentry",
+    url: "https://sentry.io",
+    badge: { en: "Error & Crash Tracking", zh: "报错与崩溃监控" },
+    freeTier: { en: "5,000 errors/mo Free", zh: "每月 5,000 条报错免费" },
+    summary: {
+      en: "Captures silent frontend crashes, API 500s, and webhook failures with full stack traces.",
+      zh: "第一时间捕获线上静默 JS 崩溃、API 500 和 Webhook 异常，附带完整堆栈和用户操作轨迹。",
+    },
+    whenToUse: {
+      en: "Essential once real paying users arrive — never wait for angry emails to learn checkout broke.",
+      zh: "一旦有真实付费用户必须接，别等用户发邮件骂“付不了款”才知道线上挂了。",
+    },
+  },
+  {
+    id: "betterstack-uptime",
+    category: "ops_risk",
+    name: "Better Stack / UptimeRobot",
+    url: "https://betterstack.com",
+    badge: { en: "24/7 Uptime & Status Page", zh: "24/7 宕机监控" },
+    freeTier: { en: "10–50 monitors Free", zh: "免费监控 10–50 个端点" },
+    summary: {
+      en: "Pings your /api/health endpoint every 1–5 min and alerts via Email/Telegram/Slack on downtime or SSL expiry.",
+      zh: "每 1–5 分钟自动探活你的 /api/health 接口和 SSL 证书，网站或数据库异常 1 分钟内推告警。",
+    },
+    whenToUse: {
+      en: "Point it at https://yourdomain.com/api/health on Day 1 for every production app.",
+      zh: "每个线上项目第 1 天就把 /api/health 填进去，彻底告别“挂了一周才发现”。",
+    },
+  },
+  {
+    id: "stripe-radar-turnstile",
+    category: "ops_risk",
+    name: "Stripe Radar + Cloudflare Turnstile",
+    url: "https://stripe.com/radar",
+    badge: { en: "Fraud & Bot Defense", zh: "反盗刷与防机器人" },
+    freeTier: { en: "Turnstile Free · Radar built-in", zh: "Turnstile 免费 · Radar 内置" },
+    summary: {
+      en: "Blocks stolen card testing, dispute spikes, and automated multi-account signup abuse on AI credits.",
+      zh: "拦截黑卡试刷、降低拒付争议率，并用无感验证码拦住批量脚本注册白嫖 AI 额度。",
+    },
+    whenToUse: {
+      en: "Turn on 3DS rules in Stripe Radar if you sell AI credits or one-time digital packs.",
+      zh: "只要卖 AI 额度或一次性数字服务，务必开启 Stripe Radar 3DS 规则并限制临时邮箱。",
+    },
+  },
+  {
+    id: "plausible-vercel-analytics",
+    category: "ops_risk",
+    name: "Vercel Analytics / Plausible / PostHog",
+    url: "https://plausible.io",
+    badge: { en: "Funnel & Retention Analytics", zh: "转化漏斗与留存分析" },
+    freeTier: { en: "Generous free tiers", zh: "Vercel / PostHog 均有充裕免费额度" },
+    summary: {
+      en: "Track traffic sources, landing-to-signup conversion, and feature retention without bloated cookie banners.",
+      zh: "轻量追踪来源渠道、落地页到注册转化率和核心功能留存，定位流量卡在哪一步流失。",
+    },
+    whenToUse: {
+      en: "Start with Vercel Analytics (1 line), add PostHog when optimizing onboarding & paywall funnels.",
+      zh: "冷启动期 1 行代码接 Vercel Analytics，有日活后上 PostHog 盯注册与付费转化漏斗。",
+    },
+  },
+
   // Design & UI Components
   {
     id: "shadcn-ui",
@@ -862,6 +929,72 @@ export const IOS_INDIE_PLAYBOOK: { title: BilingualText; detail: BilingualText }
     detail: {
       en: "Include visible Restore Purchases button, subscription duration/price/auto-renew copy, Privacy & Terms links, and demo account if login is required.",
       zh: "必带「恢复购买」按钮、清晰的订阅周期与自动续费说明、隐私与条款链接，以及可供审核员直接体验的测试路径。",
+    },
+  },
+];
+
+export const RISK_OPS_PLAYBOOK: {
+  title: BilingualText;
+  detail: BilingualText;
+}[] = [
+  {
+    title: {
+      en: "1. Stripe Disputes & Account Freeze (<0.75%)",
+      zh: "1. 防 Stripe 拒付争议与封号（红线 <0.75%）",
+    },
+    detail: {
+      en: "Enable Stripe Radar 3DS rules, send clear receipts with your brand descriptor, offer fast self-serve refunds, and keep a backup MoR rail (Creem/Paddle) ready.",
+      zh: "开启 Stripe Radar 3DS 风控、把账单商户名写成你的产品域名防误认盗刷、提供爽快自助退款，并预备 Creem/Paddle 备用通道防单点冻结。",
+    },
+  },
+  {
+    title: {
+      en: "2. Multi-Account & Free-Tier Abuse",
+      zh: "2. 防羊毛党多账号白嫖 AI 额度",
+    },
+    detail: {
+      en: "Require verified login (401) on all AI endpoints, block disposable email domains, enforce server-side IP/user rate limits, and never grant huge free token balances.",
+      zh: "所有 AI 接口强制 `401` 鉴权，封禁常见临时邮箱域名，在服务端按用户+IP 双重限流，免费档只给够体验“核心爽点”的最小额度。",
+    },
+  },
+  {
+    title: {
+      en: "3. Secret Hygiene & Fast Rotation",
+      zh: "3. 密钥隔离与泄露应急轮换",
+    },
+    detail: {
+      en: "Never commit .env files or print keys in logs/CLI args; lock DB billing columns with Postgres triggers, and know how to rotate API + webhook secrets in 5 minutes.",
+      zh: "绝不提交 .env 或在日志/命令行参数里回显密钥；数据库用触发器锁死会员字段；一旦怀疑泄露，第一时间同时轮换 API Key 和 Webhook 签名密钥。",
+    },
+  },
+  {
+    title: {
+      en: "4. Cross-Border Tax, EU DSA & App Review",
+      zh: "4. 跨境税务、欧盟 DSA 与平台审核",
+    },
+    detail: {
+      en: "Use MoR (Creem/Paddle) to offload global VAT; complete Apple EU DSA trader info; add Report/Block for UGC & AI content to pass App Store 4.3 / 2.1 / 3.1.2 checks.",
+      zh: "无海外公司用 MoR 自动代缴全球税；iOS 尽早完善欧盟 DSA 交易者信息；含 UGC 或 AI 生成内容务必补齐举报/屏蔽按钮防苹果拒审。",
+    },
+  },
+  {
+    title: {
+      en: "5. 24/7 Health Checks & Email Deliverability",
+      zh: "5. 24/7 探活告警与邮件到达率",
+    },
+    detail: {
+      en: "Expose /api/health to Better Stack/UptimeRobot, wire Sentry for crashes, and verify DKIM/SPF/DMARC + real reply_to + one-click unsubscribe on your sending domain.",
+      zh: "给每个项目暴露 /api/health 接 Better Stack/UptimeRobot，报错接 Sentry；发信域名配齐 DKIM/SPF/DMARC + 真实 reply_to + 一键退订防进垃圾箱。",
+    },
+  },
+  {
+    title: {
+      en: "6. Beat AI Commoditization & Solo Burnout",
+      zh: "6. 对抗 AI 套壳同质化与防个人倦怠",
+    },
+    detail: {
+      en: "Compete on niche workflow depth, design craft & distribution rather than raw prompts; stop refreshing Stripe every hour and automate repetitive support with clear FAQs.",
+      zh: "纯套壳几天就被抄，护城河在于细分工作流、好审美与稳定分发渠道；减少焦虑刷看板，用清晰 FAQ 和自助账单门户把时间还给产品迭代。",
     },
   },
 ];

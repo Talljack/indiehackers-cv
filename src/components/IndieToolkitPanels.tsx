@@ -11,6 +11,7 @@ import {
   Globe,
   Megaphone,
   Palette,
+  ShieldAlert,
   Smartphone,
   Sparkles,
   Wrench,
@@ -20,6 +21,7 @@ import {
   CHANNEL_PLAYBOOK,
   IOS_INDIE_PLAYBOOK,
   PAYMENT_COMPARISON,
+  RISK_OPS_PLAYBOOK,
   ROADMAP_STAGES,
   TOOLKIT_ITEMS,
   type ToolkitCategory,
@@ -258,6 +260,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
     { key: "global", label: isZh ? "出海与收款" : "Global & Payments", icon: Globe },
     { key: "ios", label: isZh ? "iOS 独立开发" : "iOS Indie", icon: Smartphone },
     { key: "ai_cost", label: isZh ? "AI API 与控本" : "AI & Cost Control", icon: Cpu },
+    { key: "ops_risk", label: isZh ? "监控与风控" : "Ops & Risk", icon: ShieldAlert },
     { key: "design", label: isZh ? "UI 与组件库" : "Design & UI", icon: Palette },
     { key: "skills", label: isZh ? "好用 Skills" : "Agent Skills", icon: Sparkles },
   ];
@@ -538,6 +541,35 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                   {isZh ? rule.detail.zh : rule.detail.en}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Risk, Fraud, Monitoring & Anti-Burnout Playbook */}
+      {(cat === "all" || cat === "ops_risk") && (
+        <div className="rounded-3xl border border-amber-500/25 bg-amber-500/[0.04] p-5">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4 text-amber-500" />
+            <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+              {isZh
+                ? "老手风控、监控与避坑急救包（防封号 / 防盗刷 / 防宕机 / 防倦怠）"
+                : "Veteran Risk, Fraud, Monitoring & Compliance Playbook"}
+            </h3>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {RISK_OPS_PLAYBOOK.map((item) => (
+              <div
+                key={item.title.en}
+                className="rounded-2xl border border-zinc-200/80 bg-white/80 p-3.5 dark:border-white/[0.08] dark:bg-black/40"
+              >
+                <div className="text-xs font-bold text-zinc-950 dark:text-white">
+                  {isZh ? item.title.zh : item.title.en}
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  {isZh ? item.detail.zh : item.detail.en}
                 </p>
               </div>
             ))}
