@@ -242,7 +242,7 @@ export async function GET(
                   color: "#A1A1AA",
                 }}
               >
-                Monthly Revenue (MRR)
+                {mrr > 0 || verified ? "Monthly Revenue (MRR)" : "Shipped Portfolio"}
               </div>
               <div
                 style={{
@@ -254,7 +254,7 @@ export async function GET(
                   lineHeight: 1,
                 }}
               >
-                {formatMrr(mrr)}
+                {mrr > 0 || verified ? formatMrr(mrr) : `${productNames.length} Live`}
               </div>
               <div
                 style={{
@@ -264,7 +264,9 @@ export async function GET(
                   marginTop: "10px",
                 }}
               >
-                {`${formatMrr(mrr * 12)} / yr run rate`}
+                {mrr > 0 || verified
+                  ? `${formatMrr(mrr * 12)} / yr run rate`
+                  : `${commits.toLocaleString()} GitHub commits / yr`}
               </div>
             </div>
 

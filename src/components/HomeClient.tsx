@@ -1029,23 +1029,47 @@ export function HomeClient({
                         {tText(maker.tagline)}
                       </p>
 
-                      {/* MRR + Sparkline Strip */}
+                      {/* MRR + Sparkline Strip (or Shipped Portfolio when MRR is $0 & unverified) */}
                       <div className="mt-4 flex items-center justify-between rounded-2xl border border-zinc-200/80 bg-zinc-50/90 px-3.5 py-3 dark:border-white/[0.07] dark:bg-black/40">
-                        <div>
-                          <div className="font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                            MRR
-                          </div>
-                          <div className="font-mono text-lg font-bold tabular-nums text-zinc-950 dark:text-white">
-                            {formatMrr(maker.totalMrr)}
-                            <span className="text-xs font-normal text-zinc-400 dark:text-zinc-500">
-                              {dict.profile.perMonth}
-                            </span>
-                          </div>
-                        </div>
-                        <MiniSparkline
-                          data={maker.mrrHistory}
-                          id={maker.username}
-                        />
+                        {maker.totalMrr > 0 || maker.revenueSource !== "public_reported" ? (
+                          <>
+                            <div>
+                              <div className="font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                                MRR
+                              </div>
+                              <div className="font-mono text-lg font-bold tabular-nums text-zinc-950 dark:text-white">
+                                {formatMrr(maker.totalMrr)}
+                                <span className="text-xs font-normal text-zinc-400 dark:text-zinc-500">
+                                  {dict.profile.perMonth}
+                                </span>
+                              </div>
+                            </div>
+                            <MiniSparkline
+                              data={maker.mrrHistory}
+                              id={maker.username}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <div>
+                              <div className="font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                                {isZh ? "已上线作品" : "SHIPPED"}
+                              </div>
+                              <div className="font-mono text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                                {activeCount}
+                                <span className="ml-1 text-xs font-normal text-zinc-400 dark:text-zinc-500">
+                                  {isZh ? "款在线" : "live"}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="text-right font-mono text-[11px] text-zinc-500">
+                              <div className="font-semibold text-zinc-700 dark:text-zinc-300">
+                                {maker.githubStats.contributionsLastYear.toLocaleString()}
+                              </div>
+                              <div className="text-[10px]">commits/yr</div>
+                            </div>
+                          </>
+                        )}
                       </div>
 
                       {/* Top Products Pills */}

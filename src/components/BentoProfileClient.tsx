@@ -747,47 +747,151 @@ export function BentoProfileClient({
             </div>
           </div>
 
-          {/* 2. Interactive Verified MRR Card */}
-          <div
-            className={cn(
-              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
-              cardClass,
-              isDark && "border-emerald-500/25"
-            )}
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span
-                  className={cn(
-                    "font-mono text-[11px] font-semibold uppercase tracking-wider",
-                    mutedText
-                  )}
-                >
-                  {displayedMonthLabel
-                    ? `${displayedMonthLabel} MRR`
-                    : dict.profile.totalMrr}
-                </span>
-                <span className="font-mono text-xs font-semibold text-emerald-400">
-                  {dict.profile.arrEstimate}: {formatMrr(displayedMrr * 12)}
-                </span>
+          {/* 2. Interactive Verified MRR Card (or Shipped Portfolio summary when MRR is $0 & unverified) */}
+          {profile.totalMrr > 0 || profile.revenueSource !== "public_reported" ? (
+            <div
+              className={cn(
+                "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
+                cardClass,
+                isDark && "border-emerald-500/25"
+              )}
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span
+                    className={cn(
+                      "font-mono text-[11px] font-semibold uppercase tracking-wider",
+                      mutedText
+                    )}
+                  >
+                    {displayedMonthLabel
+                      ? `${displayedMonthLabel} MRR`
+                      : dict.profile.totalMrr}
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-emerald-400">
+                    {dict.profile.arrEstimate}: {formatMrr(displayedMrr * 12)}
+                  </span>
+                </div>
+                <div className="mt-2 font-mono text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+                  <span className={isDark ? "text-emerald-400" : ""}>
+                    {formatMrr(displayedMrr)}
+                  </span>
+                  <span className={cn("text-base font-normal", mutedText)}>
+                    {dict.profile.perMonth}
+                  </span>
+                </div>
               </div>
-              <div className="mt-2 font-mono text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
-                <span className={isDark ? "text-emerald-400" : ""}>
-                  {formatMrr(displayedMrr)}
+
+              <InteractiveRevenueChart
+                data={profile.mrrHistory}
+                dark={isDark}
+                activeIndex={hoveredMonthIdx}
+                onHoverIndex={setHoveredMonthIdx}
+              />
+            </div>
+          ) : (
+            <div
+              className={cn(
+                "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
+                cardClass,
+                isDark && "border-emerald-500/25"
+              )}
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span
+                    className={cn(
+                      "font-mono text-[11px] font-semibold uppercase tracking-wider",
+                      mutedText
+                    )}
+                  >
+                    {isZh ? "已上线作品概览" : "Shipped Portfolio"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+                    <Sparkles className="h-3 w-3" />
+                    <span>{isZh ? "持续发布中" : "Shipping Live"}</span>
+                  </span>
+                </div>
+                <div className="mt-2 flex items-baseline gap-2 font-mono text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+                  <span className={isDark ? "text-emerald-400" : ""}>
+                    {activeProducts.length}
+                  </span>
+                  <span className={cn("text-base font-normal", mutedText)}>
+                    {isZh ? "款在线产品" : activeProducts.length === 1 ? "Live Product" : "Live Products"}
+                  </span>
+                </div>
+
+                <div className="mt-5 grid grid-cols-3 gap-2.5">
+                  <div
+                    className={cn(
+                      "rounded-2xl border px-3 py-2.5",
+                      isDark
+                        ? "border-white/[0.08] bg-white/[0.03]"
+                        : "border-zinc-200/80 bg-zinc-50/70"
+                    )}
+                  >
+                    <div className={cn("font-mono text-[10px] uppercase", mutedText)}>
+                      {isZh ? "开源 Stars" : "Stars"}
+                    </div>
+                    <div className="mt-0.5 font-mono text-base font-bold tabular-nums">
+                      {formatNumber(profile.githubStats.totalStars)}
+                    </div>
+                  </div>
+                  <div
+                    className={cn(
+                      "rounded-2xl border px-3 py-2.5",
+                      isDark
+                        ? "border-white/[0.08] bg-white/[0.03]"
+                        : "border-zinc-200/80 bg-zinc-50/70"
+                    )}
+                  >
+                    <div className={cn("font-mono text-[10px] uppercase", mutedText)}>
+                      {isZh ? "代码仓库" : "Repos"}
+                    </div>
+                    <div className="mt-0.5 font-mono text-base font-bold tabular-nums">
+                      {profile.githubStats.publicRepos}
+                    </div>
+                  </div>
+                  <div
+                    className={cn(
+                      "rounded-2xl border px-3 py-2.5",
+                      isDark
+                        ? "border-white/[0.08] bg-white/[0.03]"
+                        : "border-zinc-200/80 bg-zinc-50/70"
+                    )}
+                  >
+                    <div className={cn("font-mono text-[10px] uppercase", mutedText)}>
+                      {isZh ? "始于" : "Since"}
+                    </div>
+                    <div className="mt-0.5 font-mono text-base font-bold tabular-nums">
+                      {activeProducts.length > 0
+                        ? Math.min(...activeProducts.map((p) => p.launchedYear))
+                        : new Date().getFullYear()}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={cn(
+                  "mt-5 flex items-center justify-between gap-2 border-t border-current/10 pt-3 font-mono text-[11px]",
+                  mutedText
+                )}
+              >
+                <span>
+                  {isZh
+                    ? "收入暂未公开 · 作品与代码均已验证"
+                    : "Revenue private · Proof-of-Work live"}
                 </span>
-                <span className={cn("text-base font-normal", mutedText)}>
-                  {dict.profile.perMonth}
-                </span>
+                <Link
+                  href="/dashboard"
+                  className="shrink-0 font-semibold text-emerald-400 hover:underline"
+                >
+                  {isZh ? "验真收入 →" : "Verify MRR →"}
+                </Link>
               </div>
             </div>
-
-            <InteractiveRevenueChart
-              data={profile.mrrHistory}
-              dark={isDark}
-              activeIndex={hoveredMonthIdx}
-              onHoverIndex={setHoveredMonthIdx}
-            />
-          </div>
+          )}
 
           {/* 3. Interactive GitHub Shipping Heatmap */}
           <div
@@ -958,13 +1062,26 @@ export function BentoProfileClient({
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <div className="font-mono text-base font-bold text-emerald-400">
-                          {formatMrr(product.mrr)}
-                          <span className="text-[11px] font-normal opacity-65">
-                            {dict.profile.perMonth}
+                      <div className="shrink-0 text-right">
+                        {product.mrr > 0 ? (
+                          <div className="font-mono text-base font-bold text-emerald-400">
+                            {formatMrr(product.mrr)}
+                            <span className="text-[11px] font-normal opacity-65">
+                              {dict.profile.perMonth}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                            <span>
+                              {product.url?.includes("apps.apple.com")
+                                ? "App Store"
+                                : product.url?.includes("github.com")
+                                  ? "Open Source"
+                                  : "Live"}
+                            </span>
                           </span>
-                        </div>
+                        )}
                       </div>
                     </div>
 
