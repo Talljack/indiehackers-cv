@@ -21,6 +21,28 @@ import { cn } from "@/lib/utils";
 
 const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";
 
+function parseMarkdownTable(raw: string): { headers: string[]; rows: string[][] } | null {
+  const lines = raw
+    .trim()
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 3) return null;
+  if (!lines[0].startsWith("|") || !lines[1].includes("---")) return null;
+
+  const splitRow = (line: string) =>
+    line
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((cell) => cell.trim());
+
+  const headers = splitRow(lines[0]);
+  const rows = lines.slice(2).map(splitRow);
+  if (headers.length < 2 || rows.length === 0) return null;
+  return { headers, rows };
+}
+
 export function GuideDetailClient({
   guide,
   lessonNumber,
@@ -266,9 +288,54 @@ export function GuideDetailClient({
                   </span>
                 </button>
               </div>
-              <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-emerald-200/95">
-                {tpl.content}
-              </pre>
+              {(() => {
+                const table =
+                  tpl.lang === "markdown" ? parseMarkdownTable(tpl.content) : null;
+                if (table) {
+                  return (
+                    <div className="overflow-x-auto bg-white p-3 text-zinc-900 dark:bg-[#0D0D12] dark:text-zinc-100">
+                      <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-white/[0.04]">
+                            {table.headers.map((h, hIdx) => (
+                              <th
+                                key={hIdx}
+                                className="px-3 py-2.5 font-mono text-[11px] font-bold text-zinc-700 dark:text-emerald-300"
+                              >
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-200/70 dark:divide-white/[0.07]">
+                          {table.rows.map((row, rIdx) => (
+                            <tr
+                              key={rIdx}
+                              className="transition-colors hover:bg-zinc-50/80 dark:hover:bg-white/[0.02]"
+                            >
+                              {table.headers.map((_, cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  className="px-3 py-2.5 text-zinc-700 dark:text-zinc-300"
+                                >
+                                  {row[cIdx] || (
+                                    <span className="text-zinc-400 dark:text-zinc-600">—</span>
+                                  )}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                }
+                return (
+                  <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-emerald-200/95">
+                    {tpl.content}
+                  </pre>
+                );
+              })()}
             </div>
           ))}
         </section>
@@ -410,7 +477,9 @@ export function GuideDetailClient({
             className="group flex flex-col items-end rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-right transition-colors hover:bg-emerald-500/15"
           >
             <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-              {isZh ? "全部 12 课已学完" : "All 12 Lessons Complete"}
+              {isZh
+                ? `全部 ${totalLessons} 课已学完`
+                : `All ${totalLessons} Lessons Complete`}
               <ArrowRight className="h-3 w-3" />
             </span>
             <span className="mt-1 text-xs font-bold text-zinc-950 dark:text-white">

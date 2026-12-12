@@ -5,7 +5,7 @@ export const ROADMAP_GUIDES_PART_2: RoadmapGuide[] = [
     slug: "cold-start-first-10-users",
     stageLevel: "Lv.4",
     stageBadge: { zh: "阶段 4 · 冷启动与前 10 个用户", en: "Stage 4 · First 10 Users" },
-    taskIds: ["ln-1", "ln-2"],
+    taskIds: ["ln-1"],
     readTimeMin: 7,
     title: {
       zh: "手工拿下前 10 个种子用户（1v1 触达话术）+ 上线前 24 小时体检",
@@ -81,7 +81,7 @@ Hey [Name] — saw your post about [exact pain point]. I ran into the exact same
     slug: "launch-channels-ph-v2ex-xhs",
     stageLevel: "Lv.4",
     stageBadge: { zh: "阶段 4 · 6 大平台原生首发实战", en: "Stage 4 · Multi-Channel Launch" },
-    taskIds: ["ln-3", "ln-4"],
+    taskIds: ["ln-4"],
     readTimeMin: 8,
     title: {
       zh: "海外 & 中文 6 大首发渠道实战：PH / Show HN / Reddit / V2EX / 即刻 / 小红书",
@@ -167,7 +167,7 @@ I'll be here all day answering every question — roast my landing page & pricin
     slug: "seo-and-ios-aso-compounding",
     stageLevel: "Lv.5",
     stageBadge: { zh: "阶段 5 · SEO 与 iOS ASO 复利", en: "Stage 5 · SEO & ASO" },
-    taskIds: ["gr-1", "gr-2"],
+    taskIds: ["gr-2"],
     readTimeMin: 7,
     title: {
       zh: "把脉冲流量做成 24 小时自然流量：Web SEO 矩阵 + iOS ASO 与 3.1.2 防拒审",
@@ -404,7 +404,7 @@ export async function GET() {
     slug: "build-in-public-to-exit",
     stageLevel: "Lv.6",
     stageBadge: { zh: "阶段 6 · 个人品牌、矩阵与退出变现", en: "Stage 6 · Brand, Portfolio & Exit" },
-    taskIds: ["gr-4", "sc-2", "sc-3", "sc-4"],
+    taskIds: ["sc-4"],
     readTimeMin: 7,
     title: {
       zh: "从单产品到独立老手：周五战报飞轮、验真 CV 矩阵与 Micro-SaaS 高价出售",
