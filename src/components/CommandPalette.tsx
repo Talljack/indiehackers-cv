@@ -243,6 +243,7 @@ export function CommandPalette() {
   const [agentAuthRequired, setAgentAuthRequired] = useState(false);
   const [agentQuotaExceeded, setAgentQuotaExceeded] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const askAgentRef = useRef<(rawQuestion?: string) => Promise<void>>(async () => {});
 
   const router = useRouter();
   const { locale, tText } = useI18n();
@@ -260,9 +261,13 @@ export function CommandPalette() {
       }
     };
     const onCustomOpen = () => setOpen(true);
-    const onOpenAgent = () => {
+    const onOpenAgent = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ prompt?: string }>).detail;
       setMode("agent");
       setOpen(true);
+      if (detail?.prompt && detail.prompt.trim().length >= 2) {
+        void askAgentRef.current(detail.prompt.trim());
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("ihcv:open-cmd", onCustomOpen);
@@ -380,6 +385,8 @@ export function CommandPalette() {
       setAgentLoading(false);
     }
   };
+
+  askAgentRef.current = askAgent;
 
   if (!open) return null;
 

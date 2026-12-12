@@ -5,7 +5,9 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowUpRight,
+  Bot,
   Check,
+  ChevronDown,
   Cpu,
   ExternalLink,
   Globe,
@@ -30,16 +32,54 @@ import { cn } from "@/lib/utils";
 
 const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";
 
+type TabKey = "roadmap" | "stack" | "directories" | "copy" | "poster";
+
+interface TaskQuickAction {
+  tab?: TabKey;
+  href?: string;
+  external?: boolean;
+  labelZh: string;
+  labelEn: string;
+}
+
+const DEFAULT_TASK_ACTIONS: Record<string, TaskQuickAction> = {
+  "val-1": { href: "/#directory", labelZh: "逛赚钱项目库", labelEn: "Browse Projects" },
+  "val-2": { tab: "stack", labelZh: "看 9 大渠道详解", labelEn: "Channel Playbook" },
+  "val-3": { href: "https://www.reddit.com/r/SaaS/", external: true, labelZh: "去 r/SaaS 挖痛点", labelEn: "Mine r/SaaS" },
+  "val-4": { tab: "poster", labelZh: "做预约页宣传图", labelEn: "Make Waitlist Card" },
+  "bld-1": { tab: "stack", labelZh: "看主力工具栈", labelEn: "View Stack" },
+  "bld-2": { href: "https://ui.shadcn.com", external: true, labelZh: "打开 shadcn/ui", labelEn: "Open shadcn/ui" },
+  "bld-3": { tab: "stack", labelZh: "看好用 Agent Skills", labelEn: "Browse Skills" },
+  "bld-4": { tab: "stack", labelZh: "看风控与鉴权清单", labelEn: "Security Checklist" },
+  "mon-1": { tab: "stack", labelZh: "看收款通道横评", labelEn: "Compare Payments" },
+  "mon-2": { href: "/stories", labelZh: "看真实定价案例", labelEn: "Pricing Cases" },
+  "mon-3": { href: "/dashboard", labelZh: "参考工作台合规项", labelEn: "Check Studio" },
+  "mon-4": { href: "https://dashboard.stripe.com/webhooks", external: true, labelZh: "Stripe Webhooks", labelEn: "Stripe Webhooks" },
+  "ln-1": { tab: "stack", labelZh: "看冷启动渠道打法", labelEn: "Cold-Start Guide" },
+  "ln-2": { href: "https://search.google.com/search-console", external: true, labelZh: "打开 Search Console", labelEn: "Open GSC" },
+  "ln-3": { tab: "directories", labelZh: "去 60+ 导航站打卡", labelEn: "Open 60+ List" },
+  "ln-4": { tab: "copy", labelZh: "生成 6 平台首发文案", labelEn: "Generate 6-Platform Copy" },
+  "gr-1": { tab: "stack", labelZh: "看 SEO / ASO 指南", labelEn: "SEO & ASO Guide" },
+  "gr-2": { tab: "stack", labelZh: "看 iOS 实战与提审", labelEn: "iOS Playbook" },
+  "gr-3": { tab: "stack", labelZh: "看 AI 控本 5 铁律", labelEn: "AI Cost Rules" },
+  "gr-4": { href: "/dashboard", labelZh: "打开周五自动战报机", labelEn: "Friday Digest" },
+  "sc-1": { tab: "stack", labelZh: "看 24/7 监控与风控", labelEn: "Ops & Risk Guide" },
+  "sc-2": { href: "/dashboard", labelZh: "同步 Stripe 验真 CV", labelEn: "Verify MRR CV" },
+  "sc-3": { tab: "poster", labelZh: "做里程碑战报图", labelEn: "Make Milestone Card" },
+  "sc-4": { href: "/for-sale", labelZh: "逛 Micro-SaaS 交易", labelEn: "Browse For-Sale" },
+};
+
 export function IndieRoadmapPanel({
   isZh,
+  productName,
   onSwitchTab,
 }: {
   isZh: boolean;
-  onSwitchTab: (
-    tab: "roadmap" | "stack" | "directories" | "copy" | "poster"
-  ) => void;
+  productName?: string;
+  onSwitchTab: (tab: TabKey) => void;
 }) {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [expandedTaskId, setExpandedTaskId] = useState<string | null>("val-1");
 
   useEffect(() => {
     try {
@@ -160,17 +200,50 @@ export function IndieRoadmapPanel({
                 <ul className="mt-4 space-y-2.5">
                   {stage.tasks.map((task) => {
                     const checked = checkedIds.includes(task.id);
+                    const isExpanded = expandedTaskId === task.id;
+                    const quickAction: TaskQuickAction | null =
+                      task.actionTab && task.actionLabel
+                        ? {
+                            tab: task.actionTab,
+                            labelZh: task.actionLabel.zh,
+                            labelEn: task.actionLabel.en,
+                          }
+                        : task.actionHref && task.actionLabel
+                          ? {
+                              href: task.actionHref,
+                              labelZh: task.actionLabel.zh,
+                              labelEn: task.actionLabel.en,
+                            }
+                          : DEFAULT_TASK_ACTIONS[task.id] || {
+                              tab: "stack",
+                              labelZh: "去工具箱查看",
+                              labelEn: "Open Toolkit",
+                            };
+
+                    const askAgentForTask = () => {
+                      const prod = productName?.trim();
+                      const title = isZh ? task.title.zh : task.title.en;
+                      const prompt = isZh
+                        ? `我正在执行「${stage.level} ${title}」${prod && prod !== "My Micro-SaaS" ? `（产品：${prod}）` : ""}，请结合站内案例与工具箱给我 3 条可直接落地的执行步骤和避坑点。`
+                        : `I'm working on "${stage.level} ${title}"${prod && prod !== "My Micro-SaaS" ? ` for "${prod}"` : ""}. Give me 3 concrete action steps and pitfalls grounded in indiehackers.cv cases & toolkit.`;
+                      window.dispatchEvent(
+                        new CustomEvent("ihcv:open-agent", { detail: { prompt } })
+                      );
+                    };
+
                     return (
                       <li
                         key={task.id}
                         className={cn(
-                          "rounded-2xl border p-3 transition-colors",
+                          "rounded-2xl border transition-colors",
                           checked
-                            ? "border-emerald-500/30 bg-emerald-500/[0.05]"
-                            : "border-zinc-200/80 bg-zinc-50/70 dark:border-white/[0.07] dark:bg-white/[0.02]"
+                            ? "border-emerald-500/35 bg-emerald-500/[0.05]"
+                            : isExpanded
+                              ? "border-emerald-500/40 bg-white shadow-sm dark:bg-white/[0.04]"
+                              : "border-zinc-200/80 bg-zinc-50/70 hover:border-zinc-300 dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:border-white/15"
                         )}
                       >
-                        <div className="flex items-start gap-2.5">
+                        <div className="flex items-start gap-2.5 p-3">
                           <button
                             type="button"
                             onClick={() => toggleTask(task.id)}
@@ -184,51 +257,95 @@ export function IndieRoadmapPanel({
                           >
                             {checked && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                           </button>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedTaskId(isExpanded ? null : task.id)
+                            }
+                            className="flex min-w-0 flex-1 items-start justify-between gap-2 text-left"
+                          >
+                            <div className="min-w-0">
+                              <div
                                 className={cn(
-                                  "text-xs font-semibold",
+                                  "text-xs font-semibold leading-snug",
                                   checked
                                     ? "text-emerald-700 line-through opacity-80 dark:text-emerald-300"
                                     : "text-zinc-900 dark:text-zinc-100"
                                 )}
                               >
                                 {isZh ? task.title.zh : task.title.en}
-                              </span>
-                              {task.actionHref && task.actionLabel && (
-                                <Link
-                                  href={task.actionHref}
-                                  className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
-                                >
-                                  <span>
-                                    {isZh
-                                      ? task.actionLabel.zh
-                                      : task.actionLabel.en}
-                                  </span>
-                                  <ArrowUpRight className="h-3 w-3" />
-                                </Link>
+                              </div>
+                              {!isExpanded && (
+                                <p className="mt-1 line-clamp-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                                  {isZh ? task.tip.zh : task.tip.en}
+                                </p>
                               )}
-                              {task.actionTab && task.actionLabel && (
+                            </div>
+                            <ChevronDown
+                              className={cn(
+                                "mt-0.5 h-4 w-4 shrink-0 text-zinc-400 transition-transform",
+                                isExpanded && "rotate-180 text-emerald-500"
+                              )}
+                            />
+                          </button>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="border-t border-zinc-200/70 px-3 pb-3 pt-2.5 pl-10 dark:border-white/[0.07]">
+                            <p className="text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                              {isZh ? task.tip.zh : task.tip.en}
+                            </p>
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                              {quickAction?.tab && (
                                 <button
                                   type="button"
-                                  onClick={() => onSwitchTab(task.actionTab!)}
-                                  className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+                                  onClick={() => onSwitchTab(quickAction.tab!)}
+                                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-500/25 dark:text-emerald-300"
                                 >
                                   <span>
-                                    {isZh
-                                      ? task.actionLabel.zh
-                                      : task.actionLabel.en}
+                                    {isZh ? quickAction.labelZh : quickAction.labelEn}
                                   </span>
                                   <ArrowUpRight className="h-3 w-3" />
                                 </button>
                               )}
+                              {quickAction?.href && !quickAction.external && (
+                                <Link
+                                  href={quickAction.href}
+                                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-500/25 dark:text-emerald-300"
+                                >
+                                  <span>
+                                    {isZh ? quickAction.labelZh : quickAction.labelEn}
+                                  </span>
+                                  <ArrowUpRight className="h-3 w-3" />
+                                </Link>
+                              )}
+                              {quickAction?.href && quickAction.external && (
+                                <a
+                                  href={quickAction.href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-500/25 dark:text-emerald-300"
+                                >
+                                  <span>
+                                    {isZh ? quickAction.labelZh : quickAction.labelEn}
+                                  </span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={askAgentForTask}
+                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-emerald-500/40 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-white"
+                              >
+                                <Bot className="h-3 w-3 text-emerald-500" />
+                                <span>
+                                  {isZh ? "问 Agent 怎么落地" : "Ask Agent"}
+                                </span>
+                              </button>
                             </div>
-                            <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-                              {isZh ? task.tip.zh : task.tip.en}
-                            </p>
                           </div>
-                        </div>
+                        )}
                       </li>
                     );
                   })}
