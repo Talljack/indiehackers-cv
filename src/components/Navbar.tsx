@@ -77,6 +77,11 @@ export function Navbar() {
       active: pathname.startsWith("/stories"),
     },
     {
+      href: "/launch",
+      label: locale === "zh" ? "发布工具" : "Launch",
+      active: pathname.startsWith("/launch"),
+    },
+    {
       href: "/pricing",
       label: locale === "zh" ? "定价" : "Pricing",
       active: pathname.startsWith("/pricing"),
