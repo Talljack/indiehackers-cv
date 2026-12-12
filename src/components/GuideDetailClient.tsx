@@ -302,7 +302,7 @@ export function GuideDetailClient({
               {templatesLocked ? (
                 <div className="p-5">
                   <pre className="select-none overflow-hidden text-xs leading-relaxed text-zinc-400 blur-[3px] opacity-70">
-                    {tpl.content}
+                    {tpl.content.split("\n").slice(0, 3).join("\n") + "\n/* ... Pro Template Locked ... */"}
                   </pre>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] px-4 py-3">
                     <div className="flex items-center gap-2 text-xs text-amber-200">
@@ -314,10 +314,10 @@ export function GuideDetailClient({
                       </span>
                     </div>
                     <Link
-                      href="/pricing"
+                      href="/pricing?checkout=lifetime"
                       className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
                     >
-                      <span>{isZh ? "解锁 Pro · $5/月起" : "Unlock Pro · $5/mo"}</span>
+                      <span>{isZh ? "$29/年 或 $39 终身解锁" : "Unlock · $29/yr or $39"}</span>
                     </Link>
                   </div>
                 </div>
@@ -365,7 +365,7 @@ export function GuideDetailClient({
                 }
                 return (
                   <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-emerald-200/95">
-                    {tpl.content}
+                    {tpl.content.split("\n").slice(0, 3).join("\n") + "\n/* ... Pro Template Locked ... */"}
                   </pre>
                 );
               })()}

@@ -3804,31 +3804,6 @@ export function DashboardClient() {
                 placeholder="levelsio"
                 className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
               />
-              {stripeProvider === "stripe" && (
-                <label
-                  className={cn(
-                    "flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] text-zinc-300",
-                    isPro ? "cursor-pointer" : "opacity-60"
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    disabled={!isPro}
-                    checked={isPro && saveStripeAutoSync}
-                    onChange={(e) => setSaveStripeAutoSync(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-emerald-400"
-                  />
-                  <span>
-                    {isZh
-                      ? isPro
-                        ? "AES-256 加密托管只读 Key，每周五自动同步最新 MRR 与净增量（Pro）"
-                        : "升级 Pro 可加密托管只读 Key，实现每周五全自动拉取最新 MRR 增量"
-                      : isPro
-                        ? "AES-256 vault read-only key for automatic Friday MRR delta sync (Pro)"
-                        : "Upgrade to Pro for encrypted weekly auto-sync of real MRR deltas"}
-                  </span>
-                </label>
-              )}
               <button
                 type="submit"
                 disabled={githubLoading || !githubInput.trim()}

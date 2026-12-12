@@ -9,7 +9,12 @@ import { createServerSupabase } from "@/lib/supabase/server";
 const partnerSchema = z.object({
   username: z.string().trim().min(1).max(40),
   name: z.string().trim().min(1).max(60),
-  url: z.string().trim().url().max(200),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .max(200)
+    .refine((u) => /^https:\/\//i.test(u), "Only https:// URLs are allowed"),
   tagline: z.string().trim().max(100).optional(),
 });
 

@@ -697,18 +697,48 @@ export function HomeClient({
                   <div className="mt-3 space-y-2">
                     <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2">
                       <span className="text-xs font-semibold text-zinc-200">
-                        ⚡ ShipKit Pro
+                        {heroCardMode === "shipping"
+                          ? isZh
+                            ? "🛠️ IndieNote MVP"
+                            : "🛠️ IndieNote MVP"
+                          : "⚡ ShipKit Pro"}
                       </span>
-                      <span className="font-mono text-xs font-bold text-emerald-400">
-                        $8.9k/mo
+                      <span
+                        className={cn(
+                          "font-mono text-xs font-bold",
+                          heroCardMode === "shipping"
+                            ? "text-cyan-400"
+                            : "text-emerald-400"
+                        )}
+                      >
+                        {heroCardMode === "shipping"
+                          ? isZh
+                            ? "142 预约 · 连更 8 周"
+                            : "142 waitlist · 8w"
+                          : "$8.9k/mo"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2">
                       <span className="text-xs font-semibold text-zinc-200">
-                        📊 PulseMetrics
+                        {heroCardMode === "shipping"
+                          ? isZh
+                            ? "🚀 Waitlist 转化中"
+                            : "🚀 Early Access Open"
+                          : "📊 PulseMetrics"}
                       </span>
-                      <span className="font-mono text-xs font-bold text-emerald-400">
-                        $3.5k/mo
+                      <span
+                        className={cn(
+                          "font-mono text-xs font-bold",
+                          heroCardMode === "shipping"
+                            ? "text-cyan-400"
+                            : "text-emerald-400"
+                        )}
+                      >
+                        {heroCardMode === "shipping"
+                          ? isZh
+                            ? "Building in Public"
+                            : "Building in Public"
+                          : "$3.5k/mo"}
                       </span>
                     </div>
                   </div>
@@ -1932,7 +1962,7 @@ export function HomeClient({
                   },
                   {
                     q: "升级 Pro 解锁了什么？支持随时取消或退款吗？",
-                    a: "Pro（$5/月、$39/年或 $39 早鸟终身买断）一次解锁全部 24+ 篇创始人深度冷启动拆解、无限次独立开发 Agent 与 AI 周五战报海报、自定义域名与去水印白标履历。Stripe 随时一键取消，7 天内不满意发邮件全额退款。",
+                    a: "Pro（$5/月、$29/年或 $39 早鸟终身买断）一次解锁全部 24+ 篇创始人深度冷启动拆解、Lv.3–6 实战模板、无限次独立开发 Agent + 实时联网 Research、AI 周五战报与自定义域名。Stripe 随时一键取消，7 天内不满意发邮件全额退款。",
                   },
                   {
                     q: "怎么把我的独立产品和故事投稿上榜？",

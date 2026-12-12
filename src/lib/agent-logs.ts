@@ -72,27 +72,8 @@ export async function recordAgentFeedback(input: {
         reason: cleanReason,
         ratedAt: now,
       };
-    } else if (input.questionFallback) {
-      items.unshift({
-        id: input.interactionId,
-        createdAt: now,
-        question: input.questionFallback.slice(0, 400),
-        answerSnippet: (input.answerFallback || "").slice(0, 420),
-        locale: /[\u4e00-\u9fff]/.test(input.questionFallback) ? "zh" : "en",
-        tier: "guest",
-        webResearch: false,
-        offTopic: false,
-        usedFallback: false,
-        latencyMs: 0,
-        refCount: 0,
-        webCount: 0,
-        followUpCount: 0,
-        refs: [],
-        rating: input.rating,
-        reason: cleanReason,
-        ratedAt: now,
-      });
     } else {
+      // Security: never allow unauthenticated callers to insert arbitrary fake rows
       return { ok: false, matched: false };
     }
 

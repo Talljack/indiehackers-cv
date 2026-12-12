@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -41,12 +41,17 @@ export function PricingClient() {
       });
       const data = await res.json();
       if (res.status === 401) {
+        try {
+          sessionStorage.setItem("ihcv_pending_checkout", plan);
+        } catch {
+          // ignore
+        }
         window.dispatchEvent(new Event("ihcv:open-auth"));
         setNotice({
           type: "info",
           text: isZh
-            ? "请先登录账号，再完成升级（确保付款后秒开通权益）。"
-            : "Please sign in first so your upgrade activates automatically after payment.",
+            ? "请先登录账号，登录完成后会自动为你拉起收银台并秒开通权益。"
+            : "Please sign in first — checkout will resume automatically once you're signed in.",
         });
       } else if (!res.ok) {
         setNotice({
@@ -72,6 +77,43 @@ export function PricingClient() {
       setLoadingPlan(null);
     }
   };
+
+  useEffect(() => {
+    const validPlans = new Set([
+      "monthly",
+      "yearly",
+      "lifetime",
+      "sale_boost",
+      "launch_kit",
+      "dfy_submit",
+    ]);
+    const urlPlan = new URLSearchParams(window.location.search).get("checkout");
+    let pending: string | null = urlPlan;
+    if (!pending) {
+      try {
+        pending = sessionStorage.getItem("ihcv_pending_checkout");
+      } catch {
+        pending = null;
+      }
+    }
+    if (pending && validPlans.has(pending)) {
+      try {
+        sessionStorage.removeItem("ihcv_pending_checkout");
+      } catch {
+        // ignore
+      }
+      void handleCheckout(
+        pending as
+          | "monthly"
+          | "yearly"
+          | "lifetime"
+          | "sale_boost"
+          | "launch_kit"
+          | "dfy_submit"
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const freeFeatures = isZh
     ? [

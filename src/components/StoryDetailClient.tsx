@@ -250,19 +250,6 @@ export function StoryDetailClient({
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={() => handleQuickUnlock("monthly")}
-                disabled={upgrading !== null}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 text-xs font-bold text-emerald-700 hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
-              >
-                {upgrading === "monthly" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : null}
-                <span>
-                  {isZh ? "轻量试水 · $5/月" : "Try Monthly · $5/mo"}
-                </span>
-              </button>
-              <button
-                type="button"
                 onClick={() => handleQuickUnlock("lifetime")}
                 disabled={upgrading !== null}
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(245,158,11,0.3)] hover:bg-amber-300 disabled:opacity-50"
@@ -274,6 +261,32 @@ export function StoryDetailClient({
                 )}
                 <span>
                   {isZh ? "早鸟终身解锁全部拆解 · $39" : "Early Bird Lifetime · $39"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickUnlock("yearly")}
+                disabled={upgrading !== null}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 text-xs font-bold text-emerald-700 hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
+              >
+                {upgrading === "yearly" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : null}
+                <span>
+                  {isZh ? "Pro 年付省 52% · $29/年" : "Pro Yearly (Save 52%) · $29/yr"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickUnlock("monthly")}
+                disabled={upgrading !== null}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 text-xs font-medium text-zinc-600 hover:text-zinc-900 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-white"
+              >
+                {upgrading === "monthly" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : null}
+                <span>
+                  {isZh ? "$5/月" : "$5/mo"}
                 </span>
               </button>
               <button

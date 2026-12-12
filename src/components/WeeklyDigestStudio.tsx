@@ -182,10 +182,10 @@ export function WeeklyDigestStudio({
                 16:9 + 3:4
               </span>
               {!isPro && userEmail && (
-                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
                   {isZh
-                    ? `免费版试用 ${Math.min(history.length, 1)}/1`
-                    : `Free Trial ${Math.min(history.length, 1)}/1`}
+                    ? "免费版 · 每周免费 1 次基础战报"
+                    : "Free · 1 Basic Digest / Week"}
                 </span>
               )}
             </div>

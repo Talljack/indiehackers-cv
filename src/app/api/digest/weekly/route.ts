@@ -360,12 +360,25 @@ export async function POST(request: Request) {
       signedInUserId = userData.user.id;
       const { data: prof } = await supabase
         .from("profiles")
-        .select("plan")
+        .select("username, name, plan, total_mrr, revenue_source")
         .eq("user_id", userData.user.id)
         .maybeSingle();
 
       const plan = prof?.plan ?? "free";
       isProUser = plan === "pro" || plan === "lifetime";
+
+      // Security: always bind public digest & ship-feed to the authenticated user's own DB profile
+      if (prof?.username) {
+        d.username = prof.username;
+      }
+      if (prof?.name) {
+        d.name = prof.name;
+      }
+      if (typeof prof?.total_mrr === "number") {
+        d.mrrCurrent = prof.total_mrr;
+      }
+      d.verifiedSource =
+        (prof?.revenue_source as typeof d.verifiedSource) || "public_reported";
 
       const currentWeek = getIsoWeekLabel();
       if (!isProUser) {

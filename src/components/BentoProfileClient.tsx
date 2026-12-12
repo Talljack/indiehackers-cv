@@ -1405,8 +1405,12 @@ export function BentoProfileClient({
               </div>
             </div>
           )}
-          {/* 7c. Zero-DM Verified Cross-Promo & DoFollow Partner Strip */}
-          {profile.crossPromoEnabled && (
+          {/* 7c. Zero-DM Verified Cross-Promo & DoFollow Partner Strip (re-verified on render) */}
+          {profile.crossPromoEnabled &&
+            (profile.plan === "pro" ||
+              profile.plan === "lifetime" ||
+              (profile.revenueSource !== "public_reported" &&
+                profile.totalMrr >= 100)) && (
             <div
               className={cn(
                 "rounded-3xl border p-6 backdrop-blur-md md:col-span-12",
@@ -1452,7 +1456,9 @@ export function BentoProfileClient({
               {profile.crossPromoPartners &&
                 profile.crossPromoPartners.length > 0 && (
                   <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {profile.crossPromoPartners.map((partner) => (
+                    {profile.crossPromoPartners
+                      .filter((partner) => /^https:\/\//i.test(partner.url))
+                      .map((partner) => (
                       <a
                         key={`${partner.username}-${partner.url}`}
                         href={partner.url}
@@ -1483,10 +1489,11 @@ export function BentoProfileClient({
             </div>
           )}
 
-          {/* 7b. Building MVP Early-Access Waitlist Card */}
-          {(profile.waitlistEnabled ||
-            profile.shipModeEnabled ||
-            (!profile.isCurated && profile.totalMrr === 0)) && (
+          {/* 7b. Building MVP Early-Access Waitlist Card (strictly respects waitlistEnabled === false) */}
+          {profile.waitlistEnabled !== false &&
+            (profile.waitlistEnabled ||
+              profile.shipModeEnabled ||
+              (!profile.isCurated && profile.totalMrr === 0)) && (
             <div
               className={cn(
                 "rounded-3xl border p-6 backdrop-blur-md md:col-span-12",
