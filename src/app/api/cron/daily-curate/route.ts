@@ -745,10 +745,9 @@ async function runDailyCurate(request: Request) {
         slugifyUsername(String(ai.makerUsername || makerName)) || "indiemaker";
       const ensureStoryLink = (rawText: string, fallbackPrefix: string) => {
         const text = rawText.trim() || fallbackPrefix;
-        if (text.includes(`/stories/${safeSlug}`)) return text;
         if (/indiehackers\.cv\b/i.test(text)) {
           return text.replace(
-            /https?:\/\/indiehackers\.cv(?:\/stories\/[^\s]*)?|indiehackers\.cv(?:\/stories\/[^\s]*)?/i,
+            /https?:\/\/indiehackers\.cv(?:\/[^\s)]*)?|indiehackers\.cv(?:\/[^\s)]*)?/gi,
             exactStoryLink
           );
         }
