@@ -45,12 +45,34 @@ const BLOCKED_HOSTS = new Set([
 const CODE_HOST_RE = /^(github\.com|gitlab\.com|codeberg\.org|npmjs\.com|pypi\.org|crates\.io)$/i;
 const COMMERCIAL_RE =
   /\b(mrr|arr|revenue|paying|customers|saas|pricing|stripe|bootstrapped|indie|profit|profitable|subscription|lifetime|sold|acquired|exit|micro-saas|\$\d[\d,]*(?:k|\/mo|\/month|\/yr)?)\b/i;
+const STRONG_MONETIZATION_RE =
+  /\b(mrr|arr|revenue|paying customers|paid users|stripe|lemonsqueezy|paddle|subscription|lifetime deal|acquired|exit|\$\d[\d,]*(?:k|\/mo|\/month|\/yr))\b/i;
+const CJK_RE = /[\u4e00-\u9fff]/;
 
 function normalizeHost(rawUrl?: string | null): string | null {
   if (!rawUrl) return null;
   try {
     const u = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
     return u.hostname.replace(/^www\./i, "").toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function normalizeProductKey(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  try {
+    const u = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
+    const host = u.hostname.replace(/^www\./i, "").toLowerCase();
+    if (CODE_HOST_RE.test(host)) {
+      const segs = u.pathname
+        .split("/")
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+        .slice(0, 2);
+      return segs.length > 0 ? `${host}/${segs.join("/")}` : host;
+    }
+    return host;
   } catch {
     return null;
   }
@@ -126,7 +148,11 @@ async function fetchHnQuery(
       const comments = Number(h.num_comments || 0);
       const combined = `${cleanTitle} ${rawText}`;
       const hasCommercial = COMMERCIAL_RE.test(combined);
+      const hasStrongMonetization = STRONG_MONETIZATION_RE.test(combined);
       const isCodeRepo = CODE_HOST_RE.test(host);
+
+      // Skip pure open-source code repos unless the launch explicitly discusses revenue/paid monetization
+      if (isCodeRepo && !hasStrongMonetization) continue;
 
       // Strongly favor standalone commercial indie products over pure free CLI/OSS repos
       let score =
@@ -134,11 +160,12 @@ async function fetchHnQuery(
         Math.min(points, 200) / 5 +
         Math.min(comments, 120) / 5;
 
-      if (hasCommercial) score += 80;
+      if (hasStrongMonetization) score += 95;
+      else if (hasCommercial) score += 65;
       if (!isCodeRepo) {
-        score += 45;
-      } else if (!hasCommercial) {
-        score -= 55;
+        score += 50;
+      } else {
+        score -= 40;
       }
       if (rawText.length > 80) score += 12;
 
@@ -163,7 +190,12 @@ async function fetchHnQuery(
 
 async function fetchHnCandidates(): Promise<Candidate[]> {
   const since30d = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
-  const [saasShow, mrrStories, generalShow] = await Promise.all([
+  const [mrrStories, saasShow, pricingShow, generalShow] = await Promise.all([
+    fetchHnQuery(
+      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=MRR&numericFilters=points>8,created_at_i>${since30d}&hitsPerPage=20`,
+      "Show HN (MRR)",
+      35
+    ),
     fetchHnQuery(
       `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=SaaS&numericFilters=points>12,created_at_i>${since30d}&hitsPerPage=20`,
       "Show HN (SaaS)",
@@ -182,7 +214,7 @@ async function fetchHnCandidates(): Promise<Candidate[]> {
   ]);
 
   const byId = new Map<string, Candidate>();
-  for (const c of [...saasShow, ...mrrStories, ...generalShow]) {
+  for (const c of [...mrrStories, ...saasShow, ...pricingShow, ...generalShow]) {
     const prev = byId.get(c.sourceId);
     if (!prev || c.score > prev.score) {
       byId.set(c.sourceId, c);
@@ -233,10 +265,14 @@ async function fetchRedditCandidates(): Promise<Candidate[]> {
         if (!host || BLOCKED_HOSTS.has(host)) continue;
 
         const combined = `${d.title} ${text}`;
+        const isCodeRepo = CODE_HOST_RE.test(host);
+        if (isCodeRepo && !STRONG_MONETIZATION_RE.test(combined)) continue;
+
         let score =
           Math.min(d.ups || 0, 200) / 5 + Math.min(d.num_comments || 0, 120) / 5;
-        if (COMMERCIAL_RE.test(combined)) score += 90;
-        if (!CODE_HOST_RE.test(host)) score += 45;
+        if (STRONG_MONETIZATION_RE.test(combined)) score += 100;
+        else if (COMMERCIAL_RE.test(combined)) score += 70;
+        if (!isCodeRepo) score += 50;
         if (text.length > 200) score += 15;
 
         list.push({
@@ -318,14 +354,16 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
       .slice(0, 2200);
 
     const signals: string[] = [];
-    if (/\/pricing\b|pricing/i.test(html)) signals.push("Pricing Page");
-    if (/\$\s?\d+(?:\.\d{1,2})?\s?(?:\/\s?mo|\/month|per month|\/yr|\/year|lifetime)/i.test(body)) {
+    if (/href=["'][^"']*\/pricing\b|>\s*pricing\s*</i.test(html)) {
+      signals.push("Pricing Page");
+    }
+    if (/\$\s?\d+(?:\.\d{1,2})?\s?(?:\/\s?mo|\/month|per month|\/yr|\/year|lifetime|one-time)/i.test(body)) {
       signals.push("Public Subscription/Lifetime Price");
     }
-    if (/start free trial|upgrade to pro|buy now|get started|subscribe/i.test(body)) {
+    if (/start free trial|upgrade to pro|buy now|subscribe now|choose a plan|pro plan/i.test(body)) {
       signals.push("Commercial CTA");
     }
-    if (/stripe\.com|lemonsqueezy|paddle|creem\.io/i.test(html)) {
+    if (/stripe\.com|lemonsqueezy|paddle|creem\.io|gumroad\.com/i.test(html)) {
       signals.push("Payment Gateway Detected");
     }
 
@@ -379,10 +417,11 @@ Analyze the real indie product below and produce a factual, high-signal bilingua
 
 QUALITY & COMMERCIAL FIT GATE:
 - Score "commercialRelevanceScore" from 1 to 10 based on how valuable this case is for indie hackers learning to build & monetize profitable products:
-  - 8-10: Real commercial SaaS / micro-SaaS / paid app with clear pricing, paying users, or MRR/revenue story.
-  - 6-7: Promising commercializable indie product with standalone site + clear SaaS/freemium/paid business model.
-  - 1-5: Pure academic project, unmonetized hobby script, free CLI rewrite with no business model, or generic blog post.
-- HONESTY RULE: Never invent fake MRR! Extract exact integer "totalMrr" ONLY if disclosed; otherwise set "totalMrr": 0 and document the real pricing model & traction in "keyMetrics".
+  - 8-10: Real commercial SaaS / micro-SaaS / paid app with clear public pricing, paying users, or MRR/revenue story.
+  - 6-7: Commercial indie product with standalone site + clear active SaaS/freemium/paid business model (live pricing or checkout).
+  - 1-5 (REJECT): Pure open-source repo/CLI/library rewrite, academic project, unmonetized hobby script, free developer utility with no disclosed pricing or revenue model, or generic blog post. MUST score <= 4 if there is no active monetization or pricing!
+- HONESTY RULE: Never invent fake MRR or pricing! Extract exact integer "totalMrr" ONLY if disclosed; otherwise set "totalMrr": 0 and document the real pricing model & traction in "keyMetrics".
+- BILINGUAL COMPLETENESS RULE: Every "*Zh" field MUST be written in natural, idiomatic Simplified Chinese (never leave English fallback text), and every "*En" field MUST be written in crisp English. Keep "promoX" under 220 characters (excluding URL) so it fits cleanly on X with the full story link.
 - Category must be one of: "solo_millionaire" | "ai_pivot" | "ship_fast" | "seo_growth" | "micro_saas_exit".
 
 Source metadata:
@@ -502,17 +541,17 @@ async function runDailyCurate(request: Request) {
 
   const adminEmails = getAdminEmails();
 
-  // 1. Gather existing hosts & slugs for strict deduplication
-  const existingHosts = new Set<string>();
+  // 1. Gather existing product keys & slugs for strict deduplication (including unpublished rows)
+  const existingProductKeys = new Set<string>();
   const existingSlugs = new Set<string>();
 
   for (const m of CURATED_MAKERS) {
-    const h = normalizeHost(m.website);
-    if (h) existingHosts.add(h);
+    const k = normalizeProductKey(m.website);
+    if (k) existingProductKeys.add(k);
     if (m.story?.slug) existingSlugs.add(m.story.slug);
     for (const p of m.products) {
-      const ph = normalizeHost(p.url);
-      if (ph) existingHosts.add(ph);
+      const pk = normalizeProductKey(p.url);
+      if (pk) existingProductKeys.add(pk);
     }
   }
 
@@ -523,8 +562,8 @@ async function runDailyCurate(request: Request) {
 
   for (const row of existingDb ?? []) {
     if (row.slug) existingSlugs.add(row.slug);
-    const h = normalizeHost(row.website);
-    if (h) existingHosts.add(h);
+    const k = normalizeProductKey(row.website);
+    if (k) existingProductKeys.add(k);
   }
 
   // 2. Fetch candidates (commercial SaaS prioritized)
@@ -535,18 +574,12 @@ async function runDailyCurate(request: Request) {
 
   const rawCandidates = [...hnList, ...redditList]
     .filter((c) => {
-      const host = normalizeHost(c.productUrl);
-      if (!host) return false;
-      if (CODE_HOST_RE.test(host)) {
-        const pathSlug = slugifyUsername(
-          c.productUrl.replace(/^https?:\/\/[^/]+\//i, "")
-        );
-        return !existingSlugs.has(pathSlug);
-      }
-      return !existingHosts.has(host);
+      const productKey = normalizeProductKey(c.productUrl);
+      if (!productKey) return false;
+      return !existingProductKeys.has(productKey);
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
+    .slice(0, 8);
 
   if (rawCandidates.length === 0) {
     await sendDailyCurateAlertEmail({
@@ -562,15 +595,15 @@ async function runDailyCurate(request: Request) {
 
   // 3. Probe top candidates' live websites to boost truly commercialized SaaS products
   const enriched = await Promise.all(
-    rawCandidates.slice(0, 4).map(async (c) => {
+    rawCandidates.slice(0, 5).map(async (c) => {
       const site = await fetchWebsiteAnalysis(c.productUrl);
-      const boostedScore = c.score + (site.hasMonetizationSignals ? 65 : 0);
+      const boostedScore = c.score + (site.hasMonetizationSignals ? 75 : 0);
       return { candidate: c, site, boostedScore };
     })
   );
   enriched.sort((a, b) => b.boostedScore - a.boostedScore);
 
-  // 4. Evaluate top 3 with DeepSeek; require commercialRelevanceScore >= 6
+  // 4. Evaluate top 3 with DeepSeek; require commercialRelevanceScore >= 7 (or 6 with live website monetization signals)
   const validCategories: StoryCategory[] = [
     "solo_millionaire",
     "ai_pivot",
@@ -582,6 +615,8 @@ async function runDailyCurate(request: Request) {
 
   for (const entry of enriched.slice(0, 3)) {
     const { candidate, site } = entry;
+    const candidateHost = normalizeHost(candidate.productUrl) || "";
+    const isCodeRepo = CODE_HOST_RE.test(candidateHost);
     const hnExtra = candidate.sourceId.startsWith("hn-")
       ? await fetchHnItemDetails(candidate.sourceId.replace(/^hn-/, ""))
       : "";
@@ -600,9 +635,48 @@ async function runDailyCurate(request: Request) {
       }
 
       const relScore = Number(ai.commercialRelevanceScore ?? 0);
-      if (relScore < 6) {
+      const passedGate =
+        relScore >= 7 ||
+        (relScore >= 6 && site.hasMonetizationSignals && !isCodeRepo);
+      if (!passedGate) {
         rejectedLog.push(
-          `${candidate.title} (${candidate.productUrl}): score ${relScore}/10 < 6`
+          `${candidate.title} (${candidate.productUrl}): score ${relScore}/10 (signals: ${site.signalsSummary || "none"})`
+        );
+        continue;
+      }
+
+      const headlineEn = String(ai.headlineEn || "").trim();
+      const headlineZh = String(ai.headlineZh || "").trim();
+      const summaryEn = String(ai.summaryEn || "").trim();
+      const summaryZh = String(ai.summaryZh || "").trim();
+      const howFirstDollarEn = String(ai.howFirstDollarEn || "").trim();
+      const howFirstDollarZh = String(ai.howFirstDollarZh || "").trim();
+      const rawPromoXhs = String(ai.promoXhs || "").trim();
+      const rawPromoJike = String(ai.promoJike || "").trim();
+      const rawPromoX = String(ai.promoX || "").trim();
+      const growthPlaybook = Array.isArray(ai.growthPlaybook)
+        ? ai.growthPlaybook
+        : [];
+      const beginnerTakeaways = Array.isArray(ai.beginnerTakeaways)
+        ? ai.beginnerTakeaways
+        : [];
+
+      const bilingualComplete =
+        headlineEn.length >= 12 &&
+        summaryEn.length >= 30 &&
+        howFirstDollarEn.length >= 30 &&
+        rawPromoX.length >= 20 &&
+        CJK_RE.test(headlineZh) &&
+        CJK_RE.test(summaryZh) &&
+        CJK_RE.test(howFirstDollarZh) &&
+        CJK_RE.test(rawPromoXhs) &&
+        CJK_RE.test(rawPromoJike) &&
+        growthPlaybook.length >= 2 &&
+        beginnerTakeaways.length >= 2;
+
+      if (!bilingualComplete) {
+        rejectedLog.push(
+          `${candidate.title}: incomplete bilingual fields from DeepSeek`
         );
         continue;
       }
@@ -627,10 +701,6 @@ async function runDailyCurate(request: Request) {
       const makerName = String(ai.makerName || candidate.author);
       const makerUsername =
         slugifyUsername(String(ai.makerUsername || makerName)) || "indiemaker";
-      const headlineEn = String(ai.headlineEn || candidate.title);
-      const headlineZh = String(ai.headlineZh || headlineEn);
-      const summaryEn = String(ai.summaryEn || candidate.title);
-      const summaryZh = String(ai.summaryZh || summaryEn);
       const ensureStoryLink = (rawText: string, fallbackPrefix: string) => {
         const text = rawText.trim() || fallbackPrefix;
         if (text.includes(`/stories/${safeSlug}`)) return text;
@@ -642,9 +712,9 @@ async function runDailyCurate(request: Request) {
         }
         return `${text}\n${exactStoryLink}`;
       };
-      const promoXhs = ensureStoryLink(String(ai.promoXhs || ""), headlineZh);
-      const promoJike = ensureStoryLink(String(ai.promoJike || ""), headlineZh);
-      const promoX = ensureStoryLink(String(ai.promoX || ""), headlineEn);
+      const promoXhs = ensureStoryLink(rawPromoXhs, headlineZh);
+      const promoJike = ensureStoryLink(rawPromoJike, headlineZh);
+      const promoX = ensureStoryLink(rawPromoX, headlineEn);
 
       const products = Array.isArray(ai.products)
         ? (ai.products as Record<string, unknown>[]).map((p) => ({
@@ -672,16 +742,12 @@ async function runDailyCurate(request: Request) {
           headline_zh: headlineZh,
           summary_en: summaryEn,
           summary_zh: summaryZh,
-          how_first_dollar_en: String(ai.howFirstDollarEn || summaryEn),
-          how_first_dollar_zh: String(ai.howFirstDollarZh || summaryZh),
+          how_first_dollar_en: howFirstDollarEn,
+          how_first_dollar_zh: howFirstDollarZh,
           featured_quote_en: String(ai.featuredQuoteEn || ""),
           featured_quote_zh: String(ai.featuredQuoteZh || ""),
-          growth_playbook: Array.isArray(ai.growthPlaybook)
-            ? ai.growthPlaybook
-            : [],
-          beginner_takeaways: Array.isArray(ai.beginnerTakeaways)
-            ? ai.beginnerTakeaways
-            : [],
+          growth_playbook: growthPlaybook,
+          beginner_takeaways: beginnerTakeaways,
           key_metrics: Array.isArray(ai.keyMetrics) ? ai.keyMetrics : [],
           products,
           tech_stack: Array.isArray(ai.techStack)
