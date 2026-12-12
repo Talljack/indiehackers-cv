@@ -75,36 +75,36 @@ export function PricingClient() {
 
   const freeFeatures = isZh
     ? [
-        "永久免费 indiehackers.cv/你的名字 短链 + 3 套 Bento 主题",
-        "全站独立开发工具箱（Lv.1–Lv.6 路线图 / 渠道 / 收款 / iOS / AI 控本）",
-        "独立开发 Agent 每日 10 次免费实战问答（⌘K 随时唤起）",
-        "Stripe 只读 MRR 验证 + GitHub 热力图 + 无限 X 分享卡片",
-        "基础 7 天访问量与产品点击统计",
+        "永久免费 indiehackers.cv/你的名字 短链 + Minimal 经典主题",
+        "24 课全站正文免费读 + Lv.1–Lv.2 实操模板 + 前 20 个高权重导航站",
+        "独立开发 Agent 每日 10 次问答 + 每日 2 次 6 平台 AI 首发文案 / 外链检测",
+        "Stripe 手动一次性 MRR 验真 + GitHub 热力图 + 早鸟 Waitlist 收集",
+        "3 篇旗舰创始人深度拆解 + 7 天访客来源归因统计",
       ]
     : [
-        "Free forever indiehackers.cv/you vanity URL & all 3 Bento themes",
-        "Full Indie Toolkit (Lv.1–Lv.6 Roadmap, Channels, Payments, iOS & AI Cost)",
-        "Indie Hacker Agent — 10 free grounded Q&As every day (via ⌘K)",
-        "Read-only Stripe MRR verification, GitHub heatmap & X share cards",
-        "Basic 7-day profile views & product click stats",
+        "Free forever indiehackers.cv/you vanity URL + Minimal theme",
+        "All 24 roadmap lessons + Lv.1–Lv.2 templates + top 20 launch directories",
+        "Indie Agent 10/day + 2/day AI launch copy packs & DoFollow checks",
+        "Manual one-time Stripe MRR verify + GitHub heatmap + MVP Waitlist",
+        "3 flagship founder playbooks + 7-day referrer traffic attribution",
       ];
 
   const proFeatures = isZh
     ? [
-        "独立开发 Agent & 6 平台 AI 首发文案无限次使用",
-        "解锁全部 24+ 独立开发者深度拆解 & 赚钱项目打法",
-        "每周五自动战报机（GitHub + MRR + 16:9 & 3:4 双海报）",
-        "去除平台水印 + 自定义域名绑定 (CNAME)",
-        "6 大支付平台收入验真（Stripe / Creem / Paddle 等）+ 访客分析",
-        "独立开发者名录与项目库优先曝光位",
+        "解锁全部 Pro 专属 CV 皮肤（Obsidian Dark / Warm Paper）+ 去除水印 + 自定义域名",
+        "解锁全部 24+ 创始人深度拆解 & 每日 AI 新增盈利项目打法",
+        "解锁 24 课 Lv.3–Lv.6 全套代码/SOP 模板 + 全部 60+ 导航站 & CSV 导出",
+        "独立开发 Agent（含 Tavily 实时联网）+ 6 平台 AI 文案 + 外链巡检全部无限次",
+        "Stripe AES-256 加密自动周同步 + 每周五自动战报机（邮件 & Telegram 直推）",
+        "6 大支付平台收入验真（Stripe / Creem / Paddle 等）+ 优先曝光位",
       ]
     : [
-        "Unlimited Indie Hacker Agent & 6-platform AI launch copy",
-        "Unlock all 24+ deep founder growth playbooks & blueprints",
-        "Friday Auto-Digest Machine (GitHub + MRR + 16:9 & 3:4 posters)",
-        "White-label CV + Custom domain routing (CNAME)",
-        "6 payment verifiers (Stripe, Creem, Paddle & more) + analytics",
-        "Priority placement in Projects & Maker Directory",
+        "Unlock Pro CV themes (Obsidian Dark / Warm Paper) + white-label + custom domain",
+        "Unlock all 24+ deep founder growth playbooks & daily curated teardowns",
+        "Unlock Lv.3–Lv.6 copy-paste code/SOP templates + all 60+ directories & CSV",
+        "Unlimited Indie Agent (+ Tavily live web research), AI launch copy & backlink checks",
+        "AES-256 encrypted weekly Stripe auto-sync + Friday Auto-Digest (Email & Telegram)",
+        "6 payment verifiers (Stripe, Creem, Paddle & more) + priority directory placement",
       ];
 
   const lifetimeFeatures = isZh

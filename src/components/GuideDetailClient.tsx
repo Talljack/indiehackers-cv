@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Crown,
+  Lock,
   XCircle,
 } from "lucide-react";
 import type { RoadmapGuide } from "@/data/roadmap-guides";
@@ -47,12 +49,14 @@ export function GuideDetailClient({
   guide,
   lessonNumber,
   totalLessons,
+  templatesLocked = false,
   prevGuide,
   nextGuide,
 }: {
   guide: RoadmapGuide;
   lessonNumber: number;
   totalLessons: number;
+  templatesLocked?: boolean;
   prevGuide: { slug: string; stageLevel: string; titleZh: string; titleEn: string } | null;
   nextGuide: { slug: string; stageLevel: string; titleZh: string; titleEn: string } | null;
 }) {
@@ -262,33 +266,62 @@ export function GuideDetailClient({
                 <span className="text-xs font-semibold text-zinc-200">
                   {isZh ? tpl.title.zh : tpl.title.en}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(tpl.content);
-                    setCopiedIdx(idx);
-                    setTimeout(() => setCopiedIdx(null), 1800);
-                  }}
-                  aria-label={isZh ? "复制代码或模板" : "Copy template"}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-white transition-colors hover:bg-white/20"
-                >
-                  {copiedIdx === idx ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {copiedIdx === idx
-                      ? isZh
-                        ? "已复制"
-                        : "Copied"
-                      : isZh
-                        ? "一键复制"
-                        : "Copy"}
+                {templatesLocked ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                    <Lock className="h-3 w-3" />
+                    <span>PRO TEMPLATE</span>
                   </span>
-                </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(tpl.content);
+                      setCopiedIdx(idx);
+                      setTimeout(() => setCopiedIdx(null), 1800);
+                    }}
+                    aria-label={isZh ? "复制代码或模板" : "Copy template"}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-white transition-colors hover:bg-white/20"
+                  >
+                    {copiedIdx === idx ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {copiedIdx === idx
+                        ? isZh
+                          ? "已复制"
+                          : "Copied"
+                        : isZh
+                          ? "一键复制"
+                          : "Copy"}
+                    </span>
+                  </button>
+                )}
               </div>
-              {(() => {
+              {templatesLocked ? (
+                <div className="p-5">
+                  <pre className="select-none overflow-hidden text-xs leading-relaxed text-zinc-400 blur-[3px] opacity-70">
+                    {tpl.content}
+                  </pre>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] px-4 py-3">
+                    <div className="flex items-center gap-2 text-xs text-amber-200">
+                      <Crown className="h-4 w-4 shrink-0 text-amber-400" />
+                      <span>
+                        {isZh
+                          ? "Lv.3–Lv.6 高阶实战代码与 SOP 模板包仅限 Pro 会员一键复制（正文永久免费阅读）"
+                          : "Lv.3–Lv.6 copy-paste code & SOP templates are unlocked with Pro (lesson reading is free forever)"}
+                      </span>
+                    </div>
+                    <Link
+                      href="/pricing"
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+                    >
+                      <span>{isZh ? "解锁 Pro · $5/月起" : "Unlock Pro · $5/mo"}</span>
+                    </Link>
+                  </div>
+                </div>
+              ) : (() => {
                 const table =
                   tpl.lang === "markdown" ? parseMarkdownTable(tpl.content) : null;
                 if (table) {

@@ -5,10 +5,9 @@ import {
   getRoadmapGuideBySlug,
   ROADMAP_GUIDES,
 } from "@/data/roadmap-guides-index";
+import { getViewerPlan } from "@/lib/stories";
 
-export function generateStaticParams() {
-  return ROADMAP_GUIDES.map((g) => ({ slug: g.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -41,6 +40,23 @@ export default async function RoadmapGuidePage({
   if (idx === -1) notFound();
 
   const guide = ROADMAP_GUIDES[idx];
+  const lessonNumber = idx + 1;
+  const viewerPlan = await getViewerPlan();
+  const isPro = viewerPlan === "pro" || viewerPlan === "lifetime";
+  // Lessons 1–8 (Lv.1–Lv.2) templates are 100% free; Lessons 9–24 (Lv.3–Lv.6) copy-paste templates are Pro-gated server-side
+  const templatesLocked = lessonNumber >= 9 && !isPro;
+  const safeGuide = templatesLocked
+    ? {
+        ...guide,
+        templates: guide.templates.map((tpl) => {
+          const previewLines = tpl.content.split("\n").slice(0, 2).join("\n");
+          return {
+            ...tpl,
+            content: `${previewLines}\n\n# Upgrade to Pro ($5/mo or $39 Lifetime) to unlock the full copy-paste template & code...`,
+          };
+        }),
+      }
+    : guide;
   const prev = idx > 0 ? ROADMAP_GUIDES[idx - 1] : null;
   const next = idx < ROADMAP_GUIDES.length - 1 ? ROADMAP_GUIDES[idx + 1] : null;
 
@@ -64,9 +80,10 @@ export default async function RoadmapGuidePage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <GuideDetailClient
-        guide={guide}
-        lessonNumber={idx + 1}
+        guide={safeGuide}
+        lessonNumber={lessonNumber}
         totalLessons={ROADMAP_GUIDES.length}
+        templatesLocked={templatesLocked}
         prevGuide={
           prev
             ? {

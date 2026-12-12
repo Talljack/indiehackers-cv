@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
-  getMergedStories,
   getMergedStoryBySlug,
   getViewerPlan,
 } from "@/lib/stories";
@@ -12,9 +11,7 @@ export const revalidate = 60;
 const FREE_SAMPLE_SLUGS = new Set([
   "pieter-levels-12-startups-to-200k-mrr",
   "marc-lou-shipfast-micro-products",
-  "nevo-david-postiz-open-source-ai-agent-mrr",
   "yasser-elsaid-chatbase-student-to-4m-arr",
-  "plausible-open-source-david-vs-goliath",
 ]);
 
 export async function generateMetadata({
@@ -67,19 +64,16 @@ export default async function StoryDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [entry, viewerPlan, allStories] = await Promise.all([
+  const [entry, viewerPlan] = await Promise.all([
     getMergedStoryBySlug(slug),
     getViewerPlan(),
-    getMergedStories(),
   ]);
 
   if (!entry) {
     notFound();
   }
 
-  const isFreeSample =
-    FREE_SAMPLE_SLUGS.has(slug) ||
-    allStories.slice(0, 3).some((s) => s.story.slug === slug);
+  const isFreeSample = FREE_SAMPLE_SLUGS.has(slug);
   const canReadFull =
     isFreeSample || viewerPlan === "pro" || viewerPlan === "lifetime";
 

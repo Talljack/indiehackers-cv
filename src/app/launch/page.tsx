@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { LaunchKitClient } from "@/components/LaunchKitClient";
+import { getViewerPlan } from "@/lib/stories";
 
 export const metadata: Metadata = {
   title: "Indie Hacker Toolkit · 6-Stage Roadmap, Global Payments, iOS, AI Cost Control & Skills",
@@ -8,7 +9,10 @@ export const metadata: Metadata = {
     "All-in-one indie hacker toolkit from Lv.1 beginner to Lv.6 veteran: 6-stage interactive roadmap, Stripe/Creem/Paddle/RevenueCat comparison, iOS indie playbook, AI API cost control, UI libraries, Agent Skills, and 60+ launch directories.",
 };
 
-export default function LaunchKitPage() {
+export default async function LaunchKitPage() {
+  const viewerPlan = await getViewerPlan();
+  const isPro = viewerPlan === "pro" || viewerPlan === "lifetime";
+
   return (
     <Suspense
       fallback={
@@ -17,7 +21,7 @@ export default function LaunchKitPage() {
         </div>
       }
     >
-      <LaunchKitClient />
+      <LaunchKitClient isPro={isPro} />
     </Suspense>
   );
 }

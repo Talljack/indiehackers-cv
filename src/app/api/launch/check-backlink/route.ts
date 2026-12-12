@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isAdminEmail } from "@/lib/admin";
 import { requireSignedInUser } from "@/lib/auth-guard";
+import { getViewerPlan } from "@/lib/stories";
+
+const FREE_BACKLINK_CHECKS_DAILY = 2;
+const dailyBacklinkUsage = new Map<string, number>();
 
 const CheckSchema = z.object({
   directoryUrl: z.string().url().max(400),
@@ -33,6 +38,27 @@ function isSafePublicUrl(raw: string): URL | null {
 export async function POST(request: Request) {
   const auth = await requireSignedInUser("Please sign in to check backlinks.");
   if (!auth.ok) return auth.response;
+
+  const [viewerPlan, isAdmin] = await Promise.all([
+    getViewerPlan(),
+    Promise.resolve(isAdminEmail(auth.email)),
+  ]);
+  const isPro = viewerPlan === "pro" || viewerPlan === "lifetime" || isAdmin;
+  const todayKey = `${auth.userId}:${new Date().toISOString().slice(0, 10)}`;
+  const used = dailyBacklinkUsage.get(todayKey) || 0;
+  if (!isPro && used >= FREE_BACKLINK_CHECKS_DAILY) {
+    return NextResponse.json(
+      {
+        error:
+          "Free tier includes 2 DoFollow backlink checks/day. Upgrade to Pro ($5/mo or $39 Lifetime) for unlimited checks.",
+        requiresPro: true,
+      },
+      { status: 402 }
+    );
+  }
+  if (!isPro) {
+    dailyBacklinkUsage.set(todayKey, used + 1);
+  }
 
   try {
     const parsed = CheckSchema.safeParse(await request.json());

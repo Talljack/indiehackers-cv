@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isAdminEmail } from "@/lib/admin";
+import { getViewerPlan } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
+
+const FREE_LAUNCH_COPY_DAILY = 2;
+const dailyCopyUsage = new Map<string, number>();
 
 const LaunchGenSchema = z.object({
   productName: z.string().min(1).max(80),
@@ -52,6 +57,27 @@ export async function POST(request: Request) {
       { error: "Please sign in to generate AI launch copy." },
       { status: 401 }
     );
+  }
+
+  const [viewerPlan, isAdmin] = await Promise.all([
+    getViewerPlan(),
+    Promise.resolve(isAdminEmail(auth.user.email)),
+  ]);
+  const isPro = viewerPlan === "pro" || viewerPlan === "lifetime" || isAdmin;
+  const todayKey = `${auth.user.id}:${new Date().toISOString().slice(0, 10)}`;
+  const used = dailyCopyUsage.get(todayKey) || 0;
+  if (!isPro && used >= FREE_LAUNCH_COPY_DAILY) {
+    return NextResponse.json(
+      {
+        error:
+          "Free tier includes 2 AI launch copy generations per day. Upgrade to Pro ($5/mo or $39 Lifetime) for unlimited 6-platform launch packs.",
+        requiresPro: true,
+      },
+      { status: 402 }
+    );
+  }
+  if (!isPro) {
+    dailyCopyUsage.set(todayKey, used + 1);
   }
 
   try {

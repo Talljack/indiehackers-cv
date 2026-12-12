@@ -102,7 +102,7 @@ function createDefaultProfile(username: string): MakerProfile {
       zh: "在 indiehackers.cv 记录每一次产品上线、收入里程碑和踩坑复盘。",
     },
     status: "building",
-    theme: "terminal",
+    theme: "minimal",
     isCurated: false,
     isClaimed: true,
     revenueSource: "public_reported",
@@ -812,6 +812,7 @@ export function DashboardClient() {
           .toUpperCase()
           .slice(0, 2) || "IH",
       techStack: parsedStack,
+      theme: isPro ? profile.theme : "minimal",
       totalMrr: nextMrr,
       mrrHistory: [
         ...profile.mrrHistory.slice(0, 5),
@@ -2701,25 +2702,48 @@ export function DashboardClient() {
                     "bg-[#F6F2EA] border-stone-300 text-stone-900",
                   ],
                 ] as const
-              ).map(([key, label, previewClass]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() =>
-                    setProfile({ ...profile, theme: key as ProfileTheme })
-                  }
-                  className={cn(
-                    "rounded-2xl border-2 p-3 text-left text-xs font-bold transition-all",
-                    previewClass,
-                    profile.theme === key
-                      ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#0B0B0F]"
-                      : "opacity-75 hover:opacity-100"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+              ).map(([key, label, previewClass]) => {
+                const proTheme = key !== "minimal";
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() =>
+                      setProfile({ ...profile, theme: key as ProfileTheme })
+                    }
+                    className={cn(
+                      "flex items-center justify-between rounded-2xl border-2 p-3 text-left text-xs font-bold transition-all",
+                      previewClass,
+                      profile.theme === key
+                        ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#0B0B0F]"
+                        : "opacity-75 hover:opacity-100"
+                    )}
+                  >
+                    <span>{label}</span>
+                    {proTheme && !isPro && (
+                      <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase text-amber-500">
+                        PRO
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
+            {!isPro && profile.theme !== "minimal" && (
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                <span>
+                  {isZh
+                    ? "正在预览 Pro 专属主题：免费版保存发布将默认使用 Minimal Light，升级 Pro ($5/月 或 $39 终身) 立即启用。"
+                    : "Previewing a Pro theme: Free plan publishes with Minimal Light. Upgrade to Pro ($5/mo or $39 Lifetime) to publish this theme."}
+                </span>
+                <Link
+                  href="/pricing"
+                  className="shrink-0 font-mono font-bold text-amber-300 underline hover:text-amber-200"
+                >
+                  {isZh ? "升级解锁 →" : "Upgrade →"}
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Pro Custom Domain & Branding Settings */}

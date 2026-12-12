@@ -1,18 +1,21 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Check,
   CheckCircle2,
   Compass,
   Copy,
+  Crown,
   Download,
   ExternalLink,
   FileSpreadsheet,
   Image as ImageIcon,
   Layers,
   Loader2,
+  Lock,
   Rocket,
   Search,
   Send,
@@ -47,7 +50,7 @@ interface LaunchCopyPack {
 
 const LOCAL_TRACKER_KEY = "ihcv_launch_tracker_v1";
 
-export function LaunchKitClient() {
+export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
   const { locale } = useI18n();
   const isZh = locale === "zh";
   const searchParams = useSearchParams();
@@ -256,6 +259,14 @@ export function LaunchKitClient() {
   }, [statusMap]);
 
   const handleExportCsv = () => {
+    if (!isPro) {
+      setCheckoutNotice(
+        isZh
+          ? "导出全部 60+ 导航站 CSV 为 Pro 权益，升级 Pro（$5/月 或 $39 终身）即可无限导出。"
+          : "Exporting the full 60+ directory CSV is a Pro feature ($5/mo or $39 Lifetime)."
+      );
+      return;
+    }
     const rows = [
       ["Name", "Region", "DR", "LinkType", "Pricing", "Status", "SubmitURL"],
       ...LAUNCH_DIRECTORIES.map((d) => [
@@ -820,7 +831,7 @@ export function LaunchKitClient() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
-                  {filteredDirs.map((dir) => {
+                  {(isPro ? filteredDirs : filteredDirs.slice(0, 20)).map((dir) => {
                     const currentStatus = statusMap[dir.id] || "todo";
                     return (
                       <tr
@@ -917,6 +928,25 @@ export function LaunchKitClient() {
                 </tbody>
               </table>
             </div>
+            {!isPro && filteredDirs.length > 20 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-amber-500/25 bg-amber-500/[0.06] px-5 py-4">
+                <div className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
+                  <Lock className="h-4 w-4 shrink-0 text-amber-500" />
+                  <span>
+                    {isZh
+                      ? `免费版展示前 20 个高权重导航站（还有 ${filteredDirs.length - 20} 个隐藏）· 升级 Pro 解锁全部 60+ 名单、CSV 导出与无限外链巡检`
+                      : `Free shows top 20 directories (${filteredDirs.length - 20} more available) · Upgrade to Pro for all 60+, CSV export & unlimited backlink checks`}
+                  </span>
+                </div>
+                <Link
+                  href="/pricing"
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  <span>{isZh ? "解锁全部 60+ · $5/月起" : "Unlock All 60+ · $5/mo"}</span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}
