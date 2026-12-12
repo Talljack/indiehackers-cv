@@ -357,9 +357,34 @@ export function HomeClient({
                   )}
                 </div>
               ) : (
-                <p className="mt-3.5 text-xs text-zinc-500">
-                  {dict.hero.subHint}
-                </p>
+                <div className="mt-3.5 space-y-2.5">
+                  <p className="text-xs text-zinc-500">
+                    {dict.hero.subHint}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href="/launch"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-emerald-500/40 hover:text-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-emerald-300"
+                    >
+                      <span>{locale === "zh" ? "🧭 新手 24 课 & 工具箱" : "🧭 24-Lesson Toolkit"}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        window.dispatchEvent(new Event("ihcv:open-agent"))
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/15 dark:text-emerald-300"
+                    >
+                      <span>{locale === "zh" ? "✨ 问独立开发 Agent" : "✨ Ask Indie Agent"}</span>
+                    </button>
+                    <Link
+                      href="/for-sale"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-amber-500/40 hover:text-amber-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-amber-300"
+                    >
+                      <span>{locale === "zh" ? "🏷️ 待售项目广场" : "🏷️ For-Sale Deals"}</span>
+                    </Link>
+                  </div>
+                </div>
               )}
 
               {/* Metrics Strip */}

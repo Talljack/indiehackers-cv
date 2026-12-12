@@ -91,6 +91,7 @@ export function IndieRoadmapPanel({
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>("val-1");
   const [copiedTaskId, setCopiedTaskId] = useState<string | null>(null);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -176,6 +177,66 @@ export function IndieRoadmapPanel({
             className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
+        </div>
+
+        {/* Collapsible 30-second Glossary for Beginners (zero clutter for veterans) */}
+        <div className="mt-3 border-t border-emerald-500/15 pt-2.5">
+          <button
+            type="button"
+            onClick={() => setGlossaryOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>
+              {isZh
+                ? "新手黑话 30 秒速查（MRR / MoR / DR / ASO / RLS / Webhook）"
+                : "30-Second Indie Glossary (MRR / MoR / DR / ASO / RLS / Webhook)"}
+            </span>
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 transition-transform",
+                glossaryOpen && "rotate-180"
+              )}
+            />
+          </button>
+          {glossaryOpen && (
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {(isZh
+                ? [
+                    ["MRR", "月经常性收入，衡量订阅 SaaS 赚钱能力的核心指标"],
+                    ["MoR", "名义商户收款（如 Creem/Paddle），无海外公司也能收美金并自动代缴税"],
+                    ["DR / DoFollow", "域名权重与传递权重的有效外链，决定 Google 愿不愿意收录你"],
+                    ["ASO", "App Store 搜索优化（标题/副标题/关键词），iOS 免费自然流量底座"],
+                    ["RLS", "Supabase 行级安全策略，防止用户通过接口读写别人的数据"],
+                    ["Webhook", "Stripe 付款成功后发给你服务器的通知，用来自动给用户开 Pro"],
+                    ["IAP / StoreKit 2", "苹果官方应用内购买，iOS 卖数字会员必须走这个通道"],
+                    ["MVP", "最小可行产品，14 天内只做 1 个核心付费闭环先上线验证"],
+                  ]
+                : [
+                    ["MRR", "Monthly Recurring Revenue — core metric for subscription SaaS"],
+                    ["MoR", "Merchant of Record (Creem/Paddle) — handles global VAT without a US LLC"],
+                    ["DR / DoFollow", "Domain Rating & link equity that helps Google index and rank your site"],
+                    ["ASO", "App Store Optimization — free organic search traffic for iOS apps"],
+                    ["RLS", "Row-Level Security in Supabase Postgres to protect user data"],
+                    ["Webhook", "Server callback from Stripe after payment to unlock Pro automatically"],
+                    ["IAP / StoreKit 2", "Apple's required in-app purchase system for digital iOS features"],
+                    ["MVP", "Minimum Viable Product — ship 1 core paid loop in <=14 days"],
+                  ]
+              ).map(([term, desc]) => (
+                <div
+                  key={term}
+                  className="rounded-xl border border-zinc-200/80 bg-white/85 px-3 py-2 text-[11px] dark:border-white/10 dark:bg-black/40"
+                >
+                  <div className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                    {term}
+                  </div>
+                  <div className="mt-0.5 text-zinc-600 dark:text-zinc-400">
+                    {desc}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
