@@ -42,6 +42,7 @@ const requestSchema = z.object({
 interface RagDoc {
   id: string;
   kind:
+    | "platform"
     | "story"
     | "maker"
     | "guide"
@@ -119,21 +120,103 @@ function extractTokens(input: string): string[] {
 
 function scoreDoc(doc: RagDoc, tokens: string[], rawQuery: string): number {
   const hay = doc.searchText;
+  const titleLower = doc.title.toLowerCase();
   let score = 0;
   const q = rawQuery.toLowerCase().trim();
-  if (q.length >= 2 && hay.includes(q)) {
+  if (q.length >= 2 && titleLower.includes(q)) {
+    score += 18;
+  } else if (q.length >= 2 && hay.includes(q)) {
     score += 12;
   }
   for (const t of tokens) {
-    if (hay.includes(t)) {
+    if (titleLower.includes(t)) {
+      score += t.length >= 3 ? 6 : 4;
+    } else if (hay.includes(t)) {
       score += t.length >= 3 ? 3 : 1.5;
     }
+  }
+  // Boost platform docs strongly when user explicitly asks about indiehackers.cv
+  if (
+    doc.kind === "platform" &&
+    /indiehackers\.cv|本站|平台|工作台|dashboard|徽章|badge|widget|验证.*mrr|验证.*收入|pro.*权益/i.test(
+      q
+    )
+  ) {
+    score += 20;
   }
   return score;
 }
 
 async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
   const docs: RagDoc[] = [];
+
+  // Platform self-knowledge docs for indiehackers.cv (so the Agent answers platform usage accurately)
+  const platformDocs: Omit<RagDoc, "kind">[] = [
+    {
+      id: "platform:verify-mrr",
+      title:
+        locale === "zh"
+          ? "indiehackers.cv 收入验真（支持 Stripe / Creem / Paddle / LemonSqueezy / Polar / RevenueCat）"
+          : "indiehackers.cv Verified MRR (Stripe / Creem / Paddle / LemonSqueezy / Polar / RevenueCat)",
+      badge: locale === "zh" ? "平台功能" : "Platform",
+      href: "/dashboard",
+      searchText:
+        "indiehackers.cv 验证 收入 mrr verify stripe lemonsqueezy paddle creem polar revenuecat restricted key 只读 密钥 自动同步 微信 支付宝 收款码 6个月曲线 dashboard 工作台",
+      snippet:
+        locale === "zh"
+          ? "[indiehackers.cv Platform | /dashboard] 官方支持 6 大海外支付平台自动验证 MRR：Stripe、LemonSqueezy、Paddle、Creem、Polar、RevenueCat。在 /dashboard 的产品设置中填入对应平台的 Read-Only Restricted API Key（只读权限，AES-256 加密存储）即可自动拉取真实 MRR 与近 6 个月趋势曲线。目前不支持微信收款码/支付宝个人码自动验证（因无公开订阅 API），国内收入需手动填写并显示为自报（Self-Reported）。"
+          : "[indiehackers.cv Platform | /dashboard] Officially supports live MRR verification across 6 providers: Stripe, LemonSqueezy, Paddle, Creem, Polar, and RevenueCat. Paste a Read-Only Restricted API Key in /dashboard (AES-256 encrypted) to auto-sync Verified MRR and a 6-month revenue curve. Personal WeChat/Alipay QR codes are not supported for auto-verification.",
+    },
+    {
+      id: "platform:badges-widget",
+      title:
+        locale === "zh"
+          ? "GitHub README 动态 SVG 收入徽章与 1 行官网挂件"
+          : "GitHub README Live SVG MRR Badges & 1-Line Website Widget",
+      badge: locale === "zh" ? "平台功能" : "Platform",
+      href: "/dashboard",
+      searchText:
+        "indiehackers.cv github readme 徽章 badge svg 动态 挂件 widget embed /api/badge /api/widget 展示 mrr 信任背书 引流 ref dashboard",
+      snippet:
+        locale === "zh"
+          ? "[indiehackers.cv Platform | /dashboard] 内置防伪动态 SVG 徽章（实时读库，区分 Verified 与 Self-Reported）：个人总收入徽章 https://indiehackers.cv/api/badge/[username]，单产品徽章 https://indiehackers.cv/api/badge/[username]/[product]，在 /dashboard 一键复制 Markdown 即可贴进 GitHub README；另提供 1 行 Shadow-DOM 官网挂件（/api/widget/[username]），自带 ?ref= 流量归因。"
+          : "[indiehackers.cv Platform | /dashboard] Built-in DB-backed SVG trust badges (distinguishing Verified vs Self-Reported): profile badge at /api/badge/[username], product badge at /api/badge/[username]/[product] (1-click Markdown copy for GitHub README in /dashboard), plus a 1-line Shadow-DOM embeddable widget at /api/widget/[username] with ?ref= attribution.",
+    },
+    {
+      id: "platform:pricing-pro",
+      title:
+        locale === "zh"
+          ? "indiehackers.cv Free vs Pro / $39 早鸟终身版权益对比"
+          : "indiehackers.cv Free vs Pro ($5/mo, $29/yr) & $39 Lifetime",
+      badge: locale === "zh" ? "平台定价" : "Pricing",
+      href: "/pricing",
+      searchText:
+        "indiehackers.cv 定价 pricing free pro lifetime 终身 会员 权益 区别 差别 价格 5/mo 29/yr 39 自定义域名 custom domain 主题 terminal paper 联网 research",
+      snippet:
+        locale === "zh"
+          ? "[indiehackers.cv Platform | /pricing] Free 免费版含：个人履历页（Minimal 主题，Terminal/Paper 可免费预览）、3 篇旗舰完整故事、24 节教程全部正文 + Lv.1–2 模板、前 20 个首发目录、每日 10 次 Agent 提问（免登录可试 2 次）。Pro（$5/月 或 $29/年）与 $39 早鸟终身版解锁：全部付费案例与 Lv.3–6 实战模板、全部 60+ 首发目录与无限 AI 文案/外链检测、无限次 Agent + 实时联网 Research、Terminal/Paper 主题保存与自定义域名。"
+          : "[indiehackers.cv Platform | /pricing] Free includes Minimal theme (Terminal/Paper previewable), 3 flagship stories, all 24 guide readings + Lv.1-2 templates, top 20 launch directories, and 10 Agent queries/day (2 guest trials). Pro ($5/mo or $29/yr) & $39 Early-Bird Lifetime unlock all stories, Lv.3-6 templates, 60+ directories, unlimited Agent + Live Web Research, Terminal/Paper themes, and custom domains.",
+    },
+    {
+      id: "platform:for-sale-ship",
+      title:
+        locale === "zh"
+          ? "Micro-SaaS 挂牌出售、买家订阅提醒与周五战报"
+          : "Micro-SaaS For-Sale Marketplace, Deal Alerts & Friday Ship Feed",
+      badge: locale === "zh" ? "平台功能" : "Platform",
+      href: "/for-sale",
+      searchText:
+        "indiehackers.cv 出售 挂牌 卖掉 收购 for-sale deal alerts 买家 提醒 周五战报 friday ship feed streak 预约名单 waitlist",
+      snippet:
+        locale === "zh"
+          ? "[indiehackers.cv Platform | /for-sale] 开发者可在 /dashboard 把产品标记为 For Sale 并填写期望售价与 Verified MRR，自动展示在 /for-sale 交易大厅；买家可订阅 Deal Alerts 获取新挂牌提醒。另支持 Building 中产品开启 Waitlist 收集邮箱、每周发布周五战报（Ship Feed）累积连更 Streak 与海报分享。"
+          : "[indiehackers.cv Platform | /for-sale] Founders can list products For Sale from /dashboard with Verified MRR to appear on /for-sale; buyers can subscribe to Deal Alerts. Also includes Building MVP Waitlists and Friday Ship Feed streaks.",
+    },
+  ];
+  for (const pd of platformDocs) {
+    docs.push({ ...pd, kind: "platform" });
+  }
+
   const [stories, liveToolkitPayload] = await Promise.all([
     getMergedStories(),
     getLiveCuratedToolkitItems().catch(() => ({ items: [], updatedAt: null })),
@@ -440,12 +523,14 @@ function selectTopDocs(docs: RagDoc[], question: string): RagDoc[] {
   const counts: Record<string, number> = {};
   for (const item of positive) {
     const bucket =
-      item.doc.kind === "story" || item.doc.kind === "maker"
-        ? "case"
-        : item.doc.kind === "guide"
-          ? "deepGuide"
-          : "toolkit";
-    const limit = bucket === "case" ? 3 : bucket === "deepGuide" ? 3 : 3;
+      item.doc.kind === "platform"
+        ? "platform"
+        : item.doc.kind === "story" || item.doc.kind === "maker"
+          ? "case"
+          : item.doc.kind === "guide"
+            ? "deepGuide"
+            : "toolkit";
+    const limit = bucket === "platform" ? 3 : 3;
     if ((counts[bucket] || 0) >= limit) continue;
     picked.push(item.doc);
     counts[bucket] = (counts[bucket] || 0) + 1;
