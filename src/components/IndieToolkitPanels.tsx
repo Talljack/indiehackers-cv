@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowUpRight,
+  BookOpen,
   Bot,
   Check,
   CheckCircle2,
@@ -31,6 +32,7 @@ import {
   type ToolkitCategory,
 } from "@/data/indie-toolkit";
 import { ROADMAP_TASK_SOPS } from "@/data/roadmap-sops";
+import { getGuideSlugForTask } from "@/data/roadmap-guides-index";
 import { cn } from "@/lib/utils";
 
 const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";
@@ -149,9 +151,19 @@ export function IndieRoadmapPanel({
                 : "Check off each milestone as you go (saved locally). Complete all 6 stages to go from idea to USD revenue, compounding growth, and exit."}
             </p>
           </div>
-          <div className="font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
-            {doneCount} / {totalTasks}{" "}
-            <span className="text-xs font-normal text-zinc-500">({pct}%)</span>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/launch/guides/find-profitable-indie-niches"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-400"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>{isZh ? "从第 1 课开始学" : "Start Lesson 1"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+            <div className="font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+              {doneCount} / {totalTasks}{" "}
+              <span className="text-xs font-normal text-zinc-500">({pct}%)</span>
+            </div>
           </div>
         </div>
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
@@ -205,6 +217,7 @@ export function IndieRoadmapPanel({
                   {stage.tasks.map((task) => {
                     const checked = checkedIds.includes(task.id);
                     const isExpanded = expandedTaskId === task.id;
+                    const guideHref = `/launch/guides/${getGuideSlugForTask(task.id)}`;
                     const quickAction: TaskQuickAction | null =
                       task.actionTab && task.actionLabel
                         ? {
@@ -383,6 +396,16 @@ export function IndieRoadmapPanel({
                             })()}
 
                             <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <Link
+                                href={guideHref}
+                                className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500 px-3 text-[11px] font-bold text-zinc-950 transition-colors hover:bg-emerald-400"
+                              >
+                                <BookOpen className="h-3 w-3" />
+                                <span>
+                                  {isZh ? "进入完整实操教程" : "Read Full Lesson"}
+                                </span>
+                                <ArrowUpRight className="h-3 w-3" />
+                              </Link>
                               {quickAction?.tab && (
                                 <button
                                   type="button"

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CURATED_MAKERS } from "@/data/curated-makers";
+import { ROADMAP_GUIDES } from "@/data/roadmap-guides-index";
 import { getMergedStories } from "@/lib/stories";
 
 export const revalidate = 3600;
@@ -76,5 +77,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...storyRoutes, ...profileRoutes];
+  const guideRoutes: MetadataRoute.Sitemap = ROADMAP_GUIDES.map((g) => ({
+    url: `${baseUrl}/launch/guides/${g.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
+
+  return [...staticRoutes, ...guideRoutes, ...storyRoutes, ...profileRoutes];
 }
