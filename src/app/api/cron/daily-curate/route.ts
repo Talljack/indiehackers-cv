@@ -44,6 +44,7 @@ const BLOCKED_HOSTS = new Set([
 ]);
 
 const CODE_HOST_RE = /^(github\.com|gitlab\.com|codeberg\.org|npmjs\.com|pypi\.org|crates\.io)$/i;
+const INTERVIEW_HOST_RE = /(^|\.)(indiehackers\.com|starterstory\.com|failory\.com)$/i;
 const COMMERCIAL_RE =
   /\b(mrr|arr|revenue|paying|customers|saas|pricing|stripe|bootstrapped|indie|profit|profitable|subscription|lifetime|sold|acquired|exit|micro-saas|\$\d[\d,]*(?:k|\/mo|\/month|\/yr)?)\b/i;
 const STRONG_MONETIZATION_RE =
@@ -65,7 +66,7 @@ function normalizeProductKey(rawUrl?: string | null): string | null {
   try {
     const u = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
     const host = u.hostname.replace(/^www\./i, "").toLowerCase();
-    if (CODE_HOST_RE.test(host)) {
+    if (CODE_HOST_RE.test(host) || INTERVIEW_HOST_RE.test(host)) {
       const segs = u.pathname
         .split("/")
         .map((s) => s.trim().toLowerCase())
@@ -340,79 +341,92 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
 
   const dayIndex = Math.floor(Date.now() / 86_400_000);
   const queryPool = [
-    `"MRR" OR "/month" solo founder micro-SaaS case study`,
-    `"how I built" "MRR" bootstrapped SaaS founder interview`,
-    `solo developer profitable SaaS "$k/month" OR "MRR" growth story`,
-    `micro-SaaS founder "$k MRR" first customers pricing breakdown`,
+    `site:starterstory.com/stories solo founder SaaS "/month" OR "MRR"`,
+    `site:failory.com/interview bootstrapped SaaS founder "MRR" OR "/month"`,
+    `site:indiehackers.com/post "how I grew" OR "reached $" "MRR" solo SaaS`,
+    `site:starterstory.com/stories micro-SaaS developer "$k/month"`,
+    `site:failory.com/interview indie hacker profitable app revenue`,
+    `site:indiehackers.com/article bootstrapped founder "MRR" SaaS`,
   ];
   const queries = [
     queryPool[dayIndex % queryPool.length],
     queryPool[(dayIndex + 1) % queryPool.length],
+    queryPool[(dayIndex + 2) % queryPool.length],
   ];
 
   const REVENUE_NUM_RE =
     /\$\s?\d[\d,.]*\s*(?:k|m)?\s*(?:\/\s?mo|\/month|mrr|arr|per month|a month|revenue)/i;
   const LISTICLE_RE =
-    /\b(?:top\s+\d+|\d+\s+(?:best|profitable|ideas|examples|tools|micro-saas|startups)|best\s+micro[- ]?saas|saas\s+ideas|startup\s+ideas|roundup|listicle|ideas\s+for\s+solopreneurs)\b/i;
+    /\b(?:top\s+\d+|\d+\s+(?:best|profitable|ideas|examples|tools|micro-saas|startups)|best\s+micro[- ]?saas|saas\s+ideas|startup\s+ideas|roundup|listicle|ideas\s+for\s+solopreneurs|this\s+week\s+in|weekly\s+(?:roundup|digest|recap)|newsletter)\b/i;
 
   const list: Candidate[] = [];
-  for (const q of queries) {
-    try {
-      const res = await fetch("https://api.tavily.com/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          api_key: apiKey,
-          query: q,
-          include_domains: [
-            "starterstory.com",
-            "indiehackers.com",
-            "failory.com",
-          ],
-          search_depth: "basic",
-          max_results: 6,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) continue;
-      const data = (await res.json()) as {
-        results?: {
-          title?: string;
-          url?: string;
-          content?: string;
-          score?: number;
-        }[];
-      };
-      for (const item of data.results ?? []) {
-        if (!item.url || !item.title || !item.content) continue;
-        const combined = `${item.title} ${item.content}`;
-        if (!REVENUE_NUM_RE.test(combined)) continue;
-        // Skip generic listicles, idea roundups & non-story directory pages
-        if (LISTICLE_RE.test(item.title) || LISTICLE_RE.test(item.url)) {
-          continue;
-        }
-        if (/\/ideas\/|\/blog\/|\/articles\/|\/best-|\/explore/i.test(item.url)) {
-          continue;
-        }
-        const host = normalizeHost(item.url);
-        if (!host) continue;
-        list.push({
-          sourceName: "Tavily (Proven MRR)",
-          sourceId: `tavily-${host}-${item.title.slice(0, 24)}`,
-          title: item.title.trim(),
-          productUrl: item.url,
-          discussionUrl: item.url,
-          author: "Verified Indie Founder",
-          points: Math.round((item.score || 0.8) * 100),
-          comments: 10,
-          rawText: item.content.slice(0, 2200),
-          score: 260 + Math.round((item.score || 0.5) * 40),
+  const seenUrls = new Set<string>();
+  await Promise.all(
+    queries.map(async (q) => {
+      try {
+        const res = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            api_key: apiKey,
+            query: q,
+            include_domains: [
+              "starterstory.com",
+              "indiehackers.com",
+              "failory.com",
+            ],
+            search_depth: "basic",
+            max_results: 8,
+          }),
+          signal: AbortSignal.timeout(10000),
         });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          results?: {
+            title?: string;
+            url?: string;
+            content?: string;
+            score?: number;
+          }[];
+        };
+        for (const item of data.results ?? []) {
+          if (!item.url || !item.title || !item.content) continue;
+          const clean = cleanProductUrl(item.url);
+          if (seenUrls.has(clean)) continue;
+          seenUrls.add(clean);
+          const combined = `${item.title} ${item.content}`;
+          if (!REVENUE_NUM_RE.test(combined)) continue;
+          // Skip generic listicles, weekly digests, idea roundups & non-story directory pages
+          if (LISTICLE_RE.test(item.title) || LISTICLE_RE.test(item.url)) {
+            continue;
+          }
+          if (
+            /\/ideas\/|\/blog\/|\/articles\/|\/best-|\/explore|\/cemetery/i.test(
+              item.url
+            )
+          ) {
+            continue;
+          }
+          const host = normalizeHost(item.url);
+          if (!host) continue;
+          list.push({
+            sourceName: "Tavily (Proven MRR)",
+            sourceId: `tavily-${host}-${item.title.slice(0, 24)}`,
+            title: item.title.trim(),
+            productUrl: clean,
+            discussionUrl: clean,
+            author: "Verified Indie Founder",
+            points: Math.round((item.score || 0.8) * 100),
+            comments: 10,
+            rawText: item.content.slice(0, 2200),
+            score: 260 + Math.round((item.score || 0.5) * 40),
+          });
+        }
+      } catch {
+        // non-blocking fallback
       }
-    } catch {
-      // non-blocking fallback
-    }
-  }
+    })
+  );
   return list;
 }
 
@@ -756,7 +770,7 @@ async function runDailyCurate(request: Request) {
   ];
   const rejectedLog: string[] = [];
 
-  for (const entry of enriched.slice(0, 3)) {
+  for (const entry of enriched.slice(0, 6)) {
     const { candidate, site } = entry;
     const candidateHost = normalizeHost(candidate.productUrl) || "";
     const isCodeRepo = CODE_HOST_RE.test(candidateHost);
@@ -836,14 +850,12 @@ async function runDailyCurate(request: Request) {
         safeSlug = `${safeSlug}-${Date.now().toString().slice(-4)}`;
       }
 
-      const interviewHostRe =
-        /(^|\.)(indiehackers\.com|starterstory\.com|failory\.com)$/i;
       const pickRealProductUrl = (aiUrl: unknown, fallbackUrl: string) => {
         const fallbackClean = cleanProductUrl(fallbackUrl);
         if (typeof aiUrl === "string" && /^https?:\/\//i.test(aiUrl.trim())) {
           const aiClean = cleanProductUrl(aiUrl.trim());
           const aiHost = normalizeHost(aiClean) || "";
-          if (aiHost && !interviewHostRe.test(aiHost)) {
+          if (aiHost && !INTERVIEW_HOST_RE.test(aiHost)) {
             return aiClean;
           }
         }
