@@ -189,32 +189,57 @@ async function fetchHnQuery(
 }
 
 async function fetchHnCandidates(): Promise<Candidate[]> {
-  const since30d = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
-  const [mrrStories, saasShow, pricingShow, generalShow] = await Promise.all([
-    fetchHnQuery(
-      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=MRR&numericFilters=points>8,created_at_i>${since30d}&hitsPerPage=20`,
-      "Show HN (MRR)",
-      35
-    ),
-    fetchHnQuery(
-      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=SaaS&numericFilters=points>12,created_at_i>${since30d}&hitsPerPage=20`,
-      "Show HN (SaaS)",
-      25
-    ),
-    fetchHnQuery(
-      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=pricing&numericFilters=points>12,created_at_i>${since30d}&hitsPerPage=20`,
-      "Show HN (Monetized)",
-      25
-    ),
-    fetchHnQuery(
-      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&numericFilters=points>25&hitsPerPage=25`,
-      "Show HN",
-      0
-    ),
-  ]);
+  const since60d = Math.floor(Date.now() / 1000) - 60 * 24 * 60 * 60;
+  const since14d = Math.floor(Date.now() / 1000) - 14 * 24 * 60 * 60;
+  const [mrrShow, saasShow, pricingShow, stripeShow, customersShow, subShow, generalShow] =
+    await Promise.all([
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=MRR&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
+        "Show HN (MRR)",
+        35
+      ),
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=SaaS&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
+        "Show HN (SaaS)",
+        30
+      ),
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=pricing&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
+        "Show HN (Pricing)",
+        30
+      ),
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=Stripe&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
+        "Show HN (Stripe)",
+        30
+      ),
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=customers&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
+        "Show HN (Customers)",
+        25
+      ),
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=subscription&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
+        "Show HN (Subscription)",
+        25
+      ),
+      fetchHnQuery(
+        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&numericFilters=points>20,created_at_i>${since14d}&hitsPerPage=20`,
+        "Show HN",
+        -15
+      ),
+    ]);
 
   const byId = new Map<string, Candidate>();
-  for (const c of [...mrrStories, ...saasShow, ...pricingShow, ...generalShow]) {
+  for (const c of [
+    ...mrrShow,
+    ...saasShow,
+    ...pricingShow,
+    ...stripeShow,
+    ...customersShow,
+    ...subShow,
+    ...generalShow,
+  ]) {
     const prev = byId.get(c.sourceId);
     if (!prev || c.score > prev.score) {
       byId.set(c.sourceId, c);
@@ -329,15 +354,23 @@ async function fetchHnItemDetails(objectId: string): Promise<string> {
 async function fetchWebsiteAnalysis(url: string): Promise<{
   excerpt: string;
   hasMonetizationSignals: boolean;
+  signalCount: number;
   signalsSummary: string;
 }> {
+  const host = normalizeHost(url) || "";
+  const isCodeRepo = CODE_HOST_RE.test(host);
   try {
     const res = await fetch(url, {
-      headers: { "User-Agent": "indiehackers.cv-daily-curator/2.0" },
-      signal: AbortSignal.timeout(6000),
+      headers: { "User-Agent": "indiehackers.cv-daily-curator/2.1" },
+      signal: AbortSignal.timeout(4500),
     });
     if (!res.ok) {
-      return { excerpt: "", hasMonetizationSignals: false, signalsSummary: "" };
+      return {
+        excerpt: "",
+        hasMonetizationSignals: false,
+        signalCount: 0,
+        signalsSummary: "",
+      };
     }
     const html = await res.text();
     const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || "";
@@ -353,27 +386,36 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
       .trim()
       .slice(0, 2200);
 
+    // Never treat code hosting platform chrome (e.g. GitHub's /pricing nav link) as product monetization
     const signals: string[] = [];
-    if (/href=["'][^"']*\/pricing\b|>\s*pricing\s*</i.test(html)) {
-      signals.push("Pricing Page");
-    }
-    if (/\$\s?\d+(?:\.\d{1,2})?\s?(?:\/\s?mo|\/month|per month|\/yr|\/year|lifetime|one-time)/i.test(body)) {
-      signals.push("Public Subscription/Lifetime Price");
-    }
-    if (/start free trial|upgrade to pro|buy now|subscribe now|choose a plan|pro plan/i.test(body)) {
-      signals.push("Commercial CTA");
-    }
-    if (/stripe\.com|lemonsqueezy|paddle|creem\.io|gumroad\.com/i.test(html)) {
-      signals.push("Payment Gateway Detected");
+    if (!isCodeRepo) {
+      if (/href=["'][^"']*\/pricing\b|>\s*pricing\s*</i.test(html)) {
+        signals.push("Pricing Page");
+      }
+      if (/\$\s?\d+(?:\.\d{1,2})?\s?(?:\/\s?mo|\/month|per month|\/yr|\/year|lifetime|one-time)/i.test(body)) {
+        signals.push("Public Subscription/Lifetime Price");
+      }
+      if (/start free trial|upgrade to pro|buy now|subscribe now|choose a plan|pro plan|order now/i.test(body)) {
+        signals.push("Commercial CTA");
+      }
+      if (/stripe\.com|lemonsqueezy|paddle|creem\.io|gumroad\.com/i.test(html)) {
+        signals.push("Payment Gateway Detected");
+      }
     }
 
     return {
       excerpt: `Website Title: ${title}\nMeta Description: ${desc}\nExcerpt: ${body}`,
       hasMonetizationSignals: signals.length > 0,
+      signalCount: signals.length,
       signalsSummary: signals.join(" · "),
     };
   } catch {
-    return { excerpt: "", hasMonetizationSignals: false, signalsSummary: "" };
+    return {
+      excerpt: "",
+      hasMonetizationSignals: false,
+      signalCount: 0,
+      signalsSummary: "",
+    };
   }
 }
 
@@ -579,7 +621,7 @@ async function runDailyCurate(request: Request) {
       return !existingProductKeys.has(productKey);
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
+    .slice(0, 12);
 
   if (rawCandidates.length === 0) {
     await sendDailyCurateAlertEmail({
@@ -595,9 +637,9 @@ async function runDailyCurate(request: Request) {
 
   // 3. Probe top candidates' live websites to boost truly commercialized SaaS products
   const enriched = await Promise.all(
-    rawCandidates.slice(0, 5).map(async (c) => {
+    rawCandidates.slice(0, 10).map(async (c) => {
       const site = await fetchWebsiteAnalysis(c.productUrl);
-      const boostedScore = c.score + (site.hasMonetizationSignals ? 75 : 0);
+      const boostedScore = c.score + site.signalCount * 65;
       return { candidate: c, site, boostedScore };
     })
   );
