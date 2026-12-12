@@ -34,6 +34,42 @@
       "failedIds": [
         "d4-04-raise-price"
       ]
+    },
+    {
+      "ranAt": "2026-12-12T15:37:34.181Z",
+      "datasetVersion": "2.0.0",
+      "commit": "9e56cb2",
+      "target": "https://indiehackers.cv",
+      "note": "20-judge-verified",
+      "passed": 53,
+      "total": 54,
+      "passRate": 98.1,
+      "avgLatencyMs": 3176,
+      "judgeFails": {
+        "01_http_200": 0,
+        "02_json_fields": 0,
+        "03_no_fallback": 0,
+        "04_followups_contract": 0,
+        "05_answer_max_len": 0,
+        "06_answer_min_len": 1,
+        "07_chip_max_len": 0,
+        "08_markdown_balance": 0,
+        "09_fact_must_match": 0,
+        "10_no_forbidden_claim": 0,
+        "11_no_internal_leak": 0,
+        "12_idiomatic_terms": 0,
+        "13_ref_count_bounds": 0,
+        "14_ref_entity_dedup": 0,
+        "15_web_source_bounds": 0,
+        "16_offtopic_guardrail": 0,
+        "17_empathy_lead": 0,
+        "18_cliche_blacklist": 0,
+        "19_multiturn_retention": 1,
+        "20_quota_latency_sla": 0
+      },
+      "failedIds": [
+        "d6-06-multiturn-creem"
+      ]
     }
   ]
 }
