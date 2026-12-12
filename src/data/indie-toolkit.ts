@@ -803,8 +803,248 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
       zh: "做 Paywall 和首屏前先看 5 个同类赚钱产品的真实截屏，转化率直接翻倍。",
     },
   },
+  {
+    id: "21st-dev",
+    category: "design",
+    name: "21st.dev (AI UI Component Registry)",
+    url: "https://21st.dev",
+    badge: { en: "Community UI Blocks", zh: "高审美组件市场" },
+    freeTier: { en: "Free open blocks", zh: "大量开源组件免费复制" },
+    summary: {
+      en: "Curated shadcn/Tailwind hero sections, pricing tables, bento grids & interactive controls with 1-click install.",
+      zh: "高质量 shadcn/Tailwind 落地页组件市场（定价表、Hero、交互卡片），支持一键复制或 CLI 安装。",
+    },
+    whenToUse: {
+      en: "When you want a polished pricing section or bento showcase in 5 minutes.",
+      zh: "想 5 分钟把定价页、案例区或功能区做出高质感，直接去挑组件改字。",
+    },
+  },
+  {
+    id: "superwall-ios",
+    category: "ios",
+    name: "Superwall (iOS Paywall A/B Testing)",
+    url: "https://superwall.com",
+    badge: { en: "Paywall Optimization", zh: "iOS 付费墙热更新" },
+    freeTier: { en: "Free up to 250 conversions/mo", zh: "月转化 250 单内免费" },
+    summary: {
+      en: "Remotely swap iOS paywall copy, pricing & trial offers and run A/B tests without waiting for App Store review.",
+      zh: "无需重新提审 App Store，云端直接热更新 iOS 付费墙文案、价格与试用方案并做 A/B 测试。",
+    },
+    whenToUse: {
+      en: "Once your iOS app has steady daily downloads, paywall A/B testing often lifts revenue 30–80%.",
+      zh: "iOS 有稳定自然下载后接入，调一轮付费墙转化率常能直接涨 30–80%。",
+    },
+  },
+  {
+    id: "telemetrydeck-ios",
+    category: "ios",
+    name: "TelemetryDeck (Privacy-First iOS Analytics)",
+    url: "https://telemetrydeck.com",
+    badge: { en: "iOS Analytics", zh: "隐私友好 iOS 埋点" },
+    freeTier: { en: "100k signals/mo Free", zh: "每月 10 万次事件免费" },
+    summary: {
+      en: "Zero-PII Swift analytics SDK that keeps your App Store Privacy Nutrition Label clean.",
+      zh: "专为 Swift/iOS 设计的轻量零隐私追踪埋点，不触发繁琐的 App Store 隐私弹窗。",
+    },
+    whenToUse: {
+      en: "Track onboarding drop-off & paywall view-to-purchase rate without bloated Firebase SDK.",
+      zh: "不想塞臃肿的 Firebase SDK 又想看新手引导和付费墙转化漏斗时的最佳选择。",
+    },
+  },
+  {
+    id: "openrouter-helicone",
+    category: "ai_cost",
+    name: "OpenRouter + Helicone",
+    url: "https://openrouter.ai",
+    badge: { en: "Multi-Model & Cost Guard", zh: "多模型路由与账单监控" },
+    freeTier: { en: "Pay-as-you-go · Helicone 10k req Free", zh: "按量付费 · Helicone 免费 1 万次/月" },
+    summary: {
+      en: "One OpenAI-compatible API key to switch between DeepSeek, Gemini Flash & Claude, with live per-user cost tracking.",
+      zh: "一把 Key 统一调用 DeepSeek / Gemini / Claude 方便比价降本，配合 Helicone 实时监控单用户 Token 成本。",
+    },
+    whenToUse: {
+      en: "Use when routing different tasks to different price-tier models or tracking gross margin per user.",
+      zh: "需要按任务灵活切便宜模型、或者怕某几个重度用户把 API 利润吃光时必接。",
+    },
+  },
+  {
+    id: "polar-sh",
+    category: "global",
+    name: "Polar.sh (Developer-First MoR)",
+    url: "https://polar.sh",
+    badge: { en: "Open-Source MoR", zh: "开发者友好 MoR 收款" },
+    freeTier: { en: "4% + $0.40 per tx", zh: "每笔 4% + $0.40（无月费）" },
+    summary: {
+      en: "Merchant of Record built for SaaS & developer tools with automatic global tax, license keys & GitHub sponsor perks.",
+      zh: "专为开发者与 SaaS 打造的 MoR 收款平台，自动代缴全球税、自带 License Key 与用量计费。",
+    },
+    whenToUse: {
+      en: "Great alternative to Creem/LemonSqueezy if you sell dev tools, desktop apps, or API usage.",
+      zh: "卖开发者工具、桌面软件 License 或按量计费 AI SaaS 时非常顺手。",
+    },
+  },
 
-  // Agent Skills
+  // Agent Skills & MCP Servers
+  {
+    id: "skill-obra-superpowers",
+    category: "skills",
+    name: "obra/superpowers",
+    url: "https://github.com/obra/superpowers",
+    badge: { en: "Engineering Workflow Skill", zh: "最火工程工作流 Skill" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源免费" },
+    summary: {
+      en: "Turns Claude Code / Cursor into a disciplined engineer: forces brainstorming, writing plans, TDD, and systematic debugging.",
+      zh: "X 与 GitHub 上口碑第一的 Agent 工程套件，强制 AI 先头脑风暴、写计划、TDD 再系统化排错，彻底告别乱改代码。",
+    },
+    whenToUse: {
+      en: "Install globally before starting any non-trivial feature or refactor.",
+      zh: "独立开发者全局必装，做复杂功能或大重构时能减少 70% 返工。",
+    },
+  },
+  {
+    id: "skill-awesome-agent-skills",
+    category: "skills",
+    name: "JackyST0/awesome-agent-skills",
+    url: "https://github.com/JackyST0/awesome-agent-skills",
+    badge: { en: "Skills Directory", zh: "Agent Skills 精选大全" },
+    freeTier: { en: "Open Source Index", zh: "开源持续更新" },
+    summary: {
+      en: "Curated catalog of verified SKILL.md packs for Claude Code, Cursor & Copilot across Dev, Testing, Design, Writing & Ops.",
+      zh: "跨 Claude Code / Cursor / Copilot 的高质量 Skills 分类导航库，按开发、测试、设计、写作、部署清晰归档。",
+    },
+    whenToUse: {
+      en: "Bookmark as your go-to hub whenever you need a battle-tested Skill for a new domain.",
+      zh: "每次需要某个垂直领域的好用 Skill 时，先来这里淘经过社区验证的现成包。",
+    },
+  },
+  {
+    id: "skill-mattpocock",
+    category: "skills",
+    name: "mattpocock/skills",
+    url: "https://github.com/mattpocock/skills",
+    badge: { en: "TypeScript & Arch Skills", zh: "TS 与架构实战 Skills" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源免费" },
+    summary: {
+      en: "Pragmatic everyday engineering skills from Matt Pocock (architecture review, tight diffs, clean TypeScript refactoring).",
+      zh: "TypeScript 大神 Matt Pocock 自用的日常工程 Skills，专治 AI 写过度抽象代码和乱改无关文件。",
+    },
+    whenToUse: {
+      en: "Ideal for Next.js / TypeScript solo founders who want clean, maintainable codebases.",
+      zh: "写 Next.js / TypeScript SaaS 时常驻，保持代码库干净好维护。",
+    },
+  },
+  {
+    id: "skill-awesome-claude-code",
+    category: "skills",
+    name: "hesreallyhim/awesome-claude-code",
+    url: "https://github.com/hesreallyhim/awesome-claude-code",
+    badge: { en: "Claude Code Hub", zh: "Claude Code 生态宝库" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源免费" },
+    summary: {
+      en: "Community's top collection of Claude Code skills, slash commands, hooks, status lines & multi-agent workflows.",
+      zh: "全网最全的 Claude Code Skills、Hooks、自定义命令与状态栏插件合集。",
+    },
+    whenToUse: {
+      en: "Explore hooks & slash commands here to automate linting, tests & git releases.",
+      zh: "想把代码检查、自动测试、发版做成一键斜杠命令时必逛。",
+    },
+  },
+  {
+    id: "skill-taste-design",
+    category: "skills",
+    name: "Leonxlnx/taste-skill",
+    url: "https://github.com/Leonxlnx/taste-skill",
+    badge: { en: "Anti-Slop UI Skill", zh: "反 AI 味高级审美 Skill" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源免费" },
+    summary: {
+      en: "Injects strict typography, spacing & art direction guardrails so AI stops generating generic purple-gradient slop.",
+      zh: "专门消除 AI 前端“廉价模板感”，强约束字号层级、留白节奏与克制配色。",
+    },
+    whenToUse: {
+      en: "Trigger when building SaaS landing pages, pricing tables, or marketing sites.",
+      zh: "做官网首页、定价页或产品展示页前启用，视觉高级感立竿见影。",
+    },
+  },
+  {
+    id: "mcp-context7",
+    category: "skills",
+    name: "Context7 MCP",
+    url: "https://github.com/upstash/context7",
+    badge: { en: "Live Docs MCP", zh: "最新官方文档防幻觉 MCP" },
+    freeTier: { en: "Free Open MCP", zh: "免费开源" },
+    summary: {
+      en: "Injects real-time, version-accurate docs for Next.js, Supabase, Stripe, Tailwind & Swift into your AI agent context.",
+      zh: "实时拉取 Next.js / Supabase / Stripe / Tailwind 最新版本官方文档注入上下文，彻底解决 AI 写旧版废弃 API 的通病。",
+    },
+    whenToUse: {
+      en: "Keep enabled in every Cursor / Claude Code workspace — lightweight and saves hours of debugging.",
+      zh: "每个开发工作区都建议常驻，极省 Token 且大幅降低 API 报错。",
+    },
+  },
+  {
+    id: "mcp-playwright",
+    category: "skills",
+    name: "Playwright MCP (Official)",
+    url: "https://github.com/microsoft/playwright-mcp",
+    badge: { en: "Browser QA MCP", zh: "浏览器自动验收 MCP" },
+    freeTier: { en: "100% Open Source", zh: "微软官方开源免费" },
+    summary: {
+      en: "Lets your AI agent open a real browser, click buttons, test login/checkout flows, and inspect console/network errors.",
+      zh: "让 AI 自己打开浏览器点按钮、测登录/支付流程、抓控制台报错和 390px 手机端布局。",
+    },
+    whenToUse: {
+      en: "Run autonomous E2E verification before every production deploy so you don't ship broken buttons.",
+      zh: "单人开发没有测试团队时，上线前让 AI 用 Playwright 自动跑一遍核心路径。",
+    },
+  },
+  {
+    id: "mcp-supabase",
+    category: "skills",
+    name: "Supabase MCP (Official)",
+    url: "https://supabase.com/docs/guides/getting-started/mcp",
+    badge: { en: "Database MCP", zh: "Supabase 官方 MCP" },
+    freeTier: { en: "Free Official MCP", zh: "官方免费" },
+    summary: {
+      en: "Connects your agent directly to Postgres schemas, RLS policies, migrations & logs (use read-only mode by default).",
+      zh: "让 AI 直接查看表结构、检查 RLS 权限策略和执行迁移（日常建议开启只读模式，上线前再开写权限）。",
+    },
+    whenToUse: {
+      en: "Essential for auditing RLS policies and debugging production database issues in seconds.",
+      zh: "查表结构、排查 RLS 报错或写 Postgres 触发器时效率翻倍。",
+    },
+  },
+  {
+    id: "mcp-github-firecrawl",
+    category: "skills",
+    name: "GitHub MCP + Firecrawl MCP",
+    url: "https://github.com/github/github-mcp-server",
+    badge: { en: "Repo & Web Research MCP", zh: "代码库与全网抓取 MCP" },
+    freeTier: { en: "GitHub Free · Firecrawl Free Tier", zh: "GitHub 免费 · Firecrawl 有免费档" },
+    summary: {
+      en: "GitHub MCP automates PRs/Issues/Actions; Firecrawl turns any live competitor website into clean Markdown for research.",
+      zh: "GitHub MCP 管 PR/Issue/CI；Firecrawl 把任意竞品网页或文档干净转成 Markdown 喂给 AI 做竞品分析。",
+    },
+    whenToUse: {
+      en: "Pair them for fast competitor teardown, automated releases & documentation sync.",
+      zh: "做竞品深度调研、自动化发版与文档同步时非常强。",
+    },
+  },
+  {
+    id: "skill-wshobson-agents",
+    category: "skills",
+    name: "wshobson/agents & planning-with-files",
+    url: "https://github.com/wshobson/agents",
+    badge: { en: "Multi-IDE & Memory Skill", zh: "跨 IDE 与防遗忘规划" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源免费" },
+    summary: {
+      en: "Portable markdown agent packs across Claude Code/Cursor/Codex, plus persistent file-based planning to survive /compact.",
+      zh: "一套 Markdown 同时适配 Claude Code / Cursor / Codex，并用本地计划文件对抗长对话上下文丢失。",
+    },
+    whenToUse: {
+      en: "Use on multi-day SaaS builds so your agent never forgets architecture decisions across sessions.",
+      zh: "做跨多天的大型功能迭代时，保证新开会话也能无缝衔接进度。",
+    },
+  },
   {
     id: "skill-ui-ux",
     category: "skills",

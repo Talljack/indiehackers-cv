@@ -7,6 +7,7 @@ import {
   sendDailyCurateReportEmail,
 } from "@/lib/email";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { runDailyToolkitCuration } from "@/lib/toolkit-curator";
 import { slugifyUsername } from "@/lib/utils";
 import type { StoryCategory } from "@/types/profile";
 
@@ -830,6 +831,13 @@ async function runDailyCurate(request: Request) {
         promoX,
       }).catch(() => ({ sent: false }));
 
+      // Also run daily AI toolkit & Agent Skills curation (non-blocking if it fails)
+      const toolkitResult = await runDailyToolkitCuration(3).catch(() => ({
+        ok: false,
+        added: [],
+        totalCurated: 0,
+      }));
+
       return NextResponse.json({
         ok: true,
         provider: "deepseek",
@@ -844,6 +852,7 @@ async function runDailyCurate(request: Request) {
         headlineEn,
         rejectedCandidates: rejectedLog,
         adminEmailed: emailRes.sent,
+        toolkitCuratedAdded: toolkitResult.added.length,
         ranAt: new Date().toISOString(),
       });
     } catch (err) {

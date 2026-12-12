@@ -475,20 +475,48 @@ export function IndieRoadmapPanel({
 
 export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   const [cat, setCat] = useState<"all" | ToolkitCategory>("all");
+  const [allItems, setAllItems] = useState<
+    Array<
+      (typeof TOOLKIT_ITEMS)[number] & {
+        isAiCurated?: boolean;
+        stars?: number;
+        source?: string;
+      }
+    >
+  >(TOOLKIT_ITEMS);
+  const [curatedCount, setCuratedCount] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/toolkit")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.items) && data.items.length > 0) {
+          setAllItems(data.items);
+          setCuratedCount(Number(data.curatedCount || 0));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const categories: {
     key: "all" | ToolkitCategory;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { key: "all", label: isZh ? "全部推荐" : "All", icon: Wrench },
+    { key: "all", label: isZh ? `全部推荐 (${allItems.length})` : `All (${allItems.length})`, icon: Wrench },
     { key: "channels", label: isZh ? "推广渠道详解" : "Growth Channels", icon: Megaphone },
     { key: "global", label: isZh ? "出海与收款" : "Global & Payments", icon: Globe },
     { key: "ios", label: isZh ? "iOS 独立开发" : "iOS Indie", icon: Smartphone },
     { key: "ai_cost", label: isZh ? "AI API 与控本" : "AI & Cost Control", icon: Cpu },
     { key: "ops_risk", label: isZh ? "监控与风控" : "Ops & Risk", icon: ShieldAlert },
     { key: "design", label: isZh ? "UI 与组件库" : "Design & UI", icon: Palette },
-    { key: "skills", label: isZh ? "好用 Skills" : "Agent Skills", icon: Sparkles },
+    {
+      key: "skills",
+      label: isZh
+        ? `好用 Skills & MCP (${allItems.filter((i) => i.category === "skills").length})`
+        : `Skills & MCP (${allItems.filter((i) => i.category === "skills").length})`,
+      icon: Sparkles,
+    },
   ];
 
   const [channelRegion, setChannelRegion] = useState<"all" | "global" | "cn">("all");
@@ -504,15 +532,32 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   const filteredItems = useMemo(
     () =>
       cat === "all"
-        ? TOOLKIT_ITEMS
+        ? allItems
         : cat === "channels"
           ? []
-          : TOOLKIT_ITEMS.filter((item) => item.category === cat),
-    [cat]
+          : allItems.filter((item) => item.category === cat),
+    [cat, allItems]
   );
 
   return (
     <div className="mt-6 space-y-6">
+      {/* Live AI Auto-Curation Status Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.05] px-4 py-2.5 text-xs">
+        <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
+          <Bot className="h-4 w-4 shrink-0 text-emerald-500" />
+          <span>
+            {isZh
+              ? "每日 09:00 AI 自动从 GitHub / Hacker News 抓取并筛选最新独立开发工具、Agent Skills 与 MCP 服务器入库。"
+              : "AI auto-curates fresh indie tools, Agent Skills & MCP servers from GitHub & Hacker News every day."}
+          </span>
+        </div>
+        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+          {isZh
+            ? `共 ${allItems.length} 款${curatedCount > 0 ? ` · 含 ${curatedCount} 款 AI 新增` : ""}`
+            : `${allItems.length} Tools${curatedCount > 0 ? ` · ${curatedCount} AI-Curated` : ""}`}
+        </span>
+      </div>
+
       {/* Category Pills */}
       <div className="flex flex-wrap gap-2">
         {categories.map(({ key, label, icon: Icon }) => (
@@ -664,9 +709,19 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                     <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
                       {item.name}
                     </h3>
+                    {item.isAiCurated && (
+                      <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        AI NEW
+                      </span>
+                    )}
                     <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                       {isZh ? item.badge.zh : item.badge.en}
                     </span>
+                    {item.stars && item.stars > 0 && (
+                      <span className="font-mono text-[10px] text-zinc-500">
+                        ★ {item.stars >= 1000 ? `${(item.stars / 1000).toFixed(1)}k` : item.stars}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 font-mono text-[11px] text-zinc-500">
                     {isZh ? item.freeTier.zh : item.freeTier.en}
