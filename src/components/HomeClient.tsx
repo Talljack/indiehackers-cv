@@ -669,12 +669,13 @@ export function HomeClient({
             </div>
 
             {directoryMode === "projects" ? (
-              <Link
-                href="/submit"
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("ihcv:open-submit"))}
                 className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 font-mono text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
               >
-                <span>{isZh ? "+ 投稿上榜" : "+ Submit"}</span>
-              </Link>
+                <span>{isZh ? "+ 提交项目" : "+ Submit"}</span>
+              </button>
             ) : (
               <select
                 value={sortBy}

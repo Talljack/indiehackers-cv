@@ -13,7 +13,13 @@ import {
 import { useI18n } from "@/lib/i18n/context";
 import { slugifyUsername } from "@/lib/utils";
 
-export function SubmitClient() {
+export function SubmitClient({
+  compact = false,
+  onClose,
+}: {
+  compact?: boolean;
+  onClose?: () => void;
+} = {}) {
   const { locale } = useI18n();
   const isZh = locale === "zh";
 
@@ -67,26 +73,36 @@ export function SubmitClient() {
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+      <div className={compact ? "py-6 text-center" : "mx-auto max-w-xl px-4 py-20 text-center"}>
         <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
           <CheckCircle2 className="h-7 w-7" />
         </div>
-        <h1 className="mt-5 text-2xl font-extrabold text-zinc-950 dark:text-white">
+        <h2 className="mt-5 text-xl font-extrabold text-zinc-950 sm:text-2xl dark:text-white">
           {isZh ? "提交成功，感谢推荐！" : "Nomination Received!"}
-        </h1>
+        </h2>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           {isZh
-            ? `我们已收到关于 ${makerName} 的推荐信息。审核通过后将收录至名人堂与《顶尖独立开发者实战案例库》。`
-            : `We received your submission for ${makerName}. Once reviewed, they will be added to the Hall of Fame and Founder Playbooks.`}
+            ? `我们已收到关于 ${makerName} 的推荐信息。审核通过后将收录至项目库与增长故事。`
+            : `We received your submission for ${makerName}. Once reviewed, it will be added to the directory and stories.`}
         </p>
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/stories"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-5 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
-          >
-            <span>{isZh ? "浏览顶尖案例库" : "Explore Founder Stories"}</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-10 items-center rounded-xl bg-emerald-500 px-5 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+            >
+              {isZh ? "完成并关闭" : "Done"}
+            </button>
+          ) : (
+            <Link
+              href="/stories"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-5 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+            >
+              <span>{isZh ? "浏览增长故事" : "Explore Founder Stories"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -109,29 +125,35 @@ export function SubmitClient() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <div className="text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-          <Users className="h-3.5 w-3.5" />
-          <span>
-            {isZh ? "社区共建 · 推荐独立开发者" : "Community Nominations"}
-          </span>
+    <div className={compact ? "" : "mx-auto max-w-3xl px-4 py-12 sm:px-6"}>
+      {!compact && (
+        <div className="text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            <Users className="h-3.5 w-3.5" />
+            <span>
+              {isZh ? "社区共建 · 推荐独立开发者" : "Community Nominations"}
+            </span>
+          </div>
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
+            {isZh
+              ? "推荐顶尖独立开发者 / 提交你的产品"
+              : "Nominate a Top Maker or Submit Your Story"}
+          </h1>
+          <p className="mx-auto mt-2.5 max-w-xl text-sm text-zinc-600 dark:text-zinc-400">
+            {isZh
+              ? "认识值得学习的国内外独立开发者，或者你自己正在 Build in Public？欢迎提交给我们，我们会整理成结构化的中英双语实战拆解。"
+              : "Know a solo founder worth studying, or building in public yourself? Submit them here to be featured in our directory and bilingual playbooks."}
+          </p>
         </div>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
-          {isZh
-            ? "推荐顶尖独立开发者 / 提交你的产品"
-            : "Nominate a Top Maker or Submit Your Story"}
-        </h1>
-        <p className="mx-auto mt-2.5 max-w-xl text-sm text-zinc-600 dark:text-zinc-400">
-          {isZh
-            ? "认识值得学习的国内外独立开发者，或者你自己正在 Build in Public？欢迎提交给我们，我们会整理成结构化的中英双语实战拆解。"
-            : "Know a solo founder worth studying, or building in public yourself? Submit them here to be featured in our directory and bilingual playbooks."}
-        </p>
-      </div>
+      )}
 
       <form
         onSubmit={handleSubmit}
-        className="mt-8 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+        className={
+          compact
+            ? ""
+            : "mt-8 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+        }
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

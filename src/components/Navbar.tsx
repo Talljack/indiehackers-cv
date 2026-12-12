@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { AuthPanel } from "@/components/AuthPanel";
+import { SubmitClient } from "@/components/SubmitClient";
 import { useI18n } from "@/lib/i18n/context";
 import { useSiteTheme } from "@/lib/theme/context";
 import { createClient } from "@/lib/supabase/client";
@@ -29,16 +30,23 @@ export function Navbar() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
 
   useEffect(() => {
     const onOpenAuth = () => setAuthModalOpen(true);
+    const onOpenSubmit = () => setSubmitModalOpen(true);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAuthModalOpen(false);
+      if (e.key === "Escape") {
+        setAuthModalOpen(false);
+        setSubmitModalOpen(false);
+      }
     };
     window.addEventListener("ihcv:open-auth", onOpenAuth);
+    window.addEventListener("ihcv:open-submit", onOpenSubmit);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("ihcv:open-auth", onOpenAuth);
+      window.removeEventListener("ihcv:open-submit", onOpenSubmit);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
@@ -67,11 +75,6 @@ export function Navbar() {
       href: "/stories",
       label: locale === "zh" ? "增长故事" : "Stories",
       active: pathname.startsWith("/stories"),
-    },
-    {
-      href: "/submit",
-      label: locale === "zh" ? "提交项目" : "Submit",
-      active: pathname.startsWith("/submit"),
     },
     {
       href: "/pricing",
@@ -272,6 +275,43 @@ export function Navbar() {
                 }
               }}
             />
+          </div>
+        </div>
+      )}
+      {/* Global Centered Submit Project Modal */}
+      {submitModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm dark:bg-black/75"
+          role="dialog"
+          aria-modal="true"
+          aria-label={locale === "zh" ? "提交项目 / 推荐开发者" : "Submit Project or Maker"}
+          onClick={() => setSubmitModalOpen(false)}
+        >
+          <div
+            className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/15 dark:bg-[#0B0B0F] dark:text-zinc-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-zinc-950 dark:text-white">
+                  {locale === "zh" ? "提交项目 / 推荐独立开发者" : "Submit a Project or Maker"}
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  {locale === "zh"
+                    ? "审核通过后将收录至项目库并整理为中英双语增长拆解。"
+                    : "Approved submissions are featured in the directory & bilingual playbooks."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubmitModalOpen(false)}
+                aria-label={locale === "zh" ? "关闭提交弹窗" : "Close submit dialog"}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <SubmitClient compact onClose={() => setSubmitModalOpen(false)} />
           </div>
         </div>
       )}
