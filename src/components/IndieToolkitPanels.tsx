@@ -13,12 +13,16 @@ import {
   Copy,
   Cpu,
   ExternalLink,
+  Flame,
   Globe,
   Megaphone,
   Palette,
+  Search,
   ShieldAlert,
   Smartphone,
   Sparkles,
+  Terminal,
+  Trophy,
   Wrench,
 } from "lucide-react";
 import {
@@ -475,12 +479,16 @@ export function IndieRoadmapPanel({
 
 export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   const [cat, setCat] = useState<"all" | ToolkitCategory>("all");
+  const [sortBy, setSortBy] = useState<"top" | "newest">("top");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [copiedInstallId, setCopiedInstallId] = useState<string | null>(null);
   const [allItems, setAllItems] = useState<
     Array<
       (typeof TOOLKIT_ITEMS)[number] & {
         isAiCurated?: boolean;
         stars?: number;
         source?: string;
+        addedAt?: string;
       }
     >
   >(TOOLKIT_ITEMS);
@@ -498,25 +506,27 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
       .catch(() => {});
   }, []);
 
+  const countByCat = useMemo(() => {
+    const counts: Record<string, number> = { all: allItems.length };
+    for (const item of allItems) {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    }
+    return counts;
+  }, [allItems]);
+
   const categories: {
     key: "all" | ToolkitCategory;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { key: "all", label: isZh ? `全部推荐 (${allItems.length})` : `All (${allItems.length})`, icon: Wrench },
-    { key: "channels", label: isZh ? "推广渠道详解" : "Growth Channels", icon: Megaphone },
-    { key: "global", label: isZh ? "出海与收款" : "Global & Payments", icon: Globe },
-    { key: "ios", label: isZh ? "iOS 独立开发" : "iOS Indie", icon: Smartphone },
-    { key: "ai_cost", label: isZh ? "AI API 与控本" : "AI & Cost Control", icon: Cpu },
-    { key: "ops_risk", label: isZh ? "监控与风控" : "Ops & Risk", icon: ShieldAlert },
-    { key: "design", label: isZh ? "UI 与组件库" : "Design & UI", icon: Palette },
-    {
-      key: "skills",
-      label: isZh
-        ? `好用 Skills & MCP (${allItems.filter((i) => i.category === "skills").length})`
-        : `Skills & MCP (${allItems.filter((i) => i.category === "skills").length})`,
-      icon: Sparkles,
-    },
+    { key: "all", label: isZh ? `全部 Top 榜 (${countByCat.all || 0})` : `All Top (${countByCat.all || 0})`, icon: Trophy },
+    { key: "skills", label: isZh ? `好用 Skills & MCP (${countByCat.skills || 0})` : `Skills & MCP (${countByCat.skills || 0})`, icon: Sparkles },
+    { key: "design", label: isZh ? `UI 与组件库 (${countByCat.design || 0})` : `Design & UI (${countByCat.design || 0})`, icon: Palette },
+    { key: "global", label: isZh ? `出海与收款 (${countByCat.global || 0})` : `Global & Payments (${countByCat.global || 0})`, icon: Globe },
+    { key: "ios", label: isZh ? `iOS 独立开发 (${countByCat.ios || 0})` : `iOS Indie (${countByCat.ios || 0})`, icon: Smartphone },
+    { key: "ai_cost", label: isZh ? `AI API 与控本 (${countByCat.ai_cost || 0})` : `AI & Cost (${countByCat.ai_cost || 0})`, icon: Cpu },
+    { key: "ops_risk", label: isZh ? `监控与风控 (${countByCat.ops_risk || 0})` : `Ops & Risk (${countByCat.ops_risk || 0})`, icon: ShieldAlert },
+    { key: "channels", label: isZh ? "推广渠道详解 (9)" : "Growth Channels (9)", icon: Megaphone },
   ];
 
   const [channelRegion, setChannelRegion] = useState<"all" | "global" | "cn">("all");
@@ -529,26 +539,52 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
     [channelRegion]
   );
 
-  const filteredItems = useMemo(
-    () =>
+  const filteredItems = useMemo(() => {
+    if (cat === "channels") return [];
+    const base =
       cat === "all"
         ? allItems
-        : cat === "channels"
-          ? []
-          : allItems.filter((item) => item.category === cat),
-    [cat, allItems]
-  );
+        : allItems.filter((item) => item.category === cat);
+
+    const q = searchQuery.trim().toLowerCase();
+    const matched = q
+      ? base.filter((item) =>
+          [
+            item.name,
+            item.badge.en,
+            item.badge.zh,
+            item.summary.en,
+            item.summary.zh,
+            item.installCmd || "",
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(q)
+        )
+      : base;
+
+    return [...matched].sort((a, b) => {
+      if (sortBy === "newest") {
+        const aNew = a.isAiCurated ? 1 : 0;
+        const bNew = b.isAiCurated ? 1 : 0;
+        if (aNew !== bNew) return bNew - aNew;
+      }
+      const scoreA = a.popularityScore ?? (a.stars ? a.stars * 2 : 10000);
+      const scoreB = b.popularityScore ?? (b.stars ? b.stars * 2 : 10000);
+      return scoreB - scoreA;
+    });
+  }, [cat, allItems, searchQuery, sortBy]);
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="mt-6 space-y-5">
       {/* Live AI Auto-Curation Status Banner */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.05] px-4 py-2.5 text-xs">
         <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
           <Bot className="h-4 w-4 shrink-0 text-emerald-500" />
           <span>
             {isZh
-              ? "每日 09:00 AI 自动从 GitHub / Hacker News 抓取并筛选最新独立开发工具、Agent Skills 与 MCP 服务器入库。"
-              : "AI auto-curates fresh indie tools, Agent Skills & MCP servers from GitHub & Hacker News every day."}
+              ? "全部单品独立建卡并按热度 Top 排行；每日 09:00 AI 自动从 GitHub / HN 拉取最新 Skills、MCP 与独立开发工具入库。"
+              : "Every tool & Skill ranked 1-per-card by popularity; AI auto-curates fresh picks from GitHub & HN daily."}
           </span>
         </div>
         <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
@@ -577,6 +613,55 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
           </button>
         ))}
       </div>
+
+      {/* Search & Sort Controls Bar */}
+      {cat !== "channels" && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                isZh
+                  ? "搜索工具、Skill、MCP 或安装命令（如 Playwright / shadcn / DeepSeek）..."
+                  : "Filter tools, Skills, MCPs or install commands..."
+              }
+              className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+            />
+          </div>
+
+          <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-0.5 text-[11px] font-semibold dark:border-white/10 dark:bg-white/[0.03]">
+            <button
+              type="button"
+              onClick={() => setSortBy("top")}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
+                sortBy === "top"
+                  ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+              )}
+            >
+              <Flame className="h-3 w-3" />
+              <span>{isZh ? "Top 热度排行" : "Top Ranked"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy("newest")}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
+                sortBy === "newest"
+                  ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+              )}
+            >
+              <Sparkles className="h-3 w-3" />
+              <span>{isZh ? "AI 新收录优先" : "AI New First"}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Growth & Launch Channels Playbook (Global + Chinese) */}
       {(cat === "all" || cat === "channels") && (
@@ -697,58 +782,115 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
       {/* Curated Tool & Skill Cards */}
       {filteredItems.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
-        {filteredItems.map((item) => (
-          <div
-            key={item.id}
-            className="flex flex-col justify-between rounded-3xl border border-zinc-200/90 bg-white p-5 transition-colors hover:border-emerald-500/40 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
-                      {item.name}
-                    </h3>
-                    {item.isAiCurated && (
-                      <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                        AI NEW
-                      </span>
-                    )}
-                    <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                      {isZh ? item.badge.zh : item.badge.en}
+        {filteredItems.map((item, idx) => {
+          const rank = idx + 1;
+          const rankBadgeClass =
+            rank === 1
+              ? "bg-amber-400 text-zinc-950 shadow-[0_0_12px_rgba(251,191,36,0.35)]"
+              : rank === 2
+                ? "bg-zinc-300 text-zinc-950 dark:bg-zinc-300 dark:text-zinc-950"
+                : rank === 3
+                  ? "bg-amber-700/80 text-white"
+                  : "border border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-400";
+          const metricText =
+            item.popularityLabel ||
+            (item.stars && item.stars > 0
+              ? `★ ${item.stars >= 1000 ? `${(item.stars / 1000).toFixed(1)}k` : item.stars}`
+              : null);
+
+          return (
+            <div
+              key={item.id}
+              className={cn(
+                "flex flex-col justify-between rounded-3xl border bg-white p-5 transition-colors hover:border-emerald-500/40 dark:bg-[#0B0B0F]",
+                rank <= 3
+                  ? "border-amber-500/25 dark:border-amber-500/20"
+                  : "border-zinc-200/90 dark:border-white/[0.08]"
+              )}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <span
+                      className={cn(
+                        "mt-0.5 inline-flex h-6 min-w-[28px] shrink-0 items-center justify-center rounded-lg px-1.5 font-mono text-[10px] font-black",
+                        rankBadgeClass
+                      )}
+                    >
+                      {rank <= 3 ? `TOP ${rank}` : `#${rank}`}
                     </span>
-                    {item.stars && item.stars > 0 && (
-                      <span className="font-mono text-[10px] text-zinc-500">
-                        ★ {item.stars >= 1000 ? `${(item.stars / 1000).toFixed(1)}k` : item.stars}
-                      </span>
-                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+                          {item.name}
+                        </h3>
+                        {item.isAiCurated && (
+                          <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            AI NEW
+                          </span>
+                        )}
+                        <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          {isZh ? item.badge.zh : item.badge.en}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-500">
+                        {metricText && (
+                          <span className="font-semibold text-amber-600 dark:text-amber-400">
+                            {metricText}
+                          </span>
+                        )}
+                        <span>· {isZh ? item.freeTier.zh : item.freeTier.en}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="mt-1 font-mono text-[11px] text-zinc-500">
-                    {isZh ? item.freeTier.zh : item.freeTier.en}
-                  </div>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${item.name}`}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-500 dark:border-white/10 dark:text-zinc-400"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
                 </div>
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open ${item.name}`}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-500 dark:border-white/10 dark:text-zinc-400"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+                <p className="mt-3 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  {isZh ? item.summary.zh : item.summary.en}
+                </p>
+
+                {item.installCmd && (
+                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-zinc-950 px-3 py-1.5 text-emerald-300 dark:border-white/10 dark:bg-black/60">
+                    <div className="flex min-w-0 items-center gap-1.5 font-mono text-[11px]">
+                      <Terminal className="h-3 w-3 shrink-0 text-emerald-400" />
+                      <code className="truncate">{item.installCmd}</code>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(item.installCmd!);
+                        setCopiedInstallId(item.id);
+                        setTimeout(() => setCopiedInstallId(null), 1600);
+                      }}
+                      aria-label={`Copy install command for ${item.name}`}
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-white/10 hover:text-white"
+                    >
+                      {copiedInstallId === item.id ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-                {isZh ? item.summary.zh : item.summary.en}
-              </p>
+              <div className="mt-3.5 rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-600 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-zinc-400">
+                <strong className="font-semibold text-zinc-900 dark:text-zinc-200">
+                  {isZh ? "实战建议：" : "Pro tip: "}
+                </strong>
+                {isZh ? item.whenToUse.zh : item.whenToUse.en}
+              </div>
             </div>
-            <div className="mt-3.5 rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-600 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-zinc-400">
-              <strong className="font-semibold text-zinc-900 dark:text-zinc-200">
-                {isZh ? "实战建议：" : "Pro tip: "}
-              </strong>
-              {isZh ? item.whenToUse.zh : item.whenToUse.en}
-            </div>
-          </div>
-        ))}
+          );
+        })}
         </div>
       )}
 
