@@ -1,0 +1,127 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  getVerifiedProfileMeta,
+  mergeVerifiedProfileMeta,
+} from "@/lib/app-store";
+import { createServerSupabase } from "@/lib/supabase/server";
+
+const partnerSchema = z.object({
+  username: z.string().trim().min(1).max(40),
+  name: z.string().trim().min(1).max(60),
+  url: z.string().trim().url().max(200),
+  tagline: z.string().trim().max(100).optional(),
+});
+
+const patchSchema = z.object({
+  shipModeEnabled: z.boolean().optional(),
+  crossPromoEnabled: z.boolean().optional(),
+  crossPromoContact: z.string().trim().max(120).optional(),
+  crossPromoPartners: z.array(partnerSchema).max(6).optional(),
+});
+
+export async function GET() {
+  const supabase = await createServerSupabase();
+  if (!supabase) {
+    return NextResponse.json({ error: "Auth unavailable" }, { status: 503 });
+  }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const { data: prof } = await supabase
+    .from("profiles")
+    .select("username, plan, total_mrr, revenue_source")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (!prof?.username) {
+    return NextResponse.json({ ok: true, preferences: {} });
+  }
+
+  const meta = (await getVerifiedProfileMeta(prof.username)) ?? {};
+  const isVerifiedRevenue =
+    prof.revenue_source && prof.revenue_source !== "public_reported";
+  const isPro = prof.plan === "pro" || prof.plan === "lifetime";
+  const crossPromoEligible =
+    isPro || (Boolean(isVerifiedRevenue) && Number(prof.total_mrr || 0) >= 100);
+
+  return NextResponse.json({
+    ok: true,
+    crossPromoEligible,
+    preferences: {
+      shipModeEnabled: Boolean(meta.shipModeEnabled),
+      crossPromoEnabled: Boolean(meta.crossPromoEnabled),
+      crossPromoContact: meta.crossPromoContact || "",
+      crossPromoPartners: meta.crossPromoPartners || [],
+    },
+  });
+}
+
+export async function POST(req: NextRequest) {
+  const supabase = await createServerSupabase();
+  if (!supabase) {
+    return NextResponse.json({ error: "Auth unavailable" }, { status: 503 });
+  }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const parsed = patchSchema.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Invalid preferences payload." },
+      { status: 400 }
+    );
+  }
+
+  const { data: prof } = await supabase
+    .from("profiles")
+    .select("username, plan, total_mrr, revenue_source")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (!prof?.username) {
+    return NextResponse.json(
+      { error: "Save your profile username first." },
+      { status: 400 }
+    );
+  }
+
+  const isVerifiedRevenue =
+    prof.revenue_source && prof.revenue_source !== "public_reported";
+  const isPro = prof.plan === "pro" || prof.plan === "lifetime";
+  const crossPromoEligible =
+    isPro || (Boolean(isVerifiedRevenue) && Number(prof.total_mrr || 0) >= 100);
+
+  if (
+    (parsed.data.crossPromoEnabled ||
+      (parsed.data.crossPromoPartners &&
+        parsed.data.crossPromoPartners.length > 0)) &&
+    !crossPromoEligible
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "Verified MRR >= $100/mo or Pro plan is required to enable Cross-Promo DoFollow links.",
+        code: "ELIGIBILITY_REQUIRED",
+      },
+      { status: 403 }
+    );
+  }
+
+  const ok = await mergeVerifiedProfileMeta(prof.username, parsed.data);
+  if (!ok) {
+    return NextResponse.json(
+      { error: "Failed to save preferences." },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({
+    ok: true,
+    crossPromoEligible,
+    preferences: parsed.data,
+  });
+}

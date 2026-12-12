@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { isAdminEmail } from "@/lib/admin";
+import { getViewerPlan } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
+
+const FREE_DAILY_LIMIT = 10;
+const PRO_DAILY_LIMIT = 80;
+const polishDailyUsage = new Map<string, number>();
 
 const schema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -16,6 +22,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Please sign in to use AI polish." },
       { status: 401 }
+    );
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const usageKey = `${auth.user.id}:${today}`;
+  const isAdmin = Boolean(auth.user.email && isAdminEmail(auth.user.email));
+  const plan = await getViewerPlan();
+  const isPro = isAdmin || plan === "pro" || plan === "lifetime";
+  const limit = isPro ? PRO_DAILY_LIMIT : FREE_DAILY_LIMIT;
+  const used = polishDailyUsage.get(usageKey) || 0;
+  if (!isAdmin && used >= limit) {
+    return NextResponse.json(
+      {
+        error: isPro
+          ? `Daily fair-use cap reached (${limit}/day). Please try again tomorrow.`
+          : `Daily free AI polish limit reached (${limit}/day). Upgrade to Pro for higher limits.`,
+      },
+      { status: 429 }
     );
   }
 
@@ -77,6 +101,10 @@ export async function POST(req: NextRequest) {
     const data = await res.json();
     const content = data.choices?.[0]?.message?.content;
     const result = JSON.parse(content || "{}");
+
+    if (!isAdmin) {
+      polishDailyUsage.set(usageKey, used + 1);
+    }
 
     return NextResponse.json({
       taglineEn: result.taglineEn || parsed.data.draft,

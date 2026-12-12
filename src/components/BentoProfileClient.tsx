@@ -840,8 +840,9 @@ export function BentoProfileClient({
             </div>
           </div>
 
-          {/* 2. Interactive Verified MRR Card (or Shipped Portfolio summary when MRR is $0 & unverified) */}
-          {profile.totalMrr > 0 || profile.revenueSource !== "public_reported" ? (
+          {/* 2. Interactive Verified MRR Card (or $0 Ship-Streak Portfolio summary when shipModeEnabled or MRR is $0 & unverified) */}
+          {!profile.shipModeEnabled &&
+          (profile.totalMrr > 0 || profile.revenueSource !== "public_reported") ? (
             <div
               className={cn(
                 "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
@@ -1404,8 +1405,87 @@ export function BentoProfileClient({
               </div>
             </div>
           )}
+          {/* 7c. Zero-DM Verified Cross-Promo & DoFollow Partner Strip */}
+          {profile.crossPromoEnabled && (
+            <div
+              className={cn(
+                "rounded-3xl border p-6 backdrop-blur-md md:col-span-12",
+                cardClass,
+                isDark && "border-cyan-500/25"
+              )}
+            >
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cyan-600 dark:text-cyan-300">
+                    <span>🤝 VERIFIED CROSS-PROMO · DOFOLLOW</span>
+                  </div>
+                  <h2 className="mt-2 text-base font-bold">
+                    {isZh
+                      ? "认证独立开发者友链 / 周刊互推"
+                      : "Verified Indie Cross-Promo & DoFollow Partners"}
+                  </h2>
+                  <p className={cn("mt-0.5 text-xs", mutedText)}>
+                    {isZh
+                      ? "仅对已验真 MRR ≥ $100 或 Pro 开发者开放，零站内私信骚扰，直接外链沟通互换流量。"
+                      : "Open to Verified MRR >= $100 or Pro makers — direct external contact for newsletter & DoFollow link swaps."}
+                  </p>
+                </div>
+                {profile.crossPromoContact && (
+                  <a
+                    href={
+                      profile.crossPromoContact.includes("@") &&
+                      !profile.crossPromoContact.startsWith("http")
+                        ? `mailto:${profile.crossPromoContact}?subject=${encodeURIComponent(`Cross-Promo via indiehackers.cv/${profile.username}`)}`
+                        : profile.crossPromoContact.startsWith("http")
+                          ? profile.crossPromoContact
+                          : `https://x.com/${profile.crossPromoContact.replace(/^@/, "")}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-cyan-400 px-4 font-mono text-xs font-bold text-zinc-950 transition-colors hover:bg-cyan-300"
+                  >
+                    {isZh ? "一键发起互推 →" : "Propose Swap →"}
+                  </a>
+                )}
+              </div>
+
+              {profile.crossPromoPartners &&
+                profile.crossPromoPartners.length > 0 && (
+                  <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {profile.crossPromoPartners.map((partner) => (
+                      <a
+                        key={`${partner.username}-${partner.url}`}
+                        href={partner.url}
+                        target="_blank"
+                        rel="noopener"
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-2xl border p-3.5 transition-colors hover:border-cyan-500/40",
+                          isDark
+                            ? "border-white/10 bg-white/[0.02]"
+                            : "border-zinc-200 bg-zinc-50/70"
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-bold">
+                            {partner.name}
+                          </div>
+                          <div className={cn("truncate text-[11px]", mutedText)}>
+                            {partner.tagline || `@${partner.username}`}
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-cyan-600 dark:text-cyan-300">
+                          DoFollow
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+            </div>
+          )}
+
           {/* 7b. Building MVP Early-Access Waitlist Card */}
           {(profile.waitlistEnabled ||
+            profile.shipModeEnabled ||
             (!profile.isCurated && profile.totalMrr === 0)) && (
             <div
               className={cn(

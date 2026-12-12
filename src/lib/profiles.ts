@@ -245,6 +245,18 @@ export async function getMakerByUsername(
           if (typeof meta.autoSyncEnabled === "boolean") {
             mapped.autoSyncEnabled = meta.autoSyncEnabled;
           }
+          if (typeof meta.shipModeEnabled === "boolean") {
+            mapped.shipModeEnabled = meta.shipModeEnabled;
+          }
+          if (typeof meta.crossPromoEnabled === "boolean") {
+            mapped.crossPromoEnabled = meta.crossPromoEnabled;
+          }
+          if (meta.crossPromoContact) {
+            mapped.crossPromoContact = meta.crossPromoContact;
+          }
+          if (Array.isArray(meta.crossPromoPartners)) {
+            mapped.crossPromoPartners = meta.crossPromoPartners;
+          }
         }
         return mapped;
       }

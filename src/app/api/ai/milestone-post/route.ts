@@ -1,6 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { isAdminEmail } from "@/lib/admin";
+import { getViewerPlan } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
+
+const FREE_DAILY_LIMIT = 10;
+const PRO_DAILY_LIMIT = 80;
+const milestoneDailyUsage = new Map<string, number>();
 
 const RequestSchema = z.object({
   type: z.enum([
@@ -26,13 +32,31 @@ function buildFallbackPosts(input: z.infer<typeof RequestSchema>) {
   };
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const supabase = await createServerSupabase();
   const { data: auth } = (await supabase?.auth.getUser()) ?? { data: null };
   if (!auth?.user) {
     return NextResponse.json(
       { error: "Please sign in to generate AI milestone posts." },
       { status: 401 }
+    );
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const usageKey = `${auth.user.id}:${today}`;
+  const isAdmin = Boolean(auth.user.email && isAdminEmail(auth.user.email));
+  const plan = await getViewerPlan();
+  const isPro = isAdmin || plan === "pro" || plan === "lifetime";
+  const limit = isPro ? PRO_DAILY_LIMIT : FREE_DAILY_LIMIT;
+  const used = milestoneDailyUsage.get(usageKey) || 0;
+  if (!isAdmin && used >= limit) {
+    return NextResponse.json(
+      {
+        error: isPro
+          ? `Daily fair-use cap reached (${limit}/day). Please try again tomorrow.`
+          : `Daily free milestone post limit reached (${limit}/day). Upgrade to Pro for higher limits.`,
+      },
+      { status: 429 }
     );
   }
 
@@ -65,6 +89,10 @@ Return STRICT JSON ONLY with keys:
 - "x": Punchy English X/Twitter post (< 270 chars), include ${link} and 1-2 tags
 - "jike": Natural Chinese Jike (即刻) post for Chinese indie hackers (grounded, conversational, include ${link})
 - "xhs": Engaging Chinese Xiaohongshu (小红书) post with crisp title line, 3 short bullet takeaways, ${link}, and 3-4 hashtags`;
+
+    if (!isAdmin) {
+      milestoneDailyUsage.set(usageKey, used + 1);
+    }
 
     const res = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",

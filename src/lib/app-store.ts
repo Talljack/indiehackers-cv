@@ -105,6 +105,13 @@ export function decryptSecret(encoded: string): string | null {
   }
 }
 
+export interface CrossPromoPartner {
+  username: string;
+  name: string;
+  url: string;
+  tagline?: string;
+}
+
 export interface VerifiedProfileMeta {
   verifiedAt?: string;
   source?: string;
@@ -115,6 +122,10 @@ export interface VerifiedProfileMeta {
   waitlistEnabled?: boolean;
   waitlistHeadline?: string;
   autoSyncEnabled?: boolean;
+  shipModeEnabled?: boolean;
+  crossPromoEnabled?: boolean;
+  crossPromoContact?: string;
+  crossPromoPartners?: CrossPromoPartner[];
 }
 
 export async function getVerifiedProfileMeta(

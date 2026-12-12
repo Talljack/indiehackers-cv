@@ -105,6 +105,15 @@ export interface MakerProfile {
   waitlistHeadline?: string;
   streakWeeks?: number;
   autoSyncEnabled?: boolean;
+  shipModeEnabled?: boolean;
+  crossPromoEnabled?: boolean;
+  crossPromoContact?: string;
+  crossPromoPartners?: {
+    username: string;
+    name: string;
+    url: string;
+    tagline?: string;
+  }[];
   xHandle?: string;
   githubHandle?: string;
   website?: string;

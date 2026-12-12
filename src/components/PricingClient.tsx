@@ -203,7 +203,7 @@ export function PricingClient() {
           >
             <span>{isZh ? "按年付费" : "Yearly"}</span>
             <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-              -35%
+              -52%
             </span>
           </button>
         </div>
@@ -359,8 +359,8 @@ export function PricingClient() {
             </div>
             <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               {isZh
-                ? "限量前 100 位早鸟独立开发者，与年付同价直接买断终身 Pro。"
-                : "Limited to the first 100 makers — pay once at the yearly price, own Pro forever."}
+                ? "限量前 100 位早鸟独立开发者，仅比年付多 $10 直接买断终身 Pro。"
+                : "Limited to the first 100 makers — just $10 above yearly to own Pro forever."}
             </p>
 
             <ul className="mt-6 space-y-2.5">

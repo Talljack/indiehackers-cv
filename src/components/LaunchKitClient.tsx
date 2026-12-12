@@ -62,6 +62,41 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
   const [tab, setTab] = useState<LaunchTab>(
     tabParam && validTabs.includes(tabParam) ? tabParam : "roadmap"
   );
+  const [dirStats, setDirStats] = useState<
+    Record<string, { approvedCount: number; brokenCount: number; avgDays: number | null }>
+  >({});
+  const [votedDirs, setVotedDirs] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch("/api/launch/directory-stats")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.stats && typeof d.stats === "object") setDirStats(d.stats);
+      })
+      .catch(() => {});
+  }, []);
+
+  const reportDirOutcome = async (
+    directoryId: string,
+    outcome: "fast" | "medium" | "slow" | "broken"
+  ) => {
+    setVotedDirs((prev) => ({ ...prev, [directoryId]: outcome }));
+    try {
+      const res = await fetch("/api/launch/directory-stats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ directoryId, outcome }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d?.stat) {
+          setDirStats((prev) => ({ ...prev, [directoryId]: d.stat }));
+        }
+      }
+    } catch {
+      // non-blocking
+    }
+  };
   useEffect(() => {
     if (tabParam && validTabs.includes(tabParam)) {
       setTab(tabParam);
@@ -852,10 +887,22 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
                           <div className="font-bold text-zinc-950 dark:text-white">
                             {dir.name}
                           </div>
-                          <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-zinc-500">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-zinc-500">
                             <span>{dir.pricing}</span>
                             <span>·</span>
                             <span className="uppercase">{dir.region}</span>
+                            {dirStats[dir.id]?.avgDays != null && (
+                              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 dark:text-emerald-300">
+                                {isZh
+                                  ? `实测 ~${dirStats[dir.id].avgDays}d 过审 (${dirStats[dir.id].approvedCount})`
+                                  : `~${dirStats[dir.id].avgDays}d avg (${dirStats[dir.id].approvedCount})`}
+                              </span>
+                            )}
+                            {(dirStats[dir.id]?.brokenCount || 0) >= 2 && (
+                              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-600 dark:text-amber-300">
+                                {isZh ? "⚠ 掉链反馈" : "⚠ Link reports"}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="px-3 py-3 text-center">
@@ -919,6 +966,32 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
                               {isZh ? "跳过" : "Skip"}
                             </option>
                           </select>
+                          {(currentStatus === "submitted" || currentStatus === "live") && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {(
+                                [
+                                  { id: "fast", label: "⚡1-3d" },
+                                  { id: "medium", label: "⏱4-7d" },
+                                  { id: "broken", label: isZh ? "⚠掉链" : "⚠Dead" },
+                                ] as const
+                              ).map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  disabled={Boolean(votedDirs[dir.id])}
+                                  onClick={() => void reportDirOutcome(dir.id, opt.id)}
+                                  className={cn(
+                                    "rounded border px-1.5 py-0.5 font-mono text-[9px] transition-colors",
+                                    votedDirs[dir.id] === opt.id
+                                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                                      : "border-zinc-200 text-zinc-500 hover:border-zinc-400 hover:text-zinc-900 dark:border-white/10 dark:text-zinc-400 dark:hover:text-white"
+                                  )}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <a

@@ -268,6 +268,7 @@ function buildToolkitIndex(): ToolkitSearchItem[] {
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
+  const [wideDrawer, setWideDrawer] = useState(false);
   const [mode, setMode] = useState<PaletteMode>("search");
   const [query, setQuery] = useState("");
   const [agentInput, setAgentInput] = useState("");
@@ -316,8 +317,9 @@ export function CommandPalette() {
     };
     const onCustomOpen = () => setOpen(true);
     const onOpenAgent = (evt: Event) => {
-      const detail = (evt as CustomEvent<{ prompt?: string }>).detail;
+      const detail = (evt as CustomEvent<{ prompt?: string; wide?: boolean }>).detail;
       setMode("agent");
+      setWideDrawer(Boolean(detail?.wide));
       setOpen(true);
       if (detail?.prompt && detail.prompt.trim().length >= 2) {
         void askAgentRef.current(detail.prompt.trim());
@@ -673,7 +675,9 @@ export function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80"
+        className={`flex max-h-[86vh] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 transition-all dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80 ${
+          wideDrawer && mode === "agent" ? "max-w-4xl" : "max-w-2xl"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mode Switcher Bar */}

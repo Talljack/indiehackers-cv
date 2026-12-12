@@ -347,15 +347,15 @@ export function WeeklyDigestStudio({
               <Crown className="h-4 w-4 shrink-0 text-amber-400" />
               <span>
                 {isZh
-                  ? "免费版包含 1 次周五战报体验。升级 Pro 解锁每周无限次 AI 战报、Telegram 自动推送与全部 20+ 篇创始人拆解。"
-                  : "Free tier includes 1 trial Friday Digest. Upgrade to Pro for unlimited AI digests, auto-push, and all 20+ founder stories."}
+                  ? "本周免费基础战报（1 次/周）已生成。升级 Pro 解锁 AI 深度复盘文案、去水印海报、无限重生成与 Telegram 自动直推。"
+                  : "You've used your free weekly basic digest (1/week). Upgrade to Pro for AI deep copy, watermark-free posters, unlimited runs & Telegram auto-push."}
               </span>
             </div>
             <Link
               href="/pricing"
               className="inline-flex h-8 shrink-0 items-center rounded-lg bg-amber-400 px-3 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
             >
-              {isZh ? "升级 Pro · $9/月 →" : "Upgrade Pro · $9/mo →"}
+              {isZh ? "升级 Pro · $5/月或$29/年 →" : "Upgrade Pro · $5/mo →"}
             </Link>
           </div>
         )}

@@ -99,6 +99,8 @@ export function HomeClient({
   const isZh = locale === "zh";
   const router = useRouter();
   const [claimInput, setClaimInput] = useState("");
+  const [heroCardMode, setHeroCardMode] = useState<"shipping" | "revenue">("revenue");
+  const [peerTier, setPeerTier] = useState<"all" | "zero" | "sub1k" | "1k_10k" | "10k_plus">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [directoryMode, setDirectoryMode] = useState<DirectoryMode>("projects");
   const [projectFilter, setProjectFilter] = useState<ProjectMrrFilter>("all");
@@ -265,6 +267,10 @@ export function HomeClient({
       ) {
         return false;
       }
+      if (peerTier === "zero" && m.totalMrr > 0) return false;
+      if (peerTier === "sub1k" && (m.totalMrr <= 0 || m.totalMrr >= 1000)) return false;
+      if (peerTier === "1k_10k" && (m.totalMrr < 1000 || m.totalMrr >= 10000)) return false;
+      if (peerTier === "10k_plus" && m.totalMrr < 10000) return false;
       if (!q) return true;
       const haystack = [
         m.name,
@@ -291,7 +297,7 @@ export function HomeClient({
       }
       return b.totalMrr - a.totalMrr;
     });
-  }, [makers, searchQuery, filter, sortBy]);
+  }, [makers, searchQuery, filter, sortBy, peerTier]);
 
   // Flatten all collected profitable indie projects across makers & Supabase-published stories
   const allProjects = useMemo(() => {
@@ -554,6 +560,39 @@ export function HomeClient({
                     </span>
                   </div>
 
+                  {/* Dual-Mode Toggle: $0 Shipping Streak vs $12.4k Revenue */}
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                      {isZh ? "履历模式预览" : "CV Mode Preview"}
+                    </span>
+                    <div className="inline-flex rounded-lg border border-white/10 bg-black/50 p-0.5 font-mono text-[10px]">
+                      <button
+                        type="button"
+                        onClick={() => setHeroCardMode("shipping")}
+                        className={cn(
+                          "rounded-md px-2 py-0.5 font-semibold transition-colors",
+                          heroCardMode === "shipping"
+                            ? "bg-cyan-500/25 text-cyan-300"
+                            : "text-zinc-400 hover:text-zinc-200"
+                        )}
+                      >
+                        {isZh ? "$0 连更模式" : "$0 Ship Mode"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHeroCardMode("revenue")}
+                        className={cn(
+                          "rounded-md px-2 py-0.5 font-semibold transition-colors",
+                          heroCardMode === "revenue"
+                            ? "bg-emerald-500/25 text-emerald-300"
+                            : "text-zinc-400 hover:text-zinc-200"
+                        )}
+                      >
+                        {isZh ? "$12.4k 营收" : "$12.4k MRR"}
+                      </button>
+                    </div>
+                  </div>
+
                   {/* Mini Bento Identity */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -566,26 +605,63 @@ export function HomeClient({
                           <BadgeCheck className="h-4 w-4 text-emerald-400" />
                         </div>
                         <div className="text-[11px] text-zinc-400">
-                          Solo Founder · Building in Public
+                          {heroCardMode === "shipping"
+                            ? isZh
+                              ? "独立新人 · 连续交付 8 周"
+                              : "Indie Builder · 8-Week Ship Streak"
+                            : "Solo Founder · Building in Public"}
                         </div>
                       </div>
                     </div>
-                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                      Stripe Verified
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold",
+                        heroCardMode === "shipping"
+                          ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                          : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                      )}
+                    >
+                      {heroCardMode === "shipping"
+                        ? isZh
+                          ? "🔥 8 周连更"
+                          : "🔥 8w Streak"
+                        : "Stripe Verified"}
                     </span>
                   </div>
 
-                  {/* Mini Bento MRR + Heatmap Grid */}
+                  {/* Mini Bento MRR / Shipping + Heatmap Grid */}
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
                       <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                        Verified MRR
+                        {heroCardMode === "shipping"
+                          ? isZh
+                            ? "Waitlist 预约"
+                            : "MVP Waitlist"
+                          : "Verified MRR"}
                       </div>
-                      <div className="mt-1 font-mono text-2xl font-bold text-emerald-400">
-                        $12.4k
+                      <div
+                        className={cn(
+                          "mt-1 font-mono text-2xl font-bold",
+                          heroCardMode === "shipping"
+                            ? "text-cyan-400"
+                            : "text-emerald-400"
+                        )}
+                      >
+                        {heroCardMode === "shipping" ? "142" : "$12.4k"}
                       </div>
-                      <div className="mt-1 font-mono text-[10px] text-emerald-300/80">
-                        +24% MoM ↑
+                      <div
+                        className={cn(
+                          "mt-1 font-mono text-[10px]",
+                          heroCardMode === "shipping"
+                            ? "text-cyan-300/80"
+                            : "text-emerald-300/80"
+                        )}
+                      >
+                        {heroCardMode === "shipping"
+                          ? isZh
+                            ? "本周 +38 预约 · 隐藏 $0"
+                            : "+38 this wk · $0 hidden"
+                          : "+24% MoM ↑"}
                       </div>
                     </div>
                     <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
@@ -1202,6 +1278,38 @@ export function HomeClient({
           </>
         ) : (
         <>
+        {/* Peer MRR Tier Catch-up Filter Bar (同量级追赶榜) */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.02]">
+          <span className="font-mono text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+            {isZh ? "🏁 同量级追赶榜" : "🏁 Peer MRR Tier"}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "all", zh: "全部量级", en: "All Tiers" },
+                { id: "zero", zh: "$0 起步连更", en: "$0 Building" },
+                { id: "sub1k", zh: "$1–$1k/月", en: "$1–$1k" },
+                { id: "1k_10k", zh: "$1k–$10k/月", en: "$1k–$10k" },
+                { id: "10k_plus", zh: "$10k+/月", en: "$10k+" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setPeerTier(t.id)}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold transition-colors",
+                  peerTier === t.id
+                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "border-zinc-200 bg-white text-zinc-600 hover:text-zinc-900 dark:border-white/10 dark:bg-black/30 dark:text-zinc-400 dark:hover:text-white"
+                )}
+              >
+                {isZh ? t.zh : t.en}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Leaderboard Table View OR Bento Grid View */}
         {directoryMode === "leaderboard" || viewMode === "table" ? (
           <div className="mt-6 overflow-hidden rounded-3xl border border-zinc-200/90 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#0B0B0F]">

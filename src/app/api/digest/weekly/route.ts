@@ -367,17 +367,19 @@ export async function POST(request: Request) {
       const plan = prof?.plan ?? "free";
       isProUser = plan === "pro" || plan === "lifetime";
 
+      const currentWeek = getIsoWeekLabel();
       if (!isProUser) {
         const { count } = await supabase
           .from("weekly_digests")
           .select("id", { count: "exact", head: true })
-          .eq("user_id", userData.user.id);
+          .eq("user_id", userData.user.id)
+          .eq("week_label", currentWeek);
 
         if ((count ?? 0) >= 1) {
           return NextResponse.json(
             {
               error:
-                "Free tier includes 1 trial Friday Digest. Upgrade to Pro for unlimited weekly digests & automated pushes.",
+                "Free tier includes 1 basic Friday Digest per week. Upgrade to Pro ($5/mo or $29/yr) for unlimited regenerations, AI deep copy & Telegram auto-push.",
               requiresPro: true,
             },
             { status: 402 }
@@ -394,7 +396,7 @@ export async function POST(request: Request) {
         : 0;
     const milestones = detectMilestones(d.mrrCurrent, mrrDelta, gh.commitsCount);
 
-    const posts = await generateWithDeepSeek({
+    const postInput = {
       name: d.name,
       username: d.username,
       weekLabel,
@@ -405,7 +407,10 @@ export async function POST(request: Request) {
       mrrDelta,
       highlight: d.shippedHighlight,
       milestones,
-    });
+    };
+    const posts = isProUser
+      ? await generateWithDeepSeek(postInput)
+      : { ...buildFallbackPosts(postInput), provider: "template" as const };
 
     const record = {
       profile_username: d.username.toLowerCase(),
