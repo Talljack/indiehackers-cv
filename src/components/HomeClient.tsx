@@ -700,10 +700,23 @@ export function HomeClient({
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProjects
                 .slice(0, 24)
-                .map(({ product, maker, storySlug, isFresh }) => (
+                .map(({ product, maker, storySlug, isFresh }) => {
+                  const cardHref = storySlug
+                    ? `/stories/${storySlug}`
+                    : `/${maker.username}`;
+                  return (
                 <SpotlightCard
                   key={`${maker.username}-${product.id}`}
-                  className="flex h-full flex-col justify-between p-5"
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => router.push(cardHref)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      router.push(cardHref);
+                    }
+                  }}
+                  className="group flex h-full cursor-pointer flex-col justify-between p-5"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
@@ -713,7 +726,7 @@ export function HomeClient({
                         </span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <h3 className="truncate text-sm font-bold text-zinc-950 dark:text-white">
+                            <h3 className="truncate text-sm font-bold text-zinc-950 transition-colors group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-300">
                               {product.name}
                             </h3>
                             {isFresh && (
@@ -726,6 +739,7 @@ export function HomeClient({
                                 href={product.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
                                 aria-label={`Visit ${product.name}`}
                                 className="text-zinc-400 hover:text-emerald-400"
                               >
@@ -778,6 +792,7 @@ export function HomeClient({
                   <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-white/[0.07]">
                     <Link
                       href={`/${maker.username}`}
+                      onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-2 text-xs font-semibold text-zinc-700 hover:text-emerald-500 dark:text-zinc-300"
                     >
                       <span
@@ -794,23 +809,26 @@ export function HomeClient({
                     {storySlug ? (
                       <Link
                         href={`/stories/${storySlug}`}
-                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-600 group-hover:underline dark:text-emerald-400"
                       >
                         <span>{isZh ? "看拆解" : "Story"}</span>
-                        <ArrowUpRight className="h-3 w-3" />
+                        <ArrowUpRight className="h-3 w-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                       </Link>
                     ) : (
                       <Link
                         href={`/${maker.username}`}
-                        className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-500 hover:text-emerald-400"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-500 group-hover:text-emerald-400"
                       >
                         <span>CV</span>
-                        <ArrowUpRight className="h-3 w-3" />
+                        <ArrowUpRight className="h-3 w-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                       </Link>
                     )}
                   </div>
                 </SpotlightCard>
-              ))}
+                  );
+                })}
             </div>
 
             {filteredProjects.length === 0 && (

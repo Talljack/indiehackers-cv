@@ -1,4 +1,5 @@
 import { CURATED_MAKERS, getCuratedMaker } from "@/data/curated-makers";
+import { getMergedStories } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { generateHeatmap } from "@/lib/utils";
 import type { MakerProfile, MakerProduct, SponsorSlotItem } from "@/types/profile";
@@ -220,7 +221,21 @@ export async function getMakerByUsername(
     // Fallback to curated list
   }
 
-  return getCuratedMaker(normalized) ?? null;
+  const curated = getCuratedMaker(normalized);
+  if (curated) return curated;
+
+  // Also resolve founders from auto-curated Supabase stories so clicking their name opens a rich CV
+  try {
+    const stories = await getMergedStories();
+    const matched = stories.find(
+      (s) => s.maker.username.toLowerCase() === normalized
+    );
+    if (matched) return matched.maker;
+  } catch {
+    // ignore
+  }
+
+  return null;
 }
 
 export async function getActiveSponsorSlots(): Promise<SponsorSlotItem[]> {
