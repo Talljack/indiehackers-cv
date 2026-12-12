@@ -6,7 +6,9 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
+  Check,
   Compass,
+  Copy,
   Crown,
   ExternalLink,
   Globe,
@@ -78,6 +80,30 @@ const STARTER_PROMPTS = {
     "How to control AI API costs, block free-tier abuse & avoid Stripe disputes?",
   ],
 };
+
+function renderInlineFormatted(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-zinc-950 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={i}
+          className="rounded bg-zinc-200/80 px-1 py-0.5 font-mono text-[11px] text-emerald-700 dark:bg-white/10 dark:text-emerald-300"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
 
 function buildToolkitIndex(): ToolkitSearchItem[] {
   const items: ToolkitSearchItem[] = [];
@@ -249,6 +275,8 @@ export function CommandPalette() {
     { role: "user" | "assistant"; content: string }[]
   >([]);
   const [agentRefs, setAgentRefs] = useState<AgentReference[]>([]);
+  const [agentFollowUps, setAgentFollowUps] = useState<string[]>([]);
+  const [copiedMsgIdx, setCopiedMsgIdx] = useState<number | null>(null);
   const [agentWebSources, setAgentWebSources] = useState<WebResearchSource[]>([]);
   const [webResearch, setWebResearch] = useState(false);
   const [agentProRequired, setAgentProRequired] = useState(false);
@@ -257,6 +285,7 @@ export function CommandPalette() {
   const [agentAuthRequired, setAgentAuthRequired] = useState(false);
   const [agentQuotaExceeded, setAgentQuotaExceeded] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const agentScrollRef = useRef<HTMLDivElement | null>(null);
   const askAgentRef = useRef<(rawQuestion?: string) => Promise<void>>(async () => {});
 
   const router = useRouter();
@@ -354,6 +383,18 @@ export function CommandPalette() {
 
     const recentHistory = agentMessages.slice(-6);
     setAgentInput("");
+    setAgentFollowUps([]);
+    setAgentMessages((prev) => [...prev, { role: "user", content: q }]);
+    setTimeout(() => {
+      agentScrollRef.current?.scrollTo({
+        top: agentScrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }, 20);
+
+    const rollbackUserMsg = () => {
+      setAgentMessages((prev) => prev.slice(0, -1));
+    };
 
     try {
       const res = await fetch("/api/ai/indie-agent", {
@@ -369,6 +410,7 @@ export function CommandPalette() {
       const data = await res.json().catch(() => ({}));
 
       if (res.status === 401) {
+        rollbackUserMsg();
         setAgentAuthRequired(true);
         setAgentRefs([]);
         setAgentWebSources([]);
@@ -376,6 +418,7 @@ export function CommandPalette() {
       }
 
       if (res.status === 403 && data.code === "PRO_REQUIRED") {
+        rollbackUserMsg();
         setAgentProRequired(true);
         setAgentError(
           data.error ||
@@ -387,6 +430,7 @@ export function CommandPalette() {
       }
 
       if (res.status === 429) {
+        rollbackUserMsg();
         setAgentQuotaExceeded(true);
         setAgentError(
           data.error ||
@@ -399,6 +443,7 @@ export function CommandPalette() {
       }
 
       if (!res.ok) {
+        rollbackUserMsg();
         setAgentError(
           data.error ||
             (isZh ? "请求失败，请稍后重试。" : "Request failed, please try again.")
@@ -410,13 +455,20 @@ export function CommandPalette() {
       setAgentAnswer(nextAnswer);
       setAgentMessages((prev) => [
         ...prev,
-        { role: "user", content: q },
         { role: "assistant", content: nextAnswer },
       ]);
       setAgentRefs(Array.isArray(data.references) ? data.references : []);
+      setAgentFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
       setAgentWebSources(Array.isArray(data.webSources) ? data.webSources : []);
       if (data.quota) setAgentQuota(data.quota);
+      setTimeout(() => {
+        agentScrollRef.current?.scrollTo({
+          top: agentScrollRef.current.scrollHeight,
+          behavior: "smooth",
+        });
+      }, 40);
     } catch {
+      rollbackUserMsg();
       setAgentError(
         isZh
           ? "网络异常，请稍后再试。"
@@ -482,6 +534,7 @@ export function CommandPalette() {
                   setAgentMessages([]);
                   setAgentAnswer(null);
                   setAgentRefs([]);
+                  setAgentFollowUps([]);
                   setAgentWebSources([]);
                   setAgentError(null);
                 }}
@@ -757,9 +810,9 @@ export function CommandPalette() {
           </div>
         ) : (
           /* Agent Mode Body */
-          <div className="max-h-[440px] overflow-y-auto p-4">
+          <div ref={agentScrollRef} className="max-h-[440px] overflow-y-auto p-4">
             {/* Starter Prompts */}
-            {!agentAnswer && !agentLoading && !agentAuthRequired && !agentQuotaExceeded && !agentProRequired && (
+            {agentMessages.length === 0 && !agentAnswer && !agentLoading && !agentAuthRequired && !agentQuotaExceeded && !agentProRequired && (
               <div className="space-y-2.5">
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                   {isZh
@@ -787,14 +840,14 @@ export function CommandPalette() {
               </div>
             )}
 
-            {/* Loading */}
-            {agentLoading && (
+            {/* First-turn Loading (only when no messages exist yet) */}
+            {agentLoading && agentMessages.length === 0 && (
               <div className="flex flex-col items-center justify-center gap-2.5 py-10 text-center">
                 <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
                 <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                   {isZh
-                    ? "正在检索本站案例库与工具箱并生成实战建议..."
-                    : "Searching founder stories & toolkit to craft your answer..."}
+                    ? "正在检索本站案例库、24 节深度教程与工具箱..."
+                    : "Searching founder stories, 24 deep guides & toolkit..."}
                 </p>
               </div>
             )}
@@ -893,7 +946,7 @@ export function CommandPalette() {
             )}
 
             {/* Multi-Turn Conversation + In-Site References */}
-            {agentMessages.length > 0 && !agentLoading && (
+            {agentMessages.length > 0 && (
               <div className="space-y-3">
                 {agentMessages.map((msg, idx) => (
                   <div
@@ -901,12 +954,64 @@ export function CommandPalette() {
                     className={
                       msg.role === "user"
                         ? "ml-8 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-950 dark:text-emerald-100"
-                        : "rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200"
+                        : "group relative rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 pr-10 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200"
                     }
                   >
-                    {msg.content}
+                    {msg.role === "assistant"
+                      ? renderInlineFormatted(msg.content)
+                      : msg.content}
+                    {msg.role === "assistant" && (
+                      <button
+                        type="button"
+                        aria-label={isZh ? "复制回答" : "Copy answer"}
+                        onClick={() => {
+                          void navigator.clipboard.writeText(msg.content);
+                          setCopiedMsgIdx(idx);
+                          setTimeout(() => setCopiedMsgIdx(null), 1600);
+                        }}
+                        className="absolute right-2.5 top-2.5 inline-flex h-6 w-6 items-center justify-center rounded-md border border-zinc-200/80 bg-white/80 text-zinc-500 opacity-70 transition-all hover:text-zinc-900 group-hover:opacity-100 dark:border-white/10 dark:bg-black/40 dark:text-zinc-400 dark:hover:text-white"
+                      >
+                        {copiedMsgIdx === idx ? (
+                          <Check className="h-3 w-3 text-emerald-500" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
+                    )}
                   </div>
                 ))}
+
+                {agentLoading && (
+                  <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5 text-xs text-zinc-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-500" />
+                    <span>
+                      {isZh
+                        ? "正在检索案例库与深度教程并思考回答..."
+                        : "Searching stories & guides to answer..."}
+                    </span>
+                  </div>
+                )}
+
+                {!agentLoading && agentFollowUps.length > 0 && (
+                  <div>
+                    <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                      {isZh ? "继续追问" : "Suggested Follow-ups"}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {agentFollowUps.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => void askAgent(q)}
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/[0.07] px-3 py-1 text-[11px] font-medium text-emerald-800 transition-colors hover:border-emerald-500/60 hover:bg-emerald-500/15 dark:text-emerald-300"
+                        >
+                          <span>{q}</span>
+                          <ArrowRight className="h-3 w-3 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {agentWebSources.length > 0 && (
                   <div>

@@ -11,10 +11,12 @@ import {
   ROADMAP_STAGES,
   TOOLKIT_ITEMS,
 } from "@/data/indie-toolkit";
+import { ROADMAP_GUIDES } from "@/data/roadmap-guides-index";
 import { isAdminEmail } from "@/lib/admin";
 import { getServiceSupabase } from "@/lib/billing";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getMergedStories, getViewerPlan } from "@/lib/stories";
+import { getLiveCuratedToolkitItems } from "@/lib/toolkit-curator";
 import { formatMrr } from "@/lib/utils";
 
 const GUEST_DAILY_LIMIT = 2;
@@ -42,6 +44,7 @@ interface RagDoc {
   kind:
     | "story"
     | "maker"
+    | "guide"
     | "toolkit"
     | "channel"
     | "payment"
@@ -119,7 +122,10 @@ function scoreDoc(doc: RagDoc, tokens: string[], rawQuery: string): number {
 
 async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
   const docs: RagDoc[] = [];
-  const stories = await getMergedStories();
+  const [stories, liveToolkitPayload] = await Promise.all([
+    getMergedStories(),
+    getLiveCuratedToolkitItems().catch(() => ({ items: [], updatedAt: null })),
+  ]);
 
   for (const entry of stories) {
     const { maker, story } = entry;
@@ -183,6 +189,44 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
     });
   }
 
+  // 24 deep step-by-step guides (/launch/guides/[slug])
+  for (const guide of ROADMAP_GUIDES) {
+    const title = locale === "zh" ? guide.title.zh : guide.title.en;
+    const subtitle = locale === "zh" ? guide.subtitle.zh : guide.subtitle.en;
+    const pitfall =
+      locale === "zh" ? guide.whyBeginnersFail.zh : guide.whyBeginnersFail.en;
+    const sectionHeadings = guide.sections
+      .map((s) => (locale === "zh" ? s.heading.zh : s.heading.en))
+      .join(" / ");
+    const allHeadings = guide.sections
+      .map((s) => `${s.heading.en} ${s.heading.zh}`)
+      .join(" ");
+
+    docs.push({
+      id: `guide:${guide.slug}`,
+      kind: "guide",
+      title,
+      badge: `${guide.stageLevel} ${locale === "zh" ? "教程" : "Guide"}`,
+      href: `/launch/guides/${guide.slug}`,
+      searchText: [
+        guide.slug.replace(/-/g, " "),
+        guide.stageLevel,
+        guide.stageBadge.en,
+        guide.stageBadge.zh,
+        guide.title.en,
+        guide.title.zh,
+        guide.subtitle.en,
+        guide.subtitle.zh,
+        guide.whyBeginnersFail.en,
+        guide.whyBeginnersFail.zh,
+        allHeadings,
+      ]
+        .join(" ")
+        .toLowerCase(),
+      snippet: `[Deep Guide ${guide.stageLevel} | /launch/guides/${guide.slug}] ${title}. ${subtitle} Common failure: ${pitfall}. Sections: ${sectionHeadings}`,
+    });
+  }
+
   for (const stage of ROADMAP_STAGES) {
     const taskLines = stage.tasks
       .map((t) => (locale === "zh" ? t.title.zh : t.title.en))
@@ -192,7 +236,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       kind: "roadmap",
       title: `${stage.level} ${locale === "zh" ? stage.title.zh : stage.title.en}`,
       badge: locale === "zh" ? "路线图" : "Roadmap",
-      href: "/launch",
+      href: "/launch?tab=roadmap",
       searchText: [
         stage.level,
         stage.badge.en,
@@ -207,7 +251,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       ]
         .join(" ")
         .toLowerCase(),
-      snippet: `[Roadmap ${stage.level} | /launch] ${locale === "zh" ? stage.title.zh : stage.title.en}. Pitfall: ${locale === "zh" ? stage.pitfall.zh : stage.pitfall.en}. Key tasks: ${taskLines}`,
+      snippet: `[Roadmap ${stage.level} | /launch?tab=roadmap] ${locale === "zh" ? stage.title.zh : stage.title.en}. Pitfall: ${locale === "zh" ? stage.pitfall.zh : stage.pitfall.en}. Key tasks: ${taskLines}`,
     });
   }
 
@@ -224,7 +268,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
           : locale === "zh"
             ? "出海渠道"
             : "Global Channel",
-      href: "/launch",
+      href: "/launch?tab=stack",
       searchText: [
         ch.name,
         ch.region,
@@ -238,7 +282,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       ]
         .join(" ")
         .toLowerCase(),
-      snippet: `[Channel: ${ch.name} | /launch] Best for: ${locale === "zh" ? ch.bestFor.zh : ch.bestFor.en}. Playbook: ${locale === "zh" ? ch.playbook.zh : ch.playbook.en}. Avoid: ${locale === "zh" ? ch.avoid.zh : ch.avoid.en}`,
+      snippet: `[Channel: ${ch.name} | /launch?tab=stack] Best for: ${locale === "zh" ? ch.bestFor.zh : ch.bestFor.en}. Playbook: ${locale === "zh" ? ch.playbook.zh : ch.playbook.en}. Avoid: ${locale === "zh" ? ch.avoid.zh : ch.avoid.en}`,
     });
   }
 
@@ -248,7 +292,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       kind: "payment",
       title: pay.provider,
       badge: locale === "zh" ? "收款方案" : "Payments",
-      href: "/launch",
+      href: "/launch?tab=stack",
       searchText: [
         pay.provider,
         pay.mor.en,
@@ -262,17 +306,25 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       ]
         .join(" ")
         .toLowerCase(),
-      snippet: `[Payment: ${pay.provider} | /launch] MoR: ${locale === "zh" ? pay.mor.zh : pay.mor.en}. Entity: ${locale === "zh" ? pay.entityNeeded.zh : pay.entityNeeded.en}. Fees: ${pay.fees}. Best for: ${locale === "zh" ? pay.bestFor.zh : pay.bestFor.en}`,
+      snippet: `[Payment: ${pay.provider} | /launch?tab=stack] MoR: ${locale === "zh" ? pay.mor.zh : pay.mor.en}. Entity: ${locale === "zh" ? pay.entityNeeded.zh : pay.entityNeeded.en}. Fees: ${pay.fees}. Best for: ${locale === "zh" ? pay.bestFor.zh : pay.bestFor.en}`,
     });
   }
 
-  for (const tool of TOOLKIT_ITEMS) {
+  const seenToolNames = new Set<string>();
+  const allToolkitItems = [
+    ...TOOLKIT_ITEMS,
+    ...(liveToolkitPayload.items || []),
+  ];
+  for (const tool of allToolkitItems) {
+    const normName = tool.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (seenToolNames.has(normName)) continue;
+    seenToolNames.add(normName);
     docs.push({
       id: `tool:${tool.id}`,
       kind: "toolkit",
       title: tool.name,
       badge: locale === "zh" ? tool.badge.zh : tool.badge.en,
-      href: "/launch",
+      href: "/launch?tab=stack",
       searchText: [
         tool.name,
         tool.category,
@@ -287,7 +339,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       ]
         .join(" ")
         .toLowerCase(),
-      snippet: `[Tool: ${tool.name} (${tool.category}) | /launch] Free tier: ${locale === "zh" ? tool.freeTier.zh : tool.freeTier.en}. Summary: ${locale === "zh" ? tool.summary.zh : tool.summary.en}. When to use: ${locale === "zh" ? tool.whenToUse.zh : tool.whenToUse.en}`,
+      snippet: `[Tool: ${tool.name} (${tool.category}) | /launch?tab=stack] Free tier: ${locale === "zh" ? tool.freeTier.zh : tool.freeTier.en}. Summary: ${locale === "zh" ? tool.summary.zh : tool.summary.en}. When to use: ${locale === "zh" ? tool.whenToUse.zh : tool.whenToUse.en}`,
     });
   }
 
@@ -298,7 +350,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       kind: "playbook",
       title: locale === "zh" ? r.title.zh : r.title.en,
       badge: locale === "zh" ? "AI 控本" : "AI Cost",
-      href: "/launch",
+      href: "/launch?tab=stack",
       searchText: [
         r.title.en,
         r.title.zh,
@@ -308,7 +360,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       ]
         .join(" ")
         .toLowerCase(),
-      snippet: `[AI Cost Rule | /launch] ${locale === "zh" ? r.title.zh : r.title.en}: ${locale === "zh" ? r.detail.zh : r.detail.en}`,
+      snippet: `[AI Cost Rule | /launch?tab=stack] ${locale === "zh" ? r.title.zh : r.title.en}: ${locale === "zh" ? r.detail.zh : r.detail.en}`,
     });
   }
 
@@ -319,7 +371,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       kind: "playbook",
       title: locale === "zh" ? r.title.zh : r.title.en,
       badge: "iOS",
-      href: "/launch",
+      href: "/launch?tab=stack",
       searchText: [
         r.title.en,
         r.title.zh,
@@ -329,7 +381,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       ]
         .join(" ")
         .toLowerCase(),
-      snippet: `[iOS Playbook | /launch] ${locale === "zh" ? r.title.zh : r.title.en}: ${locale === "zh" ? r.detail.zh : r.detail.en}`,
+      snippet: `[iOS Playbook | /launch?tab=stack] ${locale === "zh" ? r.title.zh : r.title.en}: ${locale === "zh" ? r.detail.zh : r.detail.en}`,
     });
   }
 
@@ -340,7 +392,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       kind: "playbook",
       title: locale === "zh" ? r.title.zh : r.title.en,
       badge: locale === "zh" ? "风控运维" : "Ops & Risk",
-      href: "/launch",
+      href: "/launch?tab=stack",
       searchText: [
         r.title.en,
         r.title.zh,
@@ -350,7 +402,7 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       ]
         .join(" ")
         .toLowerCase(),
-      snippet: `[Ops & Risk | /launch] ${locale === "zh" ? r.title.zh : r.title.en}: ${locale === "zh" ? r.detail.zh : r.detail.en}`,
+      snippet: `[Ops & Risk | /launch?tab=stack] ${locale === "zh" ? r.title.zh : r.title.en}: ${locale === "zh" ? r.detail.zh : r.detail.en}`,
     });
   }
 
@@ -376,12 +428,16 @@ function selectTopDocs(docs: RagDoc[], question: string): RagDoc[] {
   const counts: Record<string, number> = {};
   for (const item of positive) {
     const bucket =
-      item.doc.kind === "story" || item.doc.kind === "maker" ? "case" : "guide";
-    const limit = bucket === "case" ? 4 : 5;
+      item.doc.kind === "story" || item.doc.kind === "maker"
+        ? "case"
+        : item.doc.kind === "guide"
+          ? "deepGuide"
+          : "toolkit";
+    const limit = bucket === "case" ? 3 : bucket === "deepGuide" ? 3 : 3;
     if ((counts[bucket] || 0) >= limit) continue;
     picked.push(item.doc);
     counts[bucket] = (counts[bucket] || 0) + 1;
-    if (picked.length >= 8) break;
+    if (picked.length >= 9) break;
   }
   return picked;
 }
@@ -638,12 +694,28 @@ export async function POST(req: NextRequest) {
 
   const topDocs = selectTopDocs(kb, question);
 
+  const buildQuota = (used: number) => ({
+    used,
+    limit: isPro ? null : activeLimit,
+    remaining: isPro ? null : Math.max(0, activeLimit - used),
+    isPro,
+    isGuest,
+  });
+
   const references: AgentReference[] = [];
-  const seenHrefTitle = new Set<string>();
+  const seenEntity = new Set<string>();
+  let genericStackCount = 0;
   for (const doc of topDocs) {
-    const key = `${doc.href}::${doc.title}`;
-    if (seenHrefTitle.has(key)) continue;
-    seenHrefTitle.add(key);
+    const normEntity = doc.title
+      .toLowerCase()
+      .replace(/\.(io|com|dev|ai|app)$/i, "")
+      .replace(/[^a-z0-9\u4e00-\u9fff]/g, "");
+    if (seenEntity.has(normEntity)) continue;
+    if (doc.href === "/launch?tab=stack") {
+      if (genericStackCount >= 2) continue;
+      genericStackCount += 1;
+    }
+    seenEntity.add(normEntity);
     references.push({
       title: doc.title,
       href: doc.href,
@@ -657,18 +729,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       answer: buildFallbackAnswer(topDocs, locale),
+      followUps: [],
       references,
       webSources: webSources.map(({ title, url, source }) => ({
         title,
         url,
         source,
       })),
-      quota: {
-        used: usedBefore,
-        limit: isPro ? null : FREE_DAILY_LIMIT,
-        remaining: isPro ? null : Math.max(0, FREE_DAILY_LIMIT - usedBefore),
-        isPro,
-      },
+      quota: buildQuota(usedBefore),
     });
   }
 
@@ -690,15 +758,15 @@ export async function POST(req: NextRequest) {
     locale === "zh"
       ? [
           "你是 indiehackers.cv 站内专属的「独立开发实战 Agent」（专注独立开发、SaaS、Micro-SaaS、iOS/App 开发、技术栈、UI/Skills、定价收款、出海合规、冷启动推广、SEO/ASO、AI API 控本、监控运维、项目出售与 indiehackers.cv 平台使用）。",
-          "【严格领域护栏】如果用户的提问与独立开发/软件产品/创业变现/编程技术完全无关（例如：做菜食谱、写语文作文、情感咨询、八卦、算命、医学诊断、常规闲聊等），你必须返回 JSON：{\"inScope\": false, \"answer\": \"我是 indiehackers.cv 专属的独立开发实战 Agent，仅回答独立开发、SaaS/iOS 产品、出海收款、增长推广、AI 控本与技术栈相关问题（本次未扣除你的每日额度）。你可以试试问我：无海外公司怎么收款？或某个赛道的赚钱案例。\"}。",
-          "如果问题属于独立开发相关领域，请返回 JSON：{\"inScope\": true, \"answer\": \"...\"}。",
-          "回答要求：风格直白、数据驱动、零废话；优先结合站内真实案例、工具箱方案（以及提供的联网 Research 结果），给出具体项目/工具名称和 3-4 条可立刻执行的步骤，控制在 240-400 字以内。",
+          "【严格领域护栏】如果用户的提问与独立开发/软件产品/创业变现/编程技术完全无关（例如：做菜食谱、写语文作文、情感咨询、八卦、算命、医学诊断、常规闲聊等），你必须返回 JSON：{\"inScope\": false, \"answer\": \"我是 indiehackers.cv 专属的独立开发实战 Agent，仅回答独立开发、SaaS/iOS 产品、出海收款、增长推广、AI 控本与技术栈相关问题（本次未扣除你的每日额度）。你可以试试问我：无海外公司怎么收款？或某个赛道的赚钱案例。\", \"followUps\": []}。",
+          "如果问题属于独立开发相关领域，请返回 JSON：{\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"追问1\", \"追问2\"]}。",
+          "回答要求：风格直白、数据驱动、零废话；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR，禁译成 AI 代理）；优先结合站内真实案例、深度教程与工具箱方案（以及提供的联网 Research 结果），给出具体项目/工具名称和 3-4 条可立刻执行的步骤，控制在 240-420 字以内；在 followUps 中给出 2-3 个用户下一步最可能想问的简短追问（每条 <= 22 字）。",
         ].join("\n")
       : [
           "You are the dedicated Indie Hacker Agent on indiehackers.cv, specialized strictly in indie hacking, SaaS/Micro-SaaS, iOS/App development, tech stacks, UI/Skills, global payments/pricing, cold-start marketing, SEO/ASO, AI API cost control, ops/monitoring, micro-acquisitions, and indiehackers.cv usage.",
-          "STRICT DOMAIN GUARDRAIL: If the user's question is unrelated to indie hacking, software building, tech, or online business (e.g. cooking recipes, school essays, horoscopes, gossip, medical advice, general chitchat), return JSON: {\"inScope\": false, \"answer\": \"I'm indiehackers.cv's dedicated Indie Hacker Agent, focused strictly on solo software building, SaaS/iOS monetization, distribution, AI cost control, and growth (no daily quota was deducted). Try asking about payments, cold-start channels, or profitable case studies!\"}.",
-          "If in scope, return JSON: {\"inScope\": true, \"answer\": \"...\"}.",
-          "Be crisp, pragmatic, and grounded in the retrieved site data (and live web research if provided), citing specific projects/tools and 3-4 actionable steps in 160-280 words.",
+          "STRICT DOMAIN GUARDRAIL: If the user's question is unrelated to indie hacking, software building, tech, or online business (e.g. cooking recipes, school essays, horoscopes, gossip, medical advice, general chitchat), return JSON: {\"inScope\": false, \"answer\": \"I'm indiehackers.cv's dedicated Indie Hacker Agent, focused strictly on solo software building, SaaS/iOS monetization, distribution, AI cost control, and growth (no daily quota was deducted). Try asking about payments, cold-start channels, or profitable case studies!\", \"followUps\": []}.",
+          "If in scope, return JSON: {\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"Short follow-up 1\", \"Short follow-up 2\"]}.",
+          "Be crisp, pragmatic, and grounded in the retrieved site data (and live web research if provided), citing specific projects/tools and 3-4 actionable steps in 160-280 words. Include 2-3 concise next-step follow-up questions in followUps (each <= 60 chars).",
         ].join("\n");
 
   try {
@@ -711,7 +779,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         model,
         temperature: 0.3,
-        max_tokens: 800,
+        max_tokens: 1100,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: `${systemPrompt}${makerProfileContext}` },
@@ -729,18 +797,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         answer: buildFallbackAnswer(topDocs, locale),
+        followUps: [],
         references,
         webSources: webSources.map(({ title, url, source }) => ({
           title,
           url,
           source,
         })),
-        quota: {
-          used: usedBefore,
-          limit: isPro ? null : FREE_DAILY_LIMIT,
-          remaining: isPro ? null : Math.max(0, FREE_DAILY_LIMIT - usedBefore),
-          isPro,
-        },
+        quota: buildQuota(usedBefore),
       });
     }
 
@@ -750,15 +814,23 @@ export async function POST(req: NextRequest) {
 
     let inScope = true;
     let answer = "";
+    let followUps: string[] = [];
     try {
       const parsedJson = JSON.parse(rawContent) as {
         inScope?: boolean;
         answer?: string;
+        followUps?: unknown;
       };
       if (parsedJson.inScope === false) {
         inScope = false;
       }
       answer = (parsedJson.answer || "").trim();
+      if (Array.isArray(parsedJson.followUps)) {
+        followUps = parsedJson.followUps
+          .filter((item): item is string => typeof item === "string" && item.trim().length >= 3)
+          .map((s) => s.trim().slice(0, 80))
+          .slice(0, 3);
+      }
     } catch {
       answer = rawContent;
     }
@@ -773,14 +845,10 @@ export async function POST(req: NextRequest) {
         ok: true,
         offTopic: true,
         answer,
+        followUps: [],
         references: [],
         webSources: [],
-        quota: {
-          used: usedBefore,
-          limit: isPro ? null : FREE_DAILY_LIMIT,
-          remaining: isPro ? null : Math.max(0, FREE_DAILY_LIMIT - usedBefore),
-          isPro,
-        },
+        quota: buildQuota(usedBefore),
       });
     }
 
@@ -793,36 +861,27 @@ export async function POST(req: NextRequest) {
       ok: true,
       offTopic: false,
       answer,
+      followUps,
       references,
       webSources: webSources.map(({ title, url, source }) => ({
         title,
         url,
         source,
       })),
-      quota: {
-        used: usedAfter,
-        limit: isPro ? null : activeLimit,
-        remaining: isPro ? null : Math.max(0, activeLimit - usedAfter),
-        isPro,
-        isGuest,
-      },
+      quota: buildQuota(usedAfter),
     });
   } catch {
     return NextResponse.json({
       ok: true,
       answer: buildFallbackAnswer(topDocs, locale),
+      followUps: [],
       references,
       webSources: webSources.map(({ title, url, source }) => ({
         title,
         url,
         source,
       })),
-      quota: {
-        used: usedBefore,
-        limit: isPro ? null : FREE_DAILY_LIMIT,
-        remaining: isPro ? null : Math.max(0, FREE_DAILY_LIMIT - usedBefore),
-        isPro,
-      },
+      quota: buildQuota(usedBefore),
     });
   }
 }

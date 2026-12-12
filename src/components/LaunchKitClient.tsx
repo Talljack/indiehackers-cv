@@ -56,8 +56,18 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
   const searchParams = useSearchParams();
   const unlocked = searchParams.get("unlocked");
   const booked = searchParams.get("booked");
+  const tabParam = searchParams.get("tab") as LaunchTab | null;
+  const validTabs: LaunchTab[] = ["roadmap", "stack", "directories", "copy", "poster"];
 
-  const [tab, setTab] = useState<LaunchTab>("roadmap");
+  const [tab, setTab] = useState<LaunchTab>(
+    tabParam && validTabs.includes(tabParam) ? tabParam : "roadmap"
+  );
+  useEffect(() => {
+    if (tabParam && validTabs.includes(tabParam)) {
+      setTab(tabParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabParam]);
   const [userSignedIn, setUserSignedIn] = useState(false);
 
   // Shared product metadata across all 3 tabs
