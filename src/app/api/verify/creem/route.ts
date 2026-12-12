@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireSignedInUser } from "@/lib/auth-guard";
 
 interface CreemSubscription {
   id?: string;
@@ -12,6 +13,9 @@ interface CreemSubscription {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSignedInUser("Please sign in to verify revenue.");
+  if (!auth.ok) return auth.response;
+
   try {
     const body = (await request.json()) as { apiKey?: string };
     const apiKey = body.apiKey?.trim();

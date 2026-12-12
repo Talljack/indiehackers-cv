@@ -418,17 +418,31 @@ create policy "Published curated stories are publicly readable"
   on public.curated_stories for select
   using (published = true or auth.uid() = created_by);
 
-create policy "Signed-in curators can insert stories"
-  on public.curated_stories for insert
-  with check (auth.uid() = created_by);
+-- Security hardening: prevent authenticated clients from self-upgrading plan or curated flags via direct REST calls
+create or replace function public.protect_profile_privileged_columns()
+returns trigger as $$
+declare
+  jwt_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
+begin
+  if jwt_role in ('authenticated', 'anon') then
+    if tg_op = 'INSERT' then
+      new.plan := 'free';
+      new.pro_expires_at := null;
+      new.is_curated := false;
+    elsif tg_op = 'UPDATE' then
+      new.plan := old.plan;
+      new.pro_expires_at := old.pro_expires_at;
+      new.is_curated := old.is_curated;
+    end if;
+  end if;
+  return new;
+end;
+$$ language plpgsql;
 
-create policy "Curators can update their own stories"
-  on public.curated_stories for update
-  using (auth.uid() = created_by);
-
-create policy "Curators can delete their own stories"
-  on public.curated_stories for delete
-  using (auth.uid() = created_by);
+drop trigger if exists trg_protect_profile_privileged_columns on public.profiles;
+create trigger trg_protect_profile_privileged_columns
+  before insert or update on public.profiles
+  for each row execute function public.protect_profile_privileged_columns();
 
 -- Weekly Indie Case Study Newsletter Subscribers
 create table if not exists public.newsletter_subscribers (

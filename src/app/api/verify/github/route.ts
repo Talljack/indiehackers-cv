@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSignedInUser } from "@/lib/auth-guard";
 
 interface GithubUserResponse {
   login: string;
@@ -15,6 +16,9 @@ interface GithubRepoResponse {
 }
 
 export async function GET(req: NextRequest) {
+  const auth = await requireSignedInUser("Please sign in to sync GitHub.");
+  if (!auth.ok) return auth.response;
+
   const username = req.nextUrl.searchParams.get("username")?.trim();
   if (!username || !/^[a-zA-Z0-9-]+$/.test(username)) {
     return NextResponse.json(

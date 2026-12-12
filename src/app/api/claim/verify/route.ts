@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCuratedMaker } from "@/data/curated-makers";
+import { requireSignedInUser } from "@/lib/auth-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { slugifyUsername } from "@/lib/utils";
 
@@ -68,6 +69,9 @@ const VerifyClaimSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const auth = await requireSignedInUser("Please sign in to verify ownership.");
+  if (!auth.ok) return auth.response;
+
   try {
     const json = await request.json();
     const parsed = VerifyClaimSchema.safeParse(json);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isSafePublicUrl, requireSignedInUser } from "@/lib/auth-guard";
 import { slugifyUsername } from "@/lib/utils";
 
 const ImportProductSchema = z.object({
@@ -314,8 +315,13 @@ async function importFromWebsite(normalizedUrl: string) {
   let description = `Indie product live at ${host}`;
   let iconUrl: string | null = null;
 
+  const safeSite = isSafePublicUrl(normalizedUrl);
+  if (!safeSite) {
+    return null;
+  }
+
   try {
-    const res = await fetch(normalizedUrl, {
+    const res = await fetch(safeSite.toString(), {
       headers: { "User-Agent": "indiehackers.cv-importer/1.0" },
       signal: AbortSignal.timeout(6500),
     });
@@ -427,22 +433,25 @@ async function importFromGithub(owner: string, repo: string) {
     pickEmojiForGenre(data.language, `${name} ${desc}`);
 
   if (liveHomepage) {
-    try {
-      const host = new URL(liveHomepage).hostname.replace(/^www\./i, "");
-      const siteRes = await fetch(liveHomepage, {
-        headers: { "User-Agent": "indiehackers.cv-importer/1.0" },
-        signal: AbortSignal.timeout(4500),
-      });
-      if (siteRes.ok) {
-        const html = await siteRes.text();
-        icon =
-          extractBestWebsiteIcon(html, siteRes.url || liveHomepage) ||
-          googleFaviconUrl(host);
-      } else if (host.includes(".")) {
-        icon = googleFaviconUrl(host);
+    const safeHomepage = isSafePublicUrl(liveHomepage);
+    if (safeHomepage) {
+      try {
+        const host = safeHomepage.hostname.replace(/^www\./i, "");
+        const siteRes = await fetch(safeHomepage.toString(), {
+          headers: { "User-Agent": "indiehackers.cv-importer/1.0" },
+          signal: AbortSignal.timeout(4500),
+        });
+        if (siteRes.ok) {
+          const html = await siteRes.text();
+          icon =
+            extractBestWebsiteIcon(html, siteRes.url || safeHomepage.toString()) ||
+            googleFaviconUrl(host);
+        } else if (host.includes(".")) {
+          icon = googleFaviconUrl(host);
+        }
+      } catch {
+        // keep owner avatar or emoji
       }
-    } catch {
-      // keep owner avatar or emoji
     }
   }
 
@@ -474,6 +483,9 @@ async function importFromGithub(owner: string, repo: string) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSignedInUser("Please sign in to import products.");
+  if (!auth.ok) return auth.response;
+
   try {
     const parsed = ImportProductSchema.safeParse(
       await request.json().catch(() => null)
@@ -546,8 +558,21 @@ export async function POST(request: Request) {
       if (result) return NextResponse.json({ ok: true, ...result, count: 1 });
     }
 
-    // 4. Any Live Website / Web SaaS URL
-    const result = await importFromWebsite(normalized);
+    // 4. Any Live Website / Web SaaS URL (SSRF-protected)
+    const safeUrl = isSafePublicUrl(normalized);
+    if (!safeUrl) {
+      return NextResponse.json(
+        { error: "Please enter a valid public https:// website URL." },
+        { status: 400 }
+      );
+    }
+    const result = await importFromWebsite(safeUrl.toString());
+    if (!result) {
+      return NextResponse.json(
+        { error: "Please enter a valid public https:// website URL." },
+        { status: 400 }
+      );
+    }
     return NextResponse.json({ ok: true, ...result, count: 1 });
   } catch {
     return NextResponse.json(

@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { z } from "zod";
+import { requireSignedInUser } from "@/lib/auth-guard";
 
 const bodySchema = z.object({
   apiKey: z.string().trim().min(10),
 });
 
 export async function POST(req: NextRequest) {
+  const auth = await requireSignedInUser("Please sign in to verify revenue.");
+  if (!auth.ok) return auth.response;
+
   try {
     const json = await req.json();
     const parsed = bodySchema.safeParse(json);

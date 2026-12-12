@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireSignedInUser } from "@/lib/auth-guard";
 
 const LemonSchema = z.object({
   apiKey: z.string().min(16).max(300),
@@ -22,6 +23,9 @@ interface LemonSubscriptionItem {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSignedInUser("Please sign in to verify revenue.");
+  if (!auth.ok) return auth.response;
+
   try {
     const json = await request.json();
     const parsed = LemonSchema.safeParse(json);
