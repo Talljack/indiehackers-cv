@@ -23,11 +23,23 @@ export interface RoadmapStage {
 }
 
 export type ToolkitCategory =
+  | "channels"
   | "global"
   | "ios"
   | "ai_cost"
   | "design"
   | "skills";
+
+export interface ChannelPlaybookItem {
+  id: string;
+  region: "global" | "cn";
+  name: string;
+  url: string;
+  bestFor: BilingualText;
+  playbook: BilingualText;
+  avoid: BilingualText;
+  cadence: BilingualText;
+}
 
 export interface ToolkitItem {
   id: string;
@@ -62,8 +74,8 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       zh: "别闭门造车写 3 个月没人买单，用最小成本验证真实付费意愿。",
     },
     pitfall: {
-      en: "Trap: Building a two-sided marketplace or free utility with no clear buyer.",
-      zh: "避坑：新手最容易掉进「双边市场冷启动」和「纯免费工具难变现」两个坑。",
+      en: "Trap: Building a two-sided marketplace, free utility, or 'tools for indie hackers' echo chamber with no distribution plan.",
+      zh: "避坑：新手最容易掉进「双边市场冷启动」「纯免费工具难变现」以及「只做给其他独立开发者看的同温层工具」三个坑。",
     },
     tasks: [
       {
@@ -74,13 +86,26 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
         },
         tip: {
           en: "Look for boring B2B/prosumer workflows with clear willingness to pay.",
-          zh: "重点看工具效率、细分 SaaS、垂直 iOS App 的定价与客单价。",
+          zh: "重点看枯燥但刚需的垂直 B2B、效率工具、iOS 细分 App 的定价与客单价。",
         },
         actionHref: "/#directory",
         actionLabel: { en: "Browse Projects", zh: "逛项目库" },
       },
       {
         id: "val-2",
+        title: {
+          en: "Distribution-First: pinpoint where your first 10 paying users hang out before coding",
+          zh: "分发优先：写第一行代码前，明确前 10 个付费用户具体在哪个社区 / 搜索词里",
+        },
+        tip: {
+          en: "In the AI coding era, building is easy — distribution is the real moat. Pick 1 concrete channel (specific subreddit, Discord, SEO keyword, or App Store search) first.",
+          zh: "AI 编程时代写代码已不是瓶颈，先想清楚去哪找用户（具体 Reddit 板块、垂直社群、长尾词或 App Store 搜索词），再动手写代码。",
+        },
+        actionTab: "stack",
+        actionLabel: { en: "Channel Guide", zh: "看渠道详解" },
+      },
+      {
+        id: "val-3",
         title: {
           en: "Mine real complaints on Reddit, X & App Store 1–3★ reviews",
           zh: "从 Reddit / X / App Store 1–3 星差评里挖真实痛点",
@@ -91,25 +116,14 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
         },
       },
       {
-        id: "val-3",
-        title: {
-          en: "Define a 1-sentence value prop & paid tier on Day 1",
-          zh: "第 1 天就写清一句话定位和收费点（别等有流量再想变现）",
-        },
-        tip: {
-          en: "Format: [Who] gets [Outcome] in [Time] without [Pain].",
-          zh: "模板：帮【谁】在【多短时间】内解决【什么具体痛点】，Pro 卖什么权益。",
-        },
-      },
-      {
         id: "val-4",
         title: {
-          en: "Ship a 48-hour MVP or clickable waitlist page",
-          zh: "48 小时内做出可体验 MVP 或带预约表单的落地页",
+          en: "Validate with behavioral commitment (48h MVP, waitlist, or pre-sale)",
+          zh: "用真实行动验证需求（48h MVP / 预约页 / 预售），别信口头夸奖",
         },
         tip: {
-          en: "Cut 80% of nice-to-have settings; keep only the single aha-moment loop.",
-          zh: "砍掉 80% 边角设置，只保留让用户眼前一亮的 1 个核心闭环。",
+          en: "Cut 80% of nice-to-have settings; ask if they'll pay or leave an email today.",
+          zh: "砍掉 80% 边角设置，只保留 1 个核心闭环；看对方愿不愿意留邮箱或预付，而不是礼貌点赞。",
         },
       },
     ],
@@ -214,12 +228,12 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       {
         id: "mon-2",
         title: {
-          en: "Set 3-tier pricing: Monthly + Annual (save 35%+) + Early Lifetime",
-          zh: "设计三档定价锚点：月付 + 年付（最划算）+ 早期 Lifetime 买断",
+          en: "Stop undercharging: price by value ($19–$49+/mo for B2B) + Annual + Early Lifetime",
+          zh: "别定太便宜：按价值定价（B2B/效率工具敢定 $19–$49+/月）+ 年付 + 早期买断",
         },
         tip: {
-          en: "Lifetime deals generate fast early cashflow and loyal evangelists.",
-          zh: "冷启动期给前 100 名用户推买断价，最容易快速拿到第一批现金流和种子口碑。",
+          en: "Underpricing ($5/mo) attracts high-churn, high-support users. Pair fair recurring pricing with an early Lifetime deal for fast seed cashflow.",
+          zh: "$5 低价往往招来要求最多、流失最快的用户；用合理订阅价保住利润，冷启动期可搭配限量 Lifetime 买断快速回笼现金流。",
         },
       },
       {
@@ -266,6 +280,17 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       {
         id: "ln-1",
         title: {
+          en: "Founder-Led Sales: manually win your first 10 users via 1-on-1 DMs & 60s Looms",
+          zh: "手工拿前 10 个种子用户：一对一私信、发 60 秒演示、进垂直社群帮人解决问题",
+        },
+        tip: {
+          en: "Launchpads give spikes, not guaranteed retention. Hand-onboard your first 10 users directly in niche Discord/Reddit/Slack groups to learn why they actually pay.",
+          zh: "导航站和 PH 是脉冲曝光，真正赚钱的前 10 个付费客户大多靠一对一沟通、白手套引导和深度访谈拿下来。",
+        },
+      },
+      {
+        id: "ln-2",
+        title: {
           en: "Pre-launch 24h check: OG cards, favicon, mobile layout & GSC sitemap",
           zh: "上线前 24h 体检：分享 OG 海报、真实图标、手机端适配、提交 Google Search Console",
         },
@@ -275,7 +300,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
         },
       },
       {
-        id: "ln-2",
+        id: "ln-3",
         title: {
           en: "Submit to 20+ free high-DR launch directories for baseline backlinks",
           zh: "先批量提交 20+ 高权重免费导航站，打好基础外链（DR）与初始流量",
@@ -288,30 +313,17 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
         actionLabel: { en: "Open 60+ List", zh: "去 60+ 清单" },
       },
       {
-        id: "ln-3",
+        id: "ln-4",
         title: {
-          en: "Publish native launch posts across PH, Show HN, Reddit, X, V2EX & Jike",
-          zh: "按平台语境发首发帖（PH / Show HN / Reddit / X / V2EX / 即刻 / 小红书）",
+          en: "Publish native launch posts across PH, Show HN, Reddit, X, V2EX, Jike & XHS",
+          zh: "按各平台规则发首发帖（PH / Show HN / Reddit / X / V2EX / 即刻 / 小红书）",
         },
         tip: {
-          en: "V2EX loves promo code giveaways; Show HN loves tech architecture; XHS loves visual pain-point stories.",
-          zh: "V2EX 适合评论区送码、Show HN 讲技术取舍、小红书用真实痛点图文引流。",
+          en: "Adapt tone per platform — check the Channel Playbook in Stack & Channels for anti-ban rules.",
+          zh: "每个渠道语境完全不同，发帖前先看「工具栈与渠道」里的各渠道玩法与避坑指南。",
         },
         actionTab: "copy",
         actionLabel: { en: "Generate Copy", zh: "生成 6 平台文案" },
-      },
-      {
-        id: "ln-4",
-        title: {
-          en: "Prepare 1270×760 gallery visuals & 30s demo GIF",
-          zh: "准备 1270×760 PH 宣传图与 30 秒核心操作录屏 GIF",
-        },
-        tip: {
-          en: "Show the output in the first 3 seconds — never start with a login screen.",
-          zh: "前 3 秒直接展示结果和爽点，千万别从登录注册页开始录。",
-        },
-        actionTab: "poster",
-        actionLabel: { en: "Make PH Poster", zh: "生成宣传图" },
       },
     ],
   },
@@ -370,12 +382,12 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       {
         id: "gr-4",
         title: {
-          en: "Capture emails & automate weekly lifecycle / digest emails",
-          zh: "做好邮件留存：首页 Newsletter 捕获 + 欢迎信 + 试用期提醒 + 每周精选",
+          en: "Fix Retention on Day 0: cut Time-to-Value & personally email every churned user",
+          zh: "死磕留存：缩短首次爽点时间（TTV），给每个退订用户发一封真人纯文本回访邮件",
         },
         tip: {
-          en: "Own your audience via Resend instead of relying 100% on social algorithms.",
-          zh: "社交平台算法会变，邮箱列表是你真正带得走的私域资产。",
+          en: "High churn kills solo SaaS silently. A plain-text 'Hey, saw you canceled — what was missing?' uncovers gold.",
+          zh: "高流失会悄悄拖死独立 SaaS。别用冰冷问卷，亲手发一封纯文本邮件问「是不是太贵或少了什么功能」，回复率极高。",
         },
       },
     ],
@@ -400,6 +412,17 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       {
         id: "sc-1",
         title: {
+          en: "Automate operations & de-couple from yourself (monitoring, billing, FAQ, crons)",
+          zh: "运维自动化与去创始人依赖（错误监控、自动账单、自助 FAQ、Cron 日更）",
+        },
+        tip: {
+          en: "A business that breaks when you sleep isn't freedom — and buyers won't pay 4x ARR for a manual job.",
+          zh: "离开你 24 小时盯盘就转不动的项目只是在给自己打工，也卖不出高估值；把固定成本和人工客服压到接近零。",
+        },
+      },
+      {
+        id: "sc-2",
+        title: {
           en: "Cross-promote your own apps inside settings / footers (zero-CAC growth)",
           zh: "在自己多款 App 设置页 / 网站页脚做「More Apps」零成本交叉导流",
         },
@@ -409,7 +432,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
         },
       },
       {
-        id: "sc-2",
+        id: "sc-3",
         title: {
           en: "Publish your verified Proof-of-Work CV & ship weekly Friday Digests",
           zh: "把所有已发版作品沉淀到个人 CV，坚持每周五发 Build in Public 战报",
@@ -422,7 +445,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
         actionLabel: { en: "Open Studio", zh: "去工作台" },
       },
       {
-        id: "sc-3",
+        id: "sc-4",
         title: {
           en: "Know Micro-SaaS exit math (3x–5x ARR) & keep clean financials",
           zh: "了解 Micro-SaaS 退出估值（通常 3x–5x ARR），保持账目与代码交接清晰",
@@ -840,5 +863,182 @@ export const IOS_INDIE_PLAYBOOK: { title: BilingualText; detail: BilingualText }
       en: "Include visible Restore Purchases button, subscription duration/price/auto-renew copy, Privacy & Terms links, and demo account if login is required.",
       zh: "必带「恢复购买」按钮、清晰的订阅周期与自动续费说明、隐私与条款链接，以及可供审核员直接体验的测试路径。",
     },
+  },
+];
+
+export const CHANNEL_PLAYBOOK: ChannelPlaybookItem[] = [
+  // Global Channels
+  {
+    id: "ch-ph",
+    region: "global",
+    name: "Product Hunt",
+    url: "https://www.producthunt.com",
+    bestFor: {
+      en: "Developer tools, AI SaaS, design & productivity products",
+      zh: "出海 SaaS、AI 工具、设计/效率类产品拿首批曝光与高权重外链",
+    },
+    playbook: {
+      en: "Launch Tue–Thu 00:01 PT, prepare 1270×760 visuals + 30s GIF, post a genuine Maker First Comment explaining the story & pricing, and reply to every comment within 15 min.",
+      zh: "选周二至周四美西 00:01 发布，准备 1270×760 宣传图 + 30 秒动图，第一时间发真诚的 Maker 首评讲清痛点与定价，15 分钟内回复每一条评论。",
+    },
+    avoid: {
+      en: "Never buy upvotes or DM strangers asking for votes — PH's anti-spam filter strips them instantly.",
+      zh: "切忌刷票或私信陌生人拉票，PH 反作弊算法会直接清票降权。",
+    },
+    cadence: { en: "Major launches / v2.0 milestones", zh: "大版本发布 / v2.0 里程碑" },
+  },
+  {
+    id: "ch-hn",
+    region: "global",
+    name: "Hacker News (Show HN)",
+    url: "https://news.ycombinator.com/show",
+    bestFor: {
+      en: "Dev tools, open-source, technical SaaS, engineering-heavy apps",
+      zh: "开发者工具、开源项目、技术含量高的 SaaS，转化极客付费用户极强",
+    },
+    playbook: {
+      en: "Use plain factual title 'Show HN: Name – what it does'. Make it tryable in 1 click without signup wall, and write a candid technical comment about architecture & trade-offs.",
+      zh: "标题去营销味（Show HN: 产品名 – 一句话事实描述），尽量免登录直接可试玩，在评论区坦诚分享架构取舍与踩坑。",
+    },
+    avoid: {
+      en: "No buzzwords ('revolutionary AI-powered'), no login wall on landing page, no asking friends to upvote.",
+      zh: "忌夸大形容词（颠覆/革命性）、忌一进来就强制登录、忌叫人刷赞。",
+    },
+    cadence: { en: "1x per major technical release", zh: "每次硬核技术版本 1 次" },
+  },
+  {
+    id: "ch-reddit",
+    region: "global",
+    name: "Reddit (Niche Subreddits)",
+    url: "https://www.reddit.com",
+    bestFor: {
+      en: "Hyper-specific niches (r/TeslaModel3, r/EnglishLearning, r/SideProject, r/SaaS)",
+      zh: "几乎所有垂直细分产品（如特斯拉车主、英语学习、效率工具、r/SideProject）",
+    },
+    playbook: {
+      en: "Share a genuinely helpful teardown or story first; mention your tool naturally only when relevant, or use designated feedback threads (Share Your Project).",
+      zh: "先在目标细分板块发干货经验/对比评测，或趁别人求助时真诚推荐；发自己项目要讲真实故事并诚恳求 Roast/建议。",
+    },
+    avoid: {
+      en: "Never spam bare links from a brand-new 0-karma account — instant shadowban.",
+      zh: "严禁 0 积分新号直接甩链接硬广，极易被板块直接删帖封号。",
+    },
+    cadence: { en: "Ongoing helpful replies + 1–2x/mo story posts", zh: "日常真诚回复 + 每月 1–2 篇故事帖" },
+  },
+  {
+    id: "ch-x",
+    region: "global",
+    name: "X (Twitter · Build in Public)",
+    url: "https://x.com",
+    bestFor: {
+      en: "Founder brand, indie community, dev/AI/iOS makers, viral share cards",
+      zh: "个人 IP 沉淀、独立开发圈连接、周五战报与病毒式分享卡片",
+    },
+    playbook: {
+      en: "Post concrete progress with screenshots/metrics (first $1, shipping a fix, real lessons). Reply thoughtfully under larger accounts in your niche daily.",
+      zh: "发带真实截图与数据的进展（第一美元、解决某个具体 bug、上线实录），每天在细分赛道大号评论区留高质量回复。",
+    },
+    avoid: {
+      en: "Don't only talk to other indie hackers if your actual buyers are non-tech users.",
+      zh: "如果你的付费客户不是开发者，别只困在 #buildinpublic 同温层里自嗨。",
+    },
+    cadence: { en: "3–5x/week + Friday Digest", zh: "每周 3–5 条 + 每周五战报" },
+  },
+  {
+    id: "ch-seo-aso",
+    region: "global",
+    name: "Google SEO & App Store ASO",
+    url: "https://search.google.com/search-console",
+    bestFor: {
+      en: "Compounding 24/7 free organic traffic for Web SaaS & iOS Apps",
+      zh: "Web SaaS 与 iOS App 最稳的 24 小时免费自然流量底座",
+    },
+    playbook: {
+      en: "Web: submit sitemap to GSC on Day 1, build 'X vs Y' comparison pages & free mini-tools, get 20+ directory backlinks. iOS: localize EN/ZH/JA/KO titles & target medium-competition keywords.",
+      zh: "Web：第 1 天交 GSC sitemap，做竞品对比页 + 免费小工具 + 60+ 导航站外链；iOS：做好中/英/日/韩元数据本地化，专攻中等竞争度长尾词。",
+    },
+    avoid: {
+      en: "Don't stuff generic keywords ('AI assistant') or wait 3 months to submit sitemap.",
+      zh: "别去卷超级大词（如 AI Assistant），也别上线几个月后才想起来提交索引。",
+    },
+    cadence: { en: "Weekly content / monthly ASO keyword refresh", zh: "每周新内容 / 每月调一次 ASO 词" },
+  },
+
+  // Chinese Channels
+  {
+    id: "ch-v2ex",
+    region: "cn",
+    name: "V2EX（/go/create 分享创造）",
+    url: "https://www.v2ex.com/go/create",
+    bestFor: {
+      en: "Chinese developers, iOS apps, SaaS utilities & open-source tools",
+      zh: "中文程序员、高效工具、iOS 独立 App、开源项目首批种子用户",
+    },
+    playbook: {
+      en: "Post in /go/create: explain why you built it, tech stack, live demo link, and give away 10–20 Pro redeem codes in the comments to spark genuine feedback.",
+      zh: "发在「分享创造」节点：讲清自己遇到的痛点、技术栈、在线体验地址，并在评论区抽送 10–20 个 Pro/App 兑换码，互动与转化率极高。",
+    },
+    avoid: {
+      en: "Never write soft-ad PR tone or hide paid walls without explaining clearly.",
+      zh: "忌公众号软文腔、忌隐瞒收费点，V 友非常看重真诚与直接给体验。",
+    },
+    cadence: { en: "Launch v1.0 & major milestones", zh: "首发与大版本迭代" },
+  },
+  {
+    id: "ch-jike",
+    region: "cn",
+    name: "即刻（独立开发者圈子）",
+    url: "https://web.okjike.com",
+    bestFor: {
+      en: "Chinese indie makers, early adopters, iOS apps & Build in Public logs",
+      zh: "中文独立开发圈、早期尝鲜用户、iOS App 与出海 SaaS 交流",
+    },
+    playbook: {
+      en: "Post in '独立开发者' / '出海去' topics with clean product screenshots, real numbers, and honest lessons. Great for finding first beta testers and peers.",
+      zh: "发在「独立开发者」「出海去」等圈子，配高清产品图/实录卡片 + 真实复盘，最容易收获第一批高质量反馈和同行转发。",
+    },
+    avoid: {
+      en: "Avoid pure link drops without context or screenshots.",
+      zh: "不要只丢一条干巴巴的链接，带图 + 真实经历互动高 5 倍。",
+    },
+    cadence: { en: "1–3x/week progress & launches", zh: "每周 1–3 条进展与发版记录" },
+  },
+  {
+    id: "ch-xhs",
+    region: "cn",
+    name: "小红书（痛点场景图文）",
+    url: "https://www.xiaohongshu.com",
+    bestFor: {
+      en: "Consumer iOS apps (English learning, habits, Tesla/car, journaling, personal finance)",
+      zh: "消费级 iOS App（英语学习、习惯/时间线、特斯拉车主、个人记账、生活效率）转化极强",
+    },
+    playbook: {
+      en: "Lead with a relatable pain-point cover ('How I solved X in 5 mins'), show real app screenshots in slides 2–4, and guide interested readers naturally in comments/profile.",
+      zh: "首图打具体场景痛点（别一上来像广告），第 2–4 张放真实使用效果和界面截图，在评论区自然答疑引导搜 App Store 名称。",
+    },
+    avoid: {
+      en: "Never put external URLs or QR codes directly in posts — triggers instant traffic throttling.",
+      zh: "严禁正文直接放外链/二维码/硬广导流词，会被立刻限流；引导搜索 App 名称最安全。",
+    },
+    cadence: { en: "2–4 scenario posts/week", zh: "每周 2–4 篇不同痛点场景图文" },
+  },
+  {
+    id: "ch-sspai-ruanyf",
+    region: "cn",
+    name: "少数派 / 阮一峰科技爱好者周刊",
+    url: "https://github.com/ruanyf/weekly/issues",
+    bestFor: {
+      en: "Polished indie iOS/Mac apps, open-source projects & thoughtful web tools",
+      zh: "精致 iOS/Mac 独立 App、开源项目、高质感 Web 工具拿精准长尾流量",
+    },
+    playbook: {
+      en: "Submit open-source or useful tools to ruanyf/weekly GitHub Issues; pitch a 'How I built X' workflow article to sspai for high-intent paying readers.",
+      zh: "开源/实用工具可去 ruanyf/weekly 提 Issue 自荐；精致效率 App 可向少数派投稿「幕后开发与使用场景」长文，读者付费意愿极高。",
+    },
+    avoid: {
+      en: "Don't submit half-baked demos — editors only pick clean, ready-to-use products.",
+      zh: "半成品不要投，编辑只收录体验完整、设计干净的成熟作品。",
+    },
+    cadence: { en: "1x per polished product", zh: "产品打磨成熟后投稿 1 次" },
   },
 ];

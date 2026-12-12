@@ -9,6 +9,7 @@ import {
   Cpu,
   ExternalLink,
   Globe,
+  Megaphone,
   Palette,
   Smartphone,
   Sparkles,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import {
   AI_COST_RULES,
+  CHANNEL_PLAYBOOK,
   IOS_INDIE_PLAYBOOK,
   PAYMENT_COMPARISON,
   ROADMAP_STAGES,
@@ -252,6 +254,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { key: "all", label: isZh ? "全部推荐" : "All", icon: Wrench },
+    { key: "channels", label: isZh ? "推广渠道详解" : "Growth Channels", icon: Megaphone },
     { key: "global", label: isZh ? "出海与收款" : "Global & Payments", icon: Globe },
     { key: "ios", label: isZh ? "iOS 独立开发" : "iOS Indie", icon: Smartphone },
     { key: "ai_cost", label: isZh ? "AI API 与控本" : "AI & Cost Control", icon: Cpu },
@@ -259,11 +262,23 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
     { key: "skills", label: isZh ? "好用 Skills" : "Agent Skills", icon: Sparkles },
   ];
 
+  const [channelRegion, setChannelRegion] = useState<"all" | "global" | "cn">("all");
+
+  const filteredChannels = useMemo(
+    () =>
+      channelRegion === "all"
+        ? CHANNEL_PLAYBOOK
+        : CHANNEL_PLAYBOOK.filter((c) => c.region === channelRegion),
+    [channelRegion]
+  );
+
   const filteredItems = useMemo(
     () =>
       cat === "all"
         ? TOOLKIT_ITEMS
-        : TOOLKIT_ITEMS.filter((item) => item.category === cat),
+        : cat === "channels"
+          ? []
+          : TOOLKIT_ITEMS.filter((item) => item.category === cat),
     [cat]
   );
 
@@ -289,8 +304,125 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         ))}
       </div>
 
+      {/* Growth & Launch Channels Playbook (Global + Chinese) */}
+      {(cat === "all" || cat === "channels") && (
+        <div className="rounded-3xl border border-emerald-500/25 bg-white p-5 dark:border-emerald-500/20 dark:bg-[#0B0B0F]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Megaphone className="h-4 w-4 text-emerald-500" />
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+                  {isZh
+                    ? "海内外核心推广渠道实战手册（玩法 + 避坑 + 节奏）"
+                    : "Global & Chinese Distribution Channels Playbook"}
+                </h3>
+              </div>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                {isZh
+                  ? "每个平台社区文化完全不同，按渠道对症下药，既拿精准用户又不踩封号红线。"
+                  : "Every community has its own rules — match your product to the right channel and avoid instant bans."}
+              </p>
+            </div>
+            <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-0.5 text-[11px] font-semibold dark:border-white/10 dark:bg-white/[0.04]">
+              {(
+                [
+                  ["all", isZh ? "全部 (9)" : "All (9)"],
+                  ["global", isZh ? "海外渠道 (5)" : "Global (5)"],
+                  ["cn", isZh ? "中文渠道 (4)" : "Chinese (4)"],
+                ] as const
+              ).map(([rk, rl]) => (
+                <button
+                  key={rk}
+                  type="button"
+                  onClick={() => setChannelRegion(rk)}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 transition-colors",
+                    channelRegion === rk
+                      ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
+                      : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  )}
+                >
+                  {rl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3.5 md:grid-cols-2">
+            {filteredChannels.map((ch) => (
+              <div
+                key={ch.id}
+                className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm font-bold text-zinc-950 dark:text-white">
+                          {ch.name}
+                        </h4>
+                        <span
+                          className={cn(
+                            "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold",
+                            ch.region === "global"
+                              ? "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                              : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          )}
+                        >
+                          {ch.region === "global"
+                            ? isZh
+                              ? "出海"
+                              : "Global"
+                            : isZh
+                              ? "中文"
+                              : "CN"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                        {isZh ? "适合：" : "Best for: "}
+                        {isZh ? ch.bestFor.zh : ch.bestFor.en}
+                      </p>
+                    </div>
+                    <a
+                      href={ch.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${ch.name}`}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-500 dark:border-white/10 dark:text-zinc-400"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+
+                  <p className="mt-2.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-200">
+                    <strong className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      {isZh ? "怎么玩：" : "Playbook: "}
+                    </strong>
+                    {isZh ? ch.playbook.zh : ch.playbook.en}
+                  </p>
+                </div>
+
+                <div className="mt-3 space-y-1.5 border-t border-zinc-200/70 pt-2.5 text-[11px] dark:border-white/[0.07]">
+                  <div className="text-amber-700 dark:text-amber-300">
+                    <strong className="font-semibold">
+                      {isZh ? "避坑：" : "Avoid: "}
+                    </strong>
+                    {isZh ? ch.avoid.zh : ch.avoid.en}
+                  </div>
+                  <div className="font-mono text-[10px] text-zinc-500">
+                    {isZh ? "建议节奏：" : "Cadence: "}
+                    {isZh ? ch.cadence.zh : ch.cadence.en}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Curated Tool & Skill Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      {filteredItems.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-2">
         {filteredItems.map((item) => (
           <div
             key={item.id}
@@ -333,7 +465,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* Global Payment Rails Comparison Matrix */}
       {(cat === "all" || cat === "global") && (
