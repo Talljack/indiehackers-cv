@@ -783,10 +783,16 @@ export async function POST(req: NextRequest) {
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: `${systemPrompt}${makerProfileContext}` },
-          ...history.map((m) => ({ role: m.role, content: m.content })),
+          ...history.map((m) => ({
+            role: m.role,
+            content:
+              m.role === "assistant"
+                ? JSON.stringify({ inScope: true, answer: m.content })
+                : m.content,
+          })),
           {
             role: "user",
-            content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${siteContext}${webContext}`,
+            content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${siteContext}${webContext}\n\nRespond strictly in valid JSON: {"inScope": true, "answer": "...", "followUps": ["...", "..."]}.`,
           },
         ],
       }),
@@ -835,8 +841,10 @@ export async function POST(req: NextRequest) {
       answer = rawContent;
     }
 
+    let usedFallback = false;
     if (!answer) {
       answer = buildFallbackAnswer(topDocs, locale);
+      usedFallback = true;
     }
 
     // Off-topic refusal: do NOT deduct quota and do not attach irrelevant refs
@@ -852,8 +860,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const usedAfter = isAdmin ? usedBefore : usedBefore + 1;
-    if (!isAdmin) {
+    const usedAfter = isAdmin || usedFallback ? usedBefore : usedBefore + 1;
+    if (!isAdmin && !usedFallback) {
       dailyUsage.set(usageKey, usedAfter);
     }
 
