@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "ranAt": "2026-12-12T15:22:29.169Z",
+      "datasetVersion": "1.0.0",
+      "commit": "34a3d72",
+      "target": "https://indiehackers.cv",
+      "note": "baseline-v1.0",
+      "passed": 23,
+      "total": 23,
+      "passRate": 100,
+      "avgLatencyMs": 2973,
+      "failedIds": []
+    }
+  ]
+}
