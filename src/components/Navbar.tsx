@@ -60,17 +60,17 @@ export function Navbar() {
   const navItems = [
     {
       href: "/#directory",
-      label: locale === "zh" ? "项目与榜单" : "Projects & Ranks",
+      label: locale === "zh" ? "项目库" : "Projects",
       active: pathname === "/",
     },
     {
       href: "/stories",
-      label: locale === "zh" ? "创始人故事" : "Stories",
+      label: locale === "zh" ? "增长故事" : "Stories",
       active: pathname.startsWith("/stories"),
     },
     {
       href: "/submit",
-      label: locale === "zh" ? "投稿上榜" : "Submit",
+      label: locale === "zh" ? "提交项目" : "Submit",
       active: pathname.startsWith("/submit"),
     },
     {
@@ -229,22 +229,22 @@ export function Navbar() {
       {/* Global Centered Sign-In Modal */}
       {authModalOpen && !userEmail && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm dark:bg-black/75"
           role="dialog"
           aria-modal="true"
           aria-label={locale === "zh" ? "登录 indiehackers.cv" : "Sign in to indiehackers.cv"}
           onClick={() => setAuthModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-white/15 bg-[#0B0B0F] p-6 text-zinc-100 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/15 dark:bg-[#0B0B0F] dark:text-zinc-100"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-white">
+                <h2 className="text-base font-bold text-zinc-950 dark:text-white">
                   {locale === "zh" ? "登录 indiehackers.cv" : "Sign in to indiehackers.cv"}
                 </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
                   {locale === "zh"
                     ? "登录后即可认领短链、管理产品并同步云端简历。"
                     : "Sign in to claim your handle, manage products, and publish your CV."}
@@ -254,7 +254,7 @@ export function Navbar() {
                 type="button"
                 onClick={() => setAuthModalOpen(false)}
                 aria-label={locale === "zh" ? "关闭登录弹窗" : "Close sign-in dialog"}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>

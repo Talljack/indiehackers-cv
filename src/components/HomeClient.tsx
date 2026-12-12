@@ -100,6 +100,7 @@ export function HomeClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [directoryMode, setDirectoryMode] = useState<DirectoryMode>("projects");
   const [projectFilter, setProjectFilter] = useState<ProjectMrrFilter>("all");
+  const [visibleProjectsCount, setVisibleProjectsCount] = useState(12);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sortBy, setSortBy] = useState<SortMode>("mrr");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
@@ -700,7 +701,7 @@ export function HomeClient({
             {/* Profitable Projects Grid */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProjects
-                .slice(0, 24)
+                .slice(0, visibleProjectsCount)
                 .map(({ product, maker, storySlug, isFresh }) => {
                   const cardHref = storySlug
                     ? `/stories/${storySlug}`
@@ -800,14 +801,24 @@ export function HomeClient({
                       onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-2 text-xs font-semibold text-zinc-700 hover:text-emerald-500 dark:text-zinc-300"
                     >
-                      <span
-                        className={cn(
-                          "flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br text-[10px] font-bold text-white",
-                          maker.avatarGradient
-                        )}
-                      >
-                        {maker.avatarInitials}
-                      </span>
+                      {maker.avatarUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={maker.avatarUrl}
+                          alt={maker.name}
+                          loading="lazy"
+                          className="h-6 w-6 shrink-0 rounded-md object-cover ring-1 ring-black/10 dark:ring-white/15"
+                        />
+                      ) : (
+                        <span
+                          className={cn(
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gradient-to-br text-[10px] font-bold text-white",
+                            maker.avatarGradient
+                          )}
+                        >
+                          {maker.avatarInitials}
+                        </span>
+                      )}
                       <span className="truncate max-w-[110px]">{maker.name}</span>
                     </Link>
 
@@ -835,6 +846,29 @@ export function HomeClient({
                   );
                 })}
             </div>
+
+            {filteredProjects.length > visibleProjectsCount && (
+              <div className="mt-6 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVisibleProjectsCount((c) => c + 12)}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 text-xs font-semibold text-zinc-800 shadow-xs transition-colors hover:border-emerald-500/50 hover:text-emerald-600 dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-emerald-400/50 dark:hover:text-emerald-300"
+                >
+                  <span>
+                    {isZh
+                      ? `加载更多（还有 ${filteredProjects.length - visibleProjectsCount} 个项目）`
+                      : `Load more (${filteredProjects.length - visibleProjectsCount} remaining)`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleProjectsCount(filteredProjects.length)}
+                  className="inline-flex h-10 items-center rounded-xl px-3 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                >
+                  {isZh ? "全部展开" : "Show all"}
+                </button>
+              </div>
+            )}
 
             {filteredProjects.length === 0 && (
               <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white py-12 text-center text-sm text-zinc-500 dark:border-white/15 dark:bg-[#0B0B0F]">

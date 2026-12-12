@@ -554,7 +554,7 @@ export function BentoProfileClient({
               aria-label={isZh ? "查看 JSON 履历 API" : "View JSON CV API"}
               title={isZh ? "JSON 履历 API" : "JSON CV API"}
               className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors hover:border-emerald-500/50",
+                "hidden h-8 w-8 items-center justify-center rounded-xl border transition-colors hover:border-emerald-500/50 sm:inline-flex",
                 cardClass
               )}
             >
@@ -567,7 +567,7 @@ export function BentoProfileClient({
               aria-label={isZh ? "打印 / 导出 PDF 简历" : "Export PDF Resume"}
               title={isZh ? "导出 PDF 简历" : "Export PDF Resume"}
               className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors",
+                "hidden h-8 w-8 items-center justify-center rounded-xl border transition-colors sm:inline-flex",
                 cardClass
               )}
             >

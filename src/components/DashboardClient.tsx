@@ -2315,7 +2315,11 @@ export function DashboardClient() {
                 ) : (
                   <Sparkles className="h-3 w-3" />
                 )}
-                <span>AI 一键润色双语简介 (DeepSeek)</span>
+                <span>
+                  {isZh
+                    ? "AI 一键润色双语简介 (DeepSeek)"
+                    : "AI Polish Bilingual Bio (DeepSeek)"}
+                </span>
               </button>
             </div>
             {aiNotice && (
