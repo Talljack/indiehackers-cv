@@ -72,6 +72,18 @@ export interface WebResearchSource {
 
 const dailyUsage = new Map<string, number>();
 
+const DOMAIN_SIGNAL_RE =
+  /\b(saas|ios|app|storekit|stripe|creem|paddle|indie|mcp|skill|nextjs|swiftui|react|supabase|vercel|seo|aso|mrr|arr|api|ai|llm|agent|webhook|paywall|pricing|mvp|reddit|hn|v2ex|github|posthog|sentry|cursor|claude|codex|landing|churn|ltv|cac|domain|rls)\b|独立开发|出海|收款|订阅|提审|变现|付费|定价|冷启动|获客|转化|留存|注册|用户|产品|项目|技术栈|工具箱|控本|拒付|合规|隐私|退款|推广|小红书|即刻|案例|教程|工作台|履历|卖掉|收购/i;
+
+const OBVIOUS_CHITCHAT_RE =
+  /^(?:你好|您好|嗨|哈喽|在吗|在不在|早安|晚安|早上好|晚上好|hello|hi|hey|yo|sup|how are you|who are you|what'?s up)[!！?？。.,，\s]*$|讲个?笑话|说个?笑话|tell me a joke|随便聊聊|陪我聊|聊聊天|今天好累|写代码好累|心情不好|好无聊|帮我写.*(?:作文|情书|诗|食谱|菜谱)|红烧肉|算命|星座运势|八卦/i;
+
+function isObviousChitchat(question: string): boolean {
+  const q = question.trim();
+  if (DOMAIN_SIGNAL_RE.test(q)) return false;
+  return OBVIOUS_CHITCHAT_RE.test(q);
+}
+
 function getUtcDayKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -706,13 +718,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const [kb, webSources] = await Promise.all([
-    buildKnowledgeBase(locale),
-    webResearch && isPro ? runLiveWebResearch(question) : Promise.resolve([]),
-  ]);
-
-  const topDocs = selectTopDocs(kb, question);
-
   const buildQuota = (used: number) => ({
     used,
     limit: isPro ? null : activeLimit,
@@ -720,6 +725,29 @@ export async function POST(req: NextRequest) {
     isPro,
     isGuest,
   });
+
+  // Fast-path obvious chitchat / off-topic BEFORE burning Tavily or LLM tokens
+  if (isObviousChitchat(question)) {
+    return NextResponse.json({
+      ok: true,
+      offTopic: true,
+      answer:
+        locale === "zh"
+          ? "我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。你可以直接丢给我具体问题，例如：\n1) 我的 SaaS 上线一周 0 付费怎么诊断？\n2) 无海外公司怎么接 Creem / Stripe 收款？\n3) iOS App 怎么过 3.1.2 订阅审核？"
+          : "I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly actionable indie building advice (no quota deducted). Ask me something concrete like:\n1) Why does my SaaS have 0 paying users?\n2) Creem vs Stripe without a US LLC?\n3) How to pass App Store 3.1.2 subscription review?",
+      followUps: [],
+      references: [],
+      webSources: [],
+      quota: buildQuota(usedBefore),
+    });
+  }
+
+  const [kb, webSources] = await Promise.all([
+    buildKnowledgeBase(locale),
+    webResearch && isPro ? runLiveWebResearch(question) : Promise.resolve([]),
+  ]);
+
+  const topDocs = selectTopDocs(kb, question);
 
   const references: AgentReference[] = [];
   const seenEntity = new Set<string>();
@@ -769,7 +797,7 @@ export async function POST(req: NextRequest) {
   const webContext =
     webSources.length > 0
       ? `\n\nLive Web Research results:\n${webSources
-          .map((w, i) => `[Web ${i + 1} · ${w.source}] ${w.title} (${w.url}): ${w.snippet}`)
+          .map((w) => `[Source: ${w.source}] ${w.title} (${w.url}): ${w.snippet}`)
           .join("\n")}`
       : "";
 
@@ -780,7 +808,7 @@ export async function POST(req: NextRequest) {
           "【严格领域护栏 · 严禁闲聊】如果用户的输入属于以下任一情况：(1) 纯打招呼/寒暄/闲聊/求安慰/讲笑话（如“你好”“在吗”“聊聊呗”“今天好累”“讲个笑话”）；(2) 与独立开发/软件产品/创业变现/编程技术无关的话题（做菜、作文、情感、八卦、算命、医疗等），你必须返回 JSON：{\"inScope\": false, \"answer\": \"我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。你可以直接丢给我具体问题，例如：\\n1) 我的 SaaS 上线一周 0 付费怎么诊断？\\n2) 无海外公司怎么接 Creem / Stripe 收款？\\n3) iOS App 怎么过 3.1.2 订阅审核？\", \"followUps\": []}。",
           "如果问题属于独立开发实战领域，必须返回 JSON：{\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"追问1\", \"追问2\"]}。",
           "【准确度与可用性硬标准】",
-          "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用下方「站内检索上下文」与「实时联网 Research 结果」中的确切数字、案例名和工具名。不确定或上下文未覆盖的细节直接标明，不要胡猜。",
+          "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用下方「站内检索上下文」与「实时联网 Research 结果」中的确切数字、案例名和工具名（引用外部来源时写实际站点名如 acceptmy.app / dev.to，禁止写“Web 3”“来源1”这类内部编号）。不确定或上下文未覆盖的细节直接标明，不要胡猜。",
           "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”），第一句直接给判断/结论，随后给 3–4 条今天就能落地的具体动作（含具体参数、页面、工具或检查项），控制在 260–450 字。",
           "3. 保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
           "4. 每一轮（含多轮追问）都必须在 followUps 中返回 2–3 个紧扣当前回答的简短下一步追问（每条 <= 22 字），绝不要留空数组。",
@@ -790,7 +818,7 @@ export async function POST(req: NextRequest) {
           "STRICT DOMAIN GUARDRAIL (NO CHITCHAT): If the input is pure greeting/small-talk/venting/jokes (e.g. 'hi', 'how are you', 'tell me a joke', 'just chatting') OR unrelated to indie software building/monetization/tech (cooking, essays, horoscopes, gossip, medical), return JSON: {\"inScope\": false, \"answer\": \"I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly actionable indie building advice (no quota deducted). Ask me something concrete like: 1) Why does my SaaS have 0 paying users? 2) Creem vs Stripe without a US LLC? 3) How to pass App Store 3.1.2 subscription review?\", \"followUps\": []}.",
           "If in scope, ALWAYS return JSON: {\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"Short follow-up 1\", \"Short follow-up 2\"]}.",
           "ACCURACY & UTILITY RULES:",
-          "1. Never fabricate MRR numbers, fee rates, policy sections, or URLs. Ground claims in the retrieved site context and live web research snippets; state uncertainty explicitly instead of guessing.",
+          "1. Never fabricate MRR numbers, fee rates, policy sections, or URLs. Ground claims in the retrieved site context and live web research snippets (cite the actual site/product name like acceptmy.app, never internal labels like 'Web 3' or '(1)'); state uncertainty explicitly instead of guessing.",
           "2. Zero filler openers ('Great question!'). Lead with the direct conclusion, then 3–4 concrete actions executable today (exact tools, pages, checks) in 180–300 words.",
           "3. ALWAYS populate 2–3 tight next-step followUps (<= 60 chars each) on every turn, including multi-turn follow-ups.",
         ].join("\n");
