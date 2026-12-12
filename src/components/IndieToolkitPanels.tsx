@@ -17,12 +17,13 @@ import {
   Globe,
   Megaphone,
   Palette,
+  Plug,
   Search,
   ShieldAlert,
   Smartphone,
   Sparkles,
+  Star,
   Terminal,
-  Trophy,
   Wrench,
 } from "lucide-react";
 import {
@@ -477,21 +478,60 @@ export function IndieRoadmapPanel({
   );
 }
 
+type StackViewKey =
+  | "starter"
+  | "skills"
+  | "mcp"
+  | "design"
+  | "global"
+  | "ios"
+  | "ai_cost"
+  | "ops_risk"
+  | "channels";
+
+type SkillSubFilter = "all" | "design" | "engineering" | "growth";
+
+type LiveStackItem = (typeof TOOLKIT_ITEMS)[number] & {
+  isAiCurated?: boolean;
+  stars?: number;
+  source?: string;
+  addedAt?: string;
+};
+
+function isMcpItem(item: LiveStackItem): boolean {
+  const text = `${item.id} ${item.name} ${item.badge.en}`.toLowerCase();
+  return item.id.startsWith("mcp-") || /\bmcp\b/.test(text);
+}
+
+function getSkillSubType(item: LiveStackItem): Exclude<SkillSubFilter, "all"> {
+  const hay = `${item.id} ${item.name} ${item.badge.en} ${item.badge.zh}`.toLowerCase();
+  if (/ui|ux|design|taste|审美|设计/.test(hay)) return "design";
+  if (/seo|growth|humanizer|copy|文案|变现|出海/.test(hay)) return "growth";
+  return "engineering";
+}
+
+function getItemScore(item: LiveStackItem): number {
+  return item.popularityScore ?? (item.stars ? item.stars * 2 : 10000);
+}
+
+const STARTER_PICKS: { id: string; roleZh: string; roleEn: string }[] = [
+  { id: "nextjs", roleZh: "1. Web 全栈框架", roleEn: "1. Web Framework" },
+  { id: "supabase", roleZh: "2. 数据库与登录", roleEn: "2. DB & Auth" },
+  { id: "creem", roleZh: "3. 无主体出海收款", roleEn: "3. Global MoR" },
+  { id: "shadcn-ui", roleZh: "4. 商业级 UI 组件", roleEn: "4. UI Components" },
+  { id: "deepseek-api", roleZh: "5. 极致控本 AI", roleEn: "5. Low-Cost AI" },
+  { id: "skill-obra-superpowers", roleZh: "6. 必装工程 Skill", roleEn: "6. Core Skill" },
+  { id: "mcp-context7", roleZh: "7. 必装文档 MCP", roleEn: "7. Core MCP" },
+  { id: "uptimerobot", roleZh: "8. 免费宕机监控", roleEn: "8. Free Uptime" },
+];
+
 export function IndieStackPanel({ isZh }: { isZh: boolean }) {
-  const [cat, setCat] = useState<"all" | ToolkitCategory>("all");
+  const [view, setView] = useState<StackViewKey>("starter");
+  const [skillSub, setSkillSub] = useState<SkillSubFilter>("all");
   const [sortBy, setSortBy] = useState<"top" | "newest">("top");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedInstallId, setCopiedInstallId] = useState<string | null>(null);
-  const [allItems, setAllItems] = useState<
-    Array<
-      (typeof TOOLKIT_ITEMS)[number] & {
-        isAiCurated?: boolean;
-        stars?: number;
-        source?: string;
-        addedAt?: string;
-      }
-    >
-  >(TOOLKIT_ITEMS);
+  const [allItems, setAllItems] = useState<LiveStackItem[]>(TOOLKIT_ITEMS);
   const [curatedCount, setCuratedCount] = useState(0);
 
   useEffect(() => {
@@ -506,27 +546,38 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
       .catch(() => {});
   }, []);
 
-  const countByCat = useMemo(() => {
-    const counts: Record<string, number> = { all: allItems.length };
-    for (const item of allItems) {
-      counts[item.category] = (counts[item.category] || 0) + 1;
-    }
-    return counts;
+  const itemsByView = useMemo(() => {
+    const sortDesc = (list: LiveStackItem[]) =>
+      [...list].sort((a, b) => getItemScore(b) - getItemScore(a));
+    return {
+      skills: sortDesc(
+        allItems.filter((i) => i.category === "skills" && !isMcpItem(i))
+      ),
+      mcp: sortDesc(
+        allItems.filter((i) => i.category === "skills" && isMcpItem(i))
+      ),
+      design: sortDesc(allItems.filter((i) => i.category === "design")),
+      global: sortDesc(allItems.filter((i) => i.category === "global")),
+      ios: sortDesc(allItems.filter((i) => i.category === "ios")),
+      ai_cost: sortDesc(allItems.filter((i) => i.category === "ai_cost")),
+      ops_risk: sortDesc(allItems.filter((i) => i.category === "ops_risk")),
+    };
   }, [allItems]);
 
   const categories: {
-    key: "all" | ToolkitCategory;
+    key: StackViewKey;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { key: "all", label: isZh ? `全部 Top 榜 (${countByCat.all || 0})` : `All Top (${countByCat.all || 0})`, icon: Trophy },
-    { key: "skills", label: isZh ? `好用 Skills & MCP (${countByCat.skills || 0})` : `Skills & MCP (${countByCat.skills || 0})`, icon: Sparkles },
-    { key: "design", label: isZh ? `UI 与组件库 (${countByCat.design || 0})` : `Design & UI (${countByCat.design || 0})`, icon: Palette },
-    { key: "global", label: isZh ? `出海与收款 (${countByCat.global || 0})` : `Global & Payments (${countByCat.global || 0})`, icon: Globe },
-    { key: "ios", label: isZh ? `iOS 独立开发 (${countByCat.ios || 0})` : `iOS Indie (${countByCat.ios || 0})`, icon: Smartphone },
-    { key: "ai_cost", label: isZh ? `AI API 与控本 (${countByCat.ai_cost || 0})` : `AI & Cost (${countByCat.ai_cost || 0})`, icon: Cpu },
-    { key: "ops_risk", label: isZh ? `监控与风控 (${countByCat.ops_risk || 0})` : `Ops & Risk (${countByCat.ops_risk || 0})`, icon: ShieldAlert },
-    { key: "channels", label: isZh ? "推广渠道详解 (9)" : "Growth Channels (9)", icon: Megaphone },
+    { key: "starter", label: isZh ? "新手必装" : "Starter Pack", icon: Star },
+    { key: "skills", label: isZh ? `Agent Skills (${itemsByView.skills.length})` : `Skills (${itemsByView.skills.length})`, icon: Sparkles },
+    { key: "mcp", label: isZh ? `必装 MCP (${itemsByView.mcp.length})` : `MCP (${itemsByView.mcp.length})`, icon: Plug },
+    { key: "design", label: isZh ? `UI 与组件 (${itemsByView.design.length})` : `Design & UI (${itemsByView.design.length})`, icon: Palette },
+    { key: "global", label: isZh ? `出海与收款 (${itemsByView.global.length})` : `Payments (${itemsByView.global.length})`, icon: Globe },
+    { key: "ios", label: isZh ? `iOS 独立开发 (${itemsByView.ios.length})` : `iOS Indie (${itemsByView.ios.length})`, icon: Smartphone },
+    { key: "ai_cost", label: isZh ? `AI 控本 (${itemsByView.ai_cost.length})` : `AI Cost (${itemsByView.ai_cost.length})`, icon: Cpu },
+    { key: "ops_risk", label: isZh ? `监控与风控 (${itemsByView.ops_risk.length})` : `Ops & Risk (${itemsByView.ops_risk.length})`, icon: ShieldAlert },
+    { key: "channels", label: isZh ? "推广渠道 (9)" : "Channels (9)", icon: Megaphone },
   ];
 
   const [channelRegion, setChannelRegion] = useState<"all" | "global" | "cn">("all");
@@ -540,11 +591,12 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   );
 
   const filteredItems = useMemo(() => {
-    if (cat === "channels") return [];
-    const base =
-      cat === "all"
-        ? allItems
-        : allItems.filter((item) => item.category === cat);
+    if (view === "starter" || view === "channels") return [];
+    let base = itemsByView[view];
+
+    if (view === "skills" && skillSub !== "all") {
+      base = base.filter((item) => getSkillSubType(item) === skillSub);
+    }
 
     const q = searchQuery.trim().toLowerCase();
     const matched = q
@@ -569,41 +621,48 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         const bNew = b.isAiCurated ? 1 : 0;
         if (aNew !== bNew) return bNew - aNew;
       }
-      const scoreA = a.popularityScore ?? (a.stars ? a.stars * 2 : 10000);
-      const scoreB = b.popularityScore ?? (b.stars ? b.stars * 2 : 10000);
-      return scoreB - scoreA;
+      return getItemScore(b) - getItemScore(a);
     });
-  }, [cat, allItems, searchQuery, sortBy]);
+  }, [view, itemsByView, skillSub, searchQuery, sortBy]);
+
+  const starterCards = useMemo(() => {
+    const byId = new Map(allItems.map((i) => [i.id, i]));
+    return STARTER_PICKS.map((p) => ({
+      ...p,
+      item: byId.get(p.id),
+    })).filter((p): p is { id: string; roleZh: string; roleEn: string; item: LiveStackItem } => Boolean(p.item));
+  }, [allItems]);
+
+  const overviewGroups: {
+    key: Exclude<StackViewKey, "starter" | "channels">;
+    titleZh: string;
+    titleEn: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { key: "skills", titleZh: "Agent Skills Top 3", titleEn: "Top 3 Agent Skills", icon: Sparkles },
+    { key: "mcp", titleZh: "必装 MCP 服务器 Top 3", titleEn: "Top 3 MCP Servers", icon: Plug },
+    { key: "design", titleZh: "UI 与组件库 Top 3", titleEn: "Top 3 UI & Design", icon: Palette },
+    { key: "global", titleZh: "出海与收款 Top 3", titleEn: "Top 3 Global & Payments", icon: Globe },
+    { key: "ios", titleZh: "iOS 独立开发 Top 3", titleEn: "Top 3 iOS Indie", icon: Smartphone },
+    { key: "ai_cost", titleZh: "AI API 控本 Top 3", titleEn: "Top 3 AI Cost Control", icon: Cpu },
+    { key: "ops_risk", titleZh: "监控与风控 Top 3", titleEn: "Top 3 Ops & Risk", icon: ShieldAlert },
+  ];
 
   return (
     <div className="mt-6 space-y-5">
-      {/* Live AI Auto-Curation Status Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.05] px-4 py-2.5 text-xs">
-        <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-          <Bot className="h-4 w-4 shrink-0 text-emerald-500" />
-          <span>
-            {isZh
-              ? "全部单品独立建卡并按热度 Top 排行；每日 09:00 AI 自动从 GitHub / HN 拉取最新 Skills、MCP 与独立开发工具入库。"
-              : "Every tool & Skill ranked 1-per-card by popularity; AI auto-curates fresh picks from GitHub & HN daily."}
-          </span>
-        </div>
-        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-          {isZh
-            ? `共 ${allItems.length} 款${curatedCount > 0 ? ` · 含 ${curatedCount} 款 AI 新增` : ""}`
-            : `${allItems.length} Tools${curatedCount > 0 ? ` · ${curatedCount} AI-Curated` : ""}`}
-        </span>
-      </div>
-
-      {/* Category Pills */}
+      {/* Category Navigation Pills */}
       <div className="flex flex-wrap gap-2">
         {categories.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             type="button"
-            onClick={() => setCat(key)}
+            onClick={() => {
+              setView(key);
+              setSearchQuery("");
+            }}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
-              cat === key
+              view === key
                 ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
                 : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
             )}
@@ -614,8 +673,202 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         ))}
       </div>
 
-      {/* Search & Sort Controls Bar */}
-      {cat !== "channels" && (
+      {/* DEFAULT VIEW: Beginner Starter Pack (Zero Overwhelm) + Category Top 3 Overview */}
+      {view === "starter" && (
+        <div className="space-y-6">
+          <div className="rounded-3xl border border-emerald-500/25 bg-emerald-500/[0.04] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Star className="h-4 w-4 text-emerald-500" />
+                  <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+                    {isZh
+                      ? "新手 0→1 最小必装 8 件套（不用纠结，照着装直接开干）"
+                      : "Beginner 0→1 Starter Pack (8 Essential Picks — Zero Overwhelm)"}
+                  </h3>
+                </div>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                  {isZh
+                    ? "把 50+ 工具压缩成每个环节只选 1 个最稳的。想看更多备选或细分排行，直接点上方分类或下方各领域 Top 3。"
+                    : "One battle-tested pick per job so you don't drown in choices. Click any category above for full rankings."}
+                </p>
+              </div>
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                {isZh
+                  ? `全库 ${allItems.length} 款 · AI 每日 09:00 自动更新`
+                  : `${allItems.length} Tools · AI Updated Daily`}
+              </span>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {starterCards.map(({ roleZh, roleEn, item }) => (
+                <a
+                  key={item.id}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-3.5 transition-colors hover:border-emerald-500/50 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        {isZh ? roleZh : roleEn}
+                      </span>
+                      <ExternalLink className="h-3 w-3 text-zinc-400 group-hover:text-emerald-500" />
+                    </div>
+                    <div className="mt-1.5 text-sm font-bold text-zinc-950 dark:text-white">
+                      {item.name}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {isZh ? item.summary.zh : item.summary.en}
+                    </p>
+                  </div>
+                  <div className="mt-2.5 font-mono text-[10px] text-amber-600 dark:text-amber-400">
+                    {item.popularityLabel || (isZh ? item.freeTier.zh : item.freeTier.en)}
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Clean Per-Category Top 3 Directory */}
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-500">
+                {isZh ? "各细分领域 Top 3 榜单速览（点任意领域看完整排行）" : "Top 3 by Category (Click Any to Explore Full List)"}
+              </h3>
+              {curatedCount > 0 && (
+                <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400">
+                  {isZh ? `含 ${curatedCount} 款 AI 每日新增` : `${curatedCount} AI-curated`}
+                </span>
+              )}
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {overviewGroups.map(({ key, titleZh, titleEn, icon: Icon }) => {
+                const list = itemsByView[key];
+                const top3 = list.slice(0, 3);
+                return (
+                  <div
+                    key={key}
+                    className="flex flex-col justify-between rounded-3xl border border-zinc-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Icon className="h-4 w-4 text-emerald-500" />
+                          <h4 className="text-sm font-bold text-zinc-950 dark:text-white">
+                            {isZh ? titleZh : titleEn}
+                          </h4>
+                        </div>
+                        <span className="font-mono text-[10px] text-zinc-500">
+                          {list.length}
+                        </span>
+                      </div>
+
+                      <ol className="mt-3.5 space-y-2">
+                        {top3.map((item, idx) => (
+                          <li
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs dark:bg-white/[0.03]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className={cn(
+                                  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-black",
+                                  idx === 0
+                                    ? "bg-amber-400 text-zinc-950"
+                                    : idx === 1
+                                      ? "bg-zinc-300 text-zinc-950"
+                                      : "bg-amber-700/80 text-white"
+                                )}
+                              >
+                                {idx + 1}
+                              </span>
+                              <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
+                                {item.name}
+                              </span>
+                            </div>
+                            <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                              {item.popularityLabel || (isZh ? item.badge.zh : item.badge.en)}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setView(key)}
+                      className="mt-4 inline-flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-800 transition-colors hover:border-emerald-500/40 hover:text-emerald-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:text-emerald-400"
+                    >
+                      <span>
+                        {isZh ? `查看全部 ${list.length} 款排行` : `View All ${list.length} Ranked`}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+
+              {/* Quick card to Growth Channels */}
+              <div className="flex flex-col justify-between rounded-3xl border border-emerald-500/25 bg-emerald-500/[0.04] p-5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Megaphone className="h-4 w-4 text-emerald-500" />
+                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white">
+                      {isZh ? "9 大出海 & 中文推广渠道" : "9 Global & CN Launch Channels"}
+                    </h4>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    {isZh
+                      ? "Product Hunt / Show HN / Reddit / X / SEO 与 V2EX / 即刻 / 小红书 / 少数派，每条附玩法、避坑红线与发帖节奏。"
+                      : "Product Hunt, Show HN, Reddit, X, SEO + V2EX, Jike & Xiaohongshu with anti-ban rules and cadence."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setView("channels")}
+                  className="mt-4 inline-flex items-center justify-between rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-400"
+                >
+                  <span>{isZh ? "打开 9 大渠道实战手册" : "Open 9-Channel Playbook"}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-filter Chips for Pure Agent Skills */}
+      {view === "skills" && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ["all", isZh ? "全部 Skills" : "All Skills"],
+              ["design", isZh ? "🎨 设计审美" : "Design & UI"],
+              ["engineering", isZh ? "⚙️ 工程与排错" : "Engineering"],
+              ["growth", isZh ? "🚀 增长与文案" : "Growth & Copy"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setSkillSub(k)}
+              className={cn(
+                "rounded-xl px-3 py-1 text-xs font-semibold transition-colors",
+                skillSub === k
+                  ? "bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/40 dark:text-emerald-300"
+                  : "border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400"
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Search & Sort Controls Bar (Only on Focused Category Views) */}
+      {view !== "starter" && view !== "channels" && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative min-w-[220px] flex-1 max-w-md">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
@@ -625,8 +878,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 isZh
-                  ? "搜索工具、Skill、MCP 或安装命令（如 Playwright / shadcn / DeepSeek）..."
-                  : "Filter tools, Skills, MCPs or install commands..."
+                  ? "在当前分类中筛选..."
+                  : "Filter within this category..."
               }
               className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
@@ -663,8 +916,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         </div>
       )}
 
-      {/* Growth & Launch Channels Playbook (Global + Chinese) */}
-      {(cat === "all" || cat === "channels") && (
+      {/* Growth & Launch Channels Playbook (ONLY inside Channels tab) */}
+      {view === "channels" && (
         <div className="rounded-3xl border border-emerald-500/25 bg-white p-5 dark:border-emerald-500/20 dark:bg-[#0B0B0F]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -894,8 +1147,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         </div>
       )}
 
-      {/* Global Payment Rails Comparison Matrix */}
-      {(cat === "all" || cat === "global") && (
+      {/* Global Payment Rails Comparison Matrix (ONLY inside Payments tab) */}
+      {view === "global" && (
         <div className="rounded-3xl border border-zinc-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-emerald-500" />
@@ -942,8 +1195,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         </div>
       )}
 
-      {/* AI API Cost Control Playbook */}
-      {(cat === "all" || cat === "ai_cost") && (
+      {/* AI API Cost Control Playbook (ONLY inside AI Cost tab) */}
+      {view === "ai_cost" && (
         <div className="rounded-3xl border border-cyan-500/25 bg-cyan-500/[0.04] p-5">
           <div className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-cyan-500" />
@@ -971,8 +1224,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         </div>
       )}
 
-      {/* Risk, Fraud, Monitoring & Anti-Burnout Playbook */}
-      {(cat === "all" || cat === "ops_risk") && (
+      {/* Risk, Fraud, Monitoring & Anti-Burnout Playbook (ONLY inside Ops tab) */}
+      {view === "ops_risk" && (
         <div className="rounded-3xl border border-amber-500/25 bg-amber-500/[0.04] p-5">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-amber-500" />
@@ -1000,8 +1253,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         </div>
       )}
 
-      {/* iOS Indie Playbook */}
-      {(cat === "all" || cat === "ios") && (
+      {/* iOS Indie Playbook (ONLY inside iOS tab) */}
+      {view === "ios" && (
         <div className="rounded-3xl border border-emerald-500/25 bg-emerald-500/[0.04] p-5">
           <div className="flex items-center gap-2">
             <Smartphone className="h-4 w-4 text-emerald-500" />
