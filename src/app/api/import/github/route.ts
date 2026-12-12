@@ -115,6 +115,20 @@ export async function GET(request: Request) {
       const launchedYear = repo.created_at
         ? new Date(repo.created_at).getFullYear()
         : new Date().getFullYear();
+      const homepageUrl = normalizeUrl(repo.homepage);
+      let icon = ICON_PALETTE[idx % ICON_PALETTE.length];
+      if (homepageUrl) {
+        try {
+          const host = new URL(homepageUrl).hostname.replace(/^www\./i, "");
+          if (host.includes(".") && !host.includes("github.com")) {
+            icon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(
+              host
+            )}&sz=128`;
+          }
+        } catch {
+          // keep emoji fallback
+        }
+      }
 
       return {
         id: `gh-${repo.id}`,
@@ -123,8 +137,8 @@ export async function GET(request: Request) {
           en: desc,
           zh: desc,
         },
-        url: normalizeUrl(repo.homepage) || repo.html_url,
-        icon: ICON_PALETTE[idx % ICON_PALETTE.length],
+        url: homepageUrl || repo.html_url,
+        icon,
         accentColor: ACCENT_PALETTE[idx % ACCENT_PALETTE.length],
         status: repo.archived ? ("graveyard" as const) : ("active" as const),
         mrr: 0,

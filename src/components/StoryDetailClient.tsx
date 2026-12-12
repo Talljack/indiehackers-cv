@@ -19,6 +19,7 @@ import {
 import type { FounderStory, MakerProfile } from "@/types/profile";
 import { useI18n } from "@/lib/i18n/context";
 import { NewsletterCard } from "@/components/NewsletterCard";
+import { ProductIcon } from "@/components/ProductIcon";
 import { cn, formatMrr } from "@/lib/utils";
 
 export function StoryDetailClient({
@@ -302,7 +303,7 @@ export function StoryDetailClient({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-bold text-zinc-950 dark:text-white">
-                  <span>{p.icon}</span>
+                  <ProductIcon icon={p.icon} name={p.name} url={p.url} size="sm" />
                   <span>{p.name}</span>
                   {p.url && (
                     <a

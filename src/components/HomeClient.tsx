@@ -27,6 +27,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
 import { SpotlightCard } from "@/components/SpotlightCard";
 import { NewsletterCard } from "@/components/NewsletterCard";
+import { ProductIcon } from "@/components/ProductIcon";
 
 type DirectoryMode = "projects" | "leaderboard" | "makers";
 type ProjectMrrFilter = "all" | "1k_5k" | "5k_20k" | "20k_plus" | "exits" | "ai";
@@ -721,9 +722,13 @@ export function HomeClient({
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50 text-xl dark:border-white/10 dark:bg-white/[0.05]">
-                          {product.icon}
-                        </span>
+                        <ProductIcon
+                          icon={product.icon}
+                          name={product.name}
+                          url={product.url}
+                          size="md"
+                          className="border border-zinc-200/80 bg-zinc-50 dark:border-white/10 dark:bg-white/[0.05]"
+                        />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <h3 className="truncate text-sm font-bold text-zinc-950 transition-colors group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-300">
@@ -933,7 +938,7 @@ export function HomeClient({
                               key={p.id}
                               className="inline-flex items-center gap-1 rounded-md border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 text-[11px] text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300"
                             >
-                              <span>{p.icon}</span>
+                              <ProductIcon icon={p.icon} name={p.name} url={p.url} size="xs" />
                               <span>{p.name}</span>
                             </span>
                           ))}
@@ -1050,7 +1055,7 @@ export function HomeClient({
                             key={p.id}
                             className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300"
                           >
-                            <span>{p.icon}</span>
+                            <ProductIcon icon={p.icon} name={p.name} url={p.url} size="xs" />
                             <span>{p.name}</span>
                           </span>
                         ))}

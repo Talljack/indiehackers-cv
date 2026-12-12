@@ -33,6 +33,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useSiteTheme } from "@/lib/theme/context";
 import { trackProfileEvent } from "@/lib/analytics";
 import { cn, formatMrr, formatNumber, slugifyUsername } from "@/lib/utils";
+import { ProductIcon } from "@/components/ProductIcon";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
 
@@ -913,16 +914,18 @@ export function BentoProfileClient({
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span
+                        <ProductIcon
+                          icon={product.icon}
+                          name={product.name}
+                          url={product.url}
+                          size="md"
                           className={cn(
-                            "flex h-11 w-11 items-center justify-center rounded-xl text-xl ring-1",
+                            "ring-1",
                             isDark
                               ? "bg-white/[0.06] ring-white/10"
                               : "bg-white ring-zinc-200/80"
                           )}
-                        >
-                          {product.icon}
-                        </span>
+                        />
                         <div>
                           <div className="flex items-center gap-1.5">
                             <h3 className="font-bold">{product.name}</h3>
@@ -1036,7 +1039,7 @@ export function BentoProfileClient({
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 font-bold">
-                            <span>{p.icon}</span>
+                            <ProductIcon icon={p.icon} name={p.name} url={p.url} size="sm" />
                             <span>{p.name}</span>
                           </div>
                           {p.exitPrice && (
@@ -1086,7 +1089,7 @@ export function BentoProfileClient({
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 font-semibold">
-                            <span>{p.icon}</span>
+                            <ProductIcon icon={p.icon} name={p.name} url={p.url} size="sm" />
                             <span className="line-through opacity-75">
                               {p.name}
                             </span>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, ShieldCheck, Tag } from "lucide-react";
 import { getAllMakers } from "@/lib/profiles";
+import { ProductIcon } from "@/components/ProductIcon";
 import { formatMrr, slugifyUsername } from "@/lib/utils";
 
 export const revalidate = 60;
@@ -82,9 +83,13 @@ export default async function ForSaleMarketplacePage() {
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-xl">
-                      {product.icon}
-                    </span>
+                    <ProductIcon
+                      icon={product.icon}
+                      name={product.name}
+                      url={product.url}
+                      size="md"
+                      className="bg-amber-500/15"
+                    />
                     <div>
                       <h2 className="flex items-center gap-1.5 font-bold text-zinc-950 group-hover:text-amber-500 dark:text-white dark:group-hover:text-amber-300">
                         <span>{product.name}</span>
@@ -143,8 +148,9 @@ export default async function ForSaleMarketplacePage() {
                       {formatMrr(product.mrr)}/mo
                     </span>
                   </div>
-                  <h2 className="mt-2 text-lg font-bold text-zinc-950 group-hover:text-amber-500 dark:text-white dark:group-hover:text-amber-300">
-                    {product.icon} {product.name}
+                  <h2 className="mt-2 flex items-center gap-2 text-lg font-bold text-zinc-950 group-hover:text-amber-500 dark:text-white dark:group-hover:text-amber-300">
+                    <ProductIcon icon={product.icon} name={product.name} url={product.url} size="sm" />
+                    <span>{product.name}</span>
                   </h2>
                   <p className="mt-1.5 line-clamp-2 text-xs text-zinc-600 dark:text-zinc-400">
                     {product.tagline.zh || product.tagline.en}

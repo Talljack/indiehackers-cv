@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { MakerProduct, MakerProfile } from "@/types/profile";
 import { useI18n } from "@/lib/i18n/context";
+import { ProductIcon } from "@/components/ProductIcon";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
 
 function parseAskingUsd(asking?: string): number | null {
@@ -254,9 +255,13 @@ export function SaleDataRoomClient({
 
           <div className="mt-5 flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div className="flex items-start gap-4">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-3xl">
-                {product.icon}
-              </div>
+              <ProductIcon
+                icon={product.icon}
+                name={product.name}
+                url={product.url}
+                size="lg"
+                className="border border-white/10 bg-white/[0.05]"
+              />
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">

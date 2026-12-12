@@ -48,6 +48,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
 import { StoryCuratorStudio } from "@/components/StoryCuratorStudio";
 import { WeeklyDigestStudio } from "@/components/WeeklyDigestStudio";
+import { ProductIcon } from "@/components/ProductIcon";
 import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
@@ -1092,23 +1093,83 @@ export function DashboardClient() {
         body: JSON.stringify({ url: raw }),
       });
       const data = await res.json();
-      if (!res.ok || !data.product) {
+      const incoming: MakerProduct[] = Array.isArray(data.products)
+        ? (data.products as MakerProduct[])
+        : data.product
+          ? [data.product as MakerProduct]
+          : [];
+
+      if (!res.ok || incoming.length === 0) {
         setImportProductMsg({
           type: "err",
-          text: data.error || (isZh ? "解析该链接失败，请检查 URL。" : "Could not parse product URL."),
+          text:
+            data.error ||
+            (isZh
+              ? "解析该链接失败，请确认已上线并检查 URL。"
+              : "Could not parse product URL."),
         });
       } else {
-        setProfile((prev) => ({
-          ...prev,
-          products: [data.product as MakerProduct, ...prev.products],
-        }));
-        setImportProductUrl("");
-        setImportProductMsg({
-          type: "ok",
-          text: isZh
-            ? `已自动导入「${data.product.name}」（来源：${data.source}）！微调后点击右上角「保存并发布」即可展示在你的主页。`
-            : `Imported "${data.product.name}" (${data.source})! Click Save & Publish to make it live.`,
+        let addedCount = 0;
+        let updatedCount = 0;
+        setProfile((prev) => {
+          const normUrl = (u?: string) =>
+            (u || "").trim().toLowerCase().replace(/\/+$/, "");
+          const next = [...prev.products];
+          const toPrepend: MakerProduct[] = [];
+
+          for (const item of incoming) {
+            const existingIdx = next.findIndex(
+              (p) =>
+                p.id === item.id ||
+                (item.url && normUrl(p.url) === normUrl(item.url)) ||
+                p.name.trim().toLowerCase() === item.name.trim().toLowerCase()
+            );
+            if (existingIdx >= 0) {
+              const cur = next[existingIdx];
+              const curHasImg = /^https?:\/\/|^\//.test(cur.icon || "");
+              const itemHasImg = /^https?:\/\/|^\//.test(item.icon || "");
+              if (!curHasImg && itemHasImg) {
+                next[existingIdx] = {
+                  ...cur,
+                  icon: item.icon,
+                  users: cur.users || item.users,
+                };
+                updatedCount += 1;
+              }
+            } else {
+              toPrepend.push(item);
+              addedCount += 1;
+            }
+          }
+
+          return {
+            ...prev,
+            products: [...toPrepend, ...next],
+          };
         });
+
+        setImportProductUrl("");
+        if (data.source === "appstore_developer") {
+          setImportProductMsg({
+            type: "ok",
+            text: isZh
+              ? `已从 App Store 开发者主页（${data.artistName || "Apple Developer"}）扫描到 ${incoming.length} 款已上线发版 App：新增 ${addedCount} 款${updatedCount > 0 ? `，补全 ${updatedCount} 款真实图标` : ""}！点击右上角「保存并发布」即可上线。`
+              : `Scanned ${incoming.length} live App Store releases by ${data.artistName || "Developer"}: added ${addedCount}${updatedCount > 0 ? `, refreshed ${updatedCount} icons` : ""}! Click Save & Publish to go live.`,
+          });
+        } else {
+          const devHint =
+            data.developerUrl && isZh
+              ? `（提示：粘贴开发者主页 ${data.developerUrl} 可一次批量导入全部已上架 App）`
+              : data.developerUrl
+                ? ` (Tip: paste ${data.developerUrl} to batch-import all live apps)`
+                : "";
+          setImportProductMsg({
+            type: "ok",
+            text: isZh
+              ? `已自动导入「${incoming[0].name}」（含真实图标，来源：${data.source}）！点击右上角「保存并发布」即可上线。${devHint}`
+              : `Imported "${incoming[0].name}" with live icon (${data.source})! Click Save & Publish to go live.${devHint}`,
+          });
+        }
       }
     } catch {
       setImportProductMsg({
@@ -1886,14 +1947,14 @@ export function DashboardClient() {
                   <Sparkles className="h-4 w-4 text-emerald-400" />
                   <span>
                     {isZh
-                      ? "粘贴 App Store / GitHub / 官网链接，一键自动添加产品"
-                      : "Paste App Store, GitHub, or Website URL to Auto-Add Product"}
+                      ? "一键导入：App Store 开发者主页批量扫描 / 单个 App / GitHub / 官网"
+                      : "1-Click Import: App Store Developer Batch, App, GitHub, or Website"}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-zinc-400">
                   {isZh
-                    ? "支持 Apple App Store（如 apps.apple.com/app/id...）、GitHub 仓库或任意 SaaS 官网，自动提取名称、简介与平台标签。"
-                    : "Works with Apple App Store links, GitHub repos, or any live website — auto-fills name, tagline, icon & tech stack."}
+                    ? "粘贴 apps.apple.com/developer/... 一次批量导入全部已上线发版 App（含真实官方图标），也支持单个 App Store、GitHub 或官网链接。"
+                    : "Paste apps.apple.com/developer/... to bulk-import all live published App Store apps with real icons, or paste any single App Store, GitHub, or website URL."}
                 </p>
               </div>
               <div className="flex w-full gap-2 sm:w-auto">
@@ -1907,8 +1968,8 @@ export function DashboardClient() {
                       handleImportProductUrl();
                     }
                   }}
-                  placeholder="https://apps.apple.com/app/id..."
-                  className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none sm:w-64"
+                  placeholder="apps.apple.com/developer/id... 或产品网址"
+                  className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none sm:w-72"
                 />
                 <button
                   type="button"
@@ -1947,16 +2008,31 @@ export function DashboardClient() {
               <div className="grid gap-3 sm:grid-cols-12">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-zinc-500">
-                    Icon
+                    Icon (URL / Emoji)
                   </label>
-                  <input
-                    type="text"
-                    value={product.icon}
-                    onChange={(e) =>
-                      updateProduct(product.id, { icon: e.target.value })
-                    }
-                    className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-center text-lg"
-                  />
+                  <div className="mt-1 flex items-center gap-2">
+                    <ProductIcon
+                      icon={product.icon}
+                      name={product.name}
+                      url={product.url}
+                      size="md"
+                      className="h-10 w-10 rounded-xl border border-white/10 bg-white/[0.04]"
+                    />
+                    <input
+                      type="text"
+                      value={product.icon}
+                      onChange={(e) =>
+                        updateProduct(product.id, { icon: e.target.value })
+                      }
+                      placeholder="https://... or 🚀"
+                      className={cn(
+                        "h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/50 px-2.5 text-zinc-200",
+                        /^https?:\/\/|^\//.test(product.icon || "")
+                          ? "font-mono text-[10px]"
+                          : "text-center text-base"
+                      )}
+                    />
+                  </div>
                 </div>
                 <div className="sm:col-span-4">
                   <label className="block text-[11px] font-semibold text-zinc-500">

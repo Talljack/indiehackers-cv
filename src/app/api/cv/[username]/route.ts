@@ -50,6 +50,7 @@ export async function GET(
       techStack: profile.techStack,
       products: profile.products.map((p) => ({
         name: p.name,
+        icon: p.icon,
         status: p.status,
         mrrUsd: p.mrr,
         url: p.url ?? null,
