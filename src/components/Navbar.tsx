@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Languages,
   LogIn,
@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { AuthPanel } from "@/components/AuthPanel";
 import { useI18n } from "@/lib/i18n/context";
 import { useSiteTheme } from "@/lib/theme/context";
 import { createClient } from "@/lib/supabase/client";
@@ -22,10 +23,25 @@ import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { locale, dict, setLocale } = useI18n();
   const { theme, toggleTheme } = useSiteTheme();
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpenAuth = () => setAuthModalOpen(true);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAuthModalOpen(false);
+    };
+    window.addEventListener("ihcv:open-auth", onOpenAuth);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("ihcv:open-auth", onOpenAuth);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -144,14 +160,15 @@ export function Navbar() {
           </button>
 
           {!userEmail && (
-            <Link
-              href="/login"
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
               aria-label={locale === "zh" ? "登录" : "Sign in"}
               title={locale === "zh" ? "登录 (Google / GitHub / 邮箱)" : "Sign in"}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 outline-none transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white"
             >
               <LogIn className="h-3.5 w-3.5" />
-            </Link>
+            </button>
           )}
 
           <Link
@@ -205,6 +222,56 @@ export function Navbar() {
                 {item.label}
               </Link>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Global Centered Sign-In Modal */}
+      {authModalOpen && !userEmail && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={locale === "zh" ? "登录 indiehackers.cv" : "Sign in to indiehackers.cv"}
+          onClick={() => setAuthModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl border border-white/15 bg-[#0B0B0F] p-6 text-zinc-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  {locale === "zh" ? "登录 indiehackers.cv" : "Sign in to indiehackers.cv"}
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  {locale === "zh"
+                    ? "登录后即可认领短链、管理产品并同步云端简历。"
+                    : "Sign in to claim your handle, manage products, and publish your CV."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                aria-label={locale === "zh" ? "关闭登录弹窗" : "Close sign-in dialog"}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <AuthPanel
+              compact
+              nextPath={pathname === "/" || pathname === "/login" ? "/dashboard" : pathname}
+              onSuccess={(email) => {
+                setUserEmail(email);
+                setAuthModalOpen(false);
+                if (pathname === "/" || pathname === "/login") {
+                  router.push("/dashboard");
+                } else {
+                  router.refresh();
+                }
+              }}
+            />
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 const schema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -9,6 +10,15 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const supabase = await createServerSupabase();
+  const { data: auth } = (await supabase?.auth.getUser()) ?? { data: null };
+  if (!auth?.user) {
+    return NextResponse.json(
+      { error: "Please sign in to use AI polish." },
+      { status: 401 }
+    );
+  }
+
   const apiKey = process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 const LaunchGenSchema = z.object({
   productName: z.string().min(1).max(80),
@@ -44,6 +45,15 @@ function buildFallbackPack(input: z.infer<typeof LaunchGenSchema>): LaunchCopyPa
 }
 
 export async function POST(request: Request) {
+  const supabase = await createServerSupabase();
+  const { data: auth } = (await supabase?.auth.getUser()) ?? { data: null };
+  if (!auth?.user) {
+    return NextResponse.json(
+      { error: "Please sign in to generate AI launch copy." },
+      { status: 401 }
+    );
+  }
+
   try {
     const json = await request.json();
     const parsed = LaunchGenSchema.safeParse(json);

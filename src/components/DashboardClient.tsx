@@ -285,6 +285,8 @@ export function DashboardClient() {
   } | null>(null);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(!supabaseReady);
+  const [authReloadKey, setAuthReloadKey] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{
@@ -318,10 +320,18 @@ export function DashboardClient() {
 
   useEffect(() => {
     const supabase = createClient();
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthChecked(true);
+      return;
+    }
     supabase.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return;
+      if (!data.user) {
+        setUserEmail(null);
+        setAuthChecked(true);
+        return;
+      }
       setUserEmail(data.user.email || data.user.id);
+      setAuthChecked(true);
       // Load existing cloud profile + products if present
       const { data: row } = await supabase
         .from("profiles")
@@ -486,7 +496,7 @@ export function DashboardClient() {
         }
       }
     });
-  }, [claimParam]);
+  }, [claimParam, authReloadKey]);
 
   // Check admin status for restricted Curator & Submissions review tab
   useEffect(() => {
@@ -1558,6 +1568,67 @@ export function DashboardClient() {
 
   const inputClass =
     "mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none";
+
+  // Strict Auth Gate (Scheme A): unauthenticated visitors see a centered sign-in modal, never the editable studio
+  if (supabaseReady && !authChecked) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center bg-[#050507] px-4 text-zinc-400">
+        <div className="flex items-center gap-2.5 font-mono text-xs">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+          <span>{isZh ? "正在验证登录状态…" : "Checking session…"}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (supabaseReady && !userEmail) {
+    const nextUrl = claimParam
+      ? `/dashboard?claim=${encodeURIComponent(claimParam)}`
+      : "/dashboard";
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div
+          className="relative w-full max-w-md rounded-3xl border border-white/15 bg-[#0B0B0F] p-6 text-zinc-100 shadow-2xl"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isZh ? "登录进入 Maker Studio" : "Sign in to Maker Studio"}
+        >
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-bold text-white">
+                {isZh ? "登录进入工作台" : "Sign in to Maker Studio"}
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                {claimParam
+                  ? isZh
+                    ? `登录后即可认领专属短链 indiehackers.cv/${slugifyUsername(claimParam)} 并发布你的作品集。`
+                    : `Sign in to claim indiehackers.cv/${slugifyUsername(claimParam)} and publish your CV.`
+                  : isZh
+                    ? "请先使用 Google、GitHub 或邮箱验证码登录，再管理你的 CV、产品与收入验真。"
+                    : "Sign in with Google, GitHub, or Email to manage your CV, products, and revenue verification."}
+              </p>
+            </div>
+            <Link
+              href="/"
+              aria-label={isZh ? "返回首页" : "Back to home"}
+              title={isZh ? "返回首页" : "Back to home"}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </Link>
+          </div>
+          <AuthPanel
+            compact
+            nextPath={nextUrl}
+            onSuccess={(email) => {
+              setUserEmail(email);
+              setAuthReloadKey((k) => k + 1);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#050507] text-zinc-100">

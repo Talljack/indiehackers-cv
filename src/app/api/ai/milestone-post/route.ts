@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 const RequestSchema = z.object({
   type: z.enum([
@@ -26,6 +27,15 @@ function buildFallbackPosts(input: z.infer<typeof RequestSchema>) {
 }
 
 export async function POST(request: Request) {
+  const supabase = await createServerSupabase();
+  const { data: auth } = (await supabase?.auth.getUser()) ?? { data: null };
+  if (!auth?.user) {
+    return NextResponse.json(
+      { error: "Please sign in to generate AI milestone posts." },
+      { status: 401 }
+    );
+  }
+
   try {
     const json = await request.json();
     const parsed = RequestSchema.safeParse(json);
