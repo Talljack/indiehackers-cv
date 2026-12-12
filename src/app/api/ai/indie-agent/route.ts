@@ -16,7 +16,8 @@ import { getMergedStories } from "@/lib/stories";
 import { getViewerPlan } from "@/lib/stories";
 import { formatMrr } from "@/lib/utils";
 
-const FREE_DAILY_LIMIT = 3;
+const FREE_DAILY_LIMIT = 10;
+const PRO_DAILY_SOFT_LIMIT = 100;
 
 const requestSchema = z.object({
   question: z.string().trim().min(2).max(400),
@@ -410,6 +411,25 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (isPro && !isAdmin && usedBefore >= PRO_DAILY_SOFT_LIMIT) {
+    return NextResponse.json(
+      {
+        error:
+          locale === "zh"
+            ? "今日 Agent 调用频次已达防刷保护上限（100 次/天），请明天再来继续提问。"
+            : "Daily fair-use cap reached (100/day). Please try again tomorrow.",
+        code: "FAIR_USE_LIMIT",
+        quota: {
+          used: usedBefore,
+          limit: PRO_DAILY_SOFT_LIMIT,
+          remaining: 0,
+          isPro: true,
+        },
+      },
+      { status: 429 }
+    );
+  }
+
   // Retrieve grounded site context
   const kb = await buildKnowledgeBase(locale);
   const topDocs = selectTopDocs(kb, question);
@@ -505,8 +525,8 @@ export async function POST(req: NextRequest) {
       (data?.choices?.[0]?.message?.content as string | undefined)?.trim() ||
       buildFallbackAnswer(topDocs, locale);
 
-    const usedAfter = isPro ? usedBefore : usedBefore + 1;
-    if (!isPro) {
+    const usedAfter = isAdmin ? usedBefore : usedBefore + 1;
+    if (!isAdmin) {
       dailyUsage.set(usageKey, usedAfter);
     }
 

@@ -240,7 +240,7 @@ export function StoryDetailClient({
                   <Crown className="h-3.5 w-3.5" />
                 )}
                 <span>
-                  {isZh ? "终身解锁全部拆解 · $79" : "Lifetime All-Access · $79"}
+                  {isZh ? "早鸟终身解锁全部拆解 · $39" : "Early Bird Lifetime · $39"}
                 </span>
               </button>
               <button
@@ -253,7 +253,7 @@ export function StoryDetailClient({
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : null}
                 <span>
-                  {isZh ? "Pro 年付解锁 · $59/年" : "Pro Yearly · $59/yr"}
+                  {isZh ? "Pro 年付解锁 · $39/年" : "Pro Yearly · $39/yr"}
                 </span>
               </button>
             </div>

@@ -696,8 +696,8 @@ export function CommandPalette() {
                 </div>
                 <p className="pt-1 text-[11px] text-zinc-500">
                   {isZh
-                    ? "登录后免费用户每日可提问 3 次，Pro / 终身版无限次。"
-                    : "Signed-in Free users get 3 queries/day · Pro & Lifetime get unlimited."}
+                    ? "登录后免费用户每日可提问 10 次，Pro / 早鸟终身版无限次。"
+                    : "Signed-in Free users get 10 queries/day · Pro & Lifetime get unlimited."}
                 </p>
               </div>
             )}
@@ -725,8 +725,8 @@ export function CommandPalette() {
                 </p>
                 <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                   {isZh
-                    ? "免费账号每天 3 次提问额度，防止恶意刷接口；Pro 无限次。"
-                    : "Free accounts get 3 queries/day · Pro unlocks unlimited access."}
+                    ? "免费账号每天 10 次提问额度，防止恶意刷接口；Pro / 终身版无限次。"
+                    : "Free accounts get 10 queries/day · Pro & Lifetime unlock unlimited access."}
                 </p>
                 <button
                   type="button"
@@ -744,7 +744,7 @@ export function CommandPalette() {
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-center">
                 <Crown className="mx-auto mb-2.5 h-6 w-6 text-amber-500" />
                 <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  {isZh ? "今日免费额度已用完（3/3）" : "Daily free limit reached (3/3)"}
+                  {isZh ? "今日免费额度已用完（10/10）" : "Daily free limit reached (10/10)"}
                 </p>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
                   {agentError}

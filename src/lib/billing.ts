@@ -30,8 +30,8 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     name: "indiehackers.cv Pro (Monthly)",
     nameZh: "Pro 独立开发者月付版",
     description:
-      "Friday Auto-Digest, unlimited DeepSeek AI posts, custom domain, white-label CV, and multi-channel MRR.",
-    amountCents: 900,
+      "Unlimited Indie Agent & AI launch copy, all deep founder playbooks, Friday Auto-Digest, custom domain, and white-label CV.",
+    amountCents: 500,
     mode: "subscription",
     interval: "month",
     stripePriceEnv: "STRIPE_PRICE_MONTHLY",
@@ -43,8 +43,8 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     name: "indiehackers.cv Pro (Yearly)",
     nameZh: "Pro 独立开发者年付版",
     description:
-      "Full Pro access for 12 months — save 45%. Includes Friday Auto-Digest, Launch Kit Pro, custom domain, and zero watermark.",
-    amountCents: 5900,
+      "Full Pro access for 12 months — save 35%. Includes unlimited Indie Agent, deep playbooks, Friday Auto-Digest, custom domain, and zero watermark.",
+    amountCents: 3900,
     mode: "subscription",
     interval: "year",
     stripePriceEnv: "STRIPE_PRICE_YEARLY",
@@ -56,8 +56,8 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     name: "indiehackers.cv Early Bird Lifetime",
     nameZh: "早鸟终身买断版（前 100 名）",
     description:
-      "Pay once, keep all Pro features forever + Launch Kit Pro + Gold Early Maker badge.",
-    amountCents: 7900,
+      "Pay once ($39 Early Bird), keep all Pro features & unlimited Indie Agent forever + Gold Early Maker badge.",
+    amountCents: 3900,
     mode: "payment",
     stripePriceEnv: "STRIPE_PRICE_LIFETIME",
     creemProductEnv: "CREEM_PRODUCT_LIFETIME",
@@ -66,10 +66,10 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
   sponsor_week: {
     sku: "sponsor_week",
     name: "Featured Indie Sponsor Slot (7 Days)",
-    nameZh: "首页黄金精选推广位（7 天）",
+    nameZh: "首页黄金精选推广位（7 天早鸟价）",
     description:
       "7-day featured placement on indiehackers.cv homepage + permanent DoFollow SEO backlink.",
-    amountCents: 4900,
+    amountCents: 1900,
     mode: "payment",
     stripePriceEnv: "STRIPE_PRICE_SPONSOR_WEEK",
     creemProductEnv: "CREEM_PRODUCT_SPONSOR_WEEK",
@@ -78,10 +78,10 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
   sponsor_month: {
     sku: "sponsor_month",
     name: "Featured Indie Sponsor Slot (30 Days)",
-    nameZh: "首页黄金精选推广位（30 天）",
+    nameZh: "首页黄金精选推广位（30 天早鸟价）",
     description:
-      "30-day featured placement on indiehackers.cv homepage + permanent DoFollow SEO backlink (save 25%).",
-    amountCents: 14900,
+      "30-day featured placement on indiehackers.cv homepage + permanent DoFollow SEO backlink.",
+    amountCents: 5900,
     mode: "payment",
     stripePriceEnv: "STRIPE_PRICE_SPONSOR_MONTH",
     creemProductEnv: "CREEM_PRODUCT_SPONSOR_MONTH",
@@ -117,7 +117,7 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     nameZh: "50+ 高权重独立站/AI 导航站代提交服务",
     description:
       "We manually & semi-automatically submit your product to 50+ high-DR directories within 72h and deliver a verified backlink report.",
-    amountCents: 4900,
+    amountCents: 3900,
     mode: "payment",
     stripePriceEnv: "STRIPE_PRICE_DFY_SUBMIT",
     creemProductEnv: "CREEM_PRODUCT_DFY_SUBMIT",

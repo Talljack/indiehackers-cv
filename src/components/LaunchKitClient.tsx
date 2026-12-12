@@ -283,7 +283,7 @@ export function LaunchKitClient() {
       } else {
         setCheckoutNotice(
           isZh
-            ? `订单接口已就绪（${sku === "dfy_submit" ? "$49 代提交 50+ 导航站" : "$19 Launch Kit 完整包"}）！配置 CREEM_API_KEY 或 STRIPE_SECRET_KEY 后即可跳转真实收款页。`
+            ? `订单接口已就绪（${sku === "dfy_submit" ? "$39 代提交 50+ 导航站" : "$19 Launch Kit 完整包"}）！配置 CREEM_API_KEY 或 STRIPE_SECRET_KEY 后即可跳转真实收款页。`
             : data.message
         );
       }
@@ -459,7 +459,7 @@ export function LaunchKitClient() {
                     <Zap className="h-3.5 w-3.5" />
                   )}
                   <span>
-                    {isZh ? "50+ 目录代提交 · $49" : "Done-For-You 50+ · $49"}
+                    {isZh ? "50+ 目录代提交 · $39" : "Done-For-You 50+ · $39"}
                   </span>
                 </button>
                 <button

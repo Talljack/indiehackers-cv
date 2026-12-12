@@ -67,51 +67,51 @@ export function PricingClient() {
 
   const freeFeatures = isZh
     ? [
-        "永久免费 indiehackers.cv/你的名字 短链",
-        "3 套 Bento 履历主题（Obsidian / Minimal / Paper）",
-        "Stripe 只读 MRR 验证 + GitHub 热力图同步",
-        "无限生成 1200×630 X 分享卡片 + README SVG 徽章",
+        "永久免费 indiehackers.cv/你的名字 短链 + 3 套 Bento 主题",
+        "全站独立开发工具箱（Lv.1–Lv.6 路线图 / 渠道 / 收款 / iOS / AI 控本）",
+        "独立开发 Agent 每日 10 次免费实战问答（⌘K 随时唤起）",
+        "Stripe 只读 MRR 验证 + GitHub 热力图 + 无限 X 分享卡片",
         "基础 7 天访问量与产品点击统计",
       ]
     : [
-        "Free forever indiehackers.cv/you vanity URL",
-        "All 3 Bento themes (Obsidian, Minimal, Paper)",
-        "Read-only Stripe MRR verification & GitHub heatmap",
-        "Unlimited 1200×630 X share cards & README SVG badge",
+        "Free forever indiehackers.cv/you vanity URL & all 3 Bento themes",
+        "Full Indie Toolkit (Lv.1–Lv.6 Roadmap, Channels, Payments, iOS & AI Cost)",
+        "Indie Hacker Agent — 10 free grounded Q&As every day (via ⌘K)",
+        "Read-only Stripe MRR verification, GitHub heatmap & X share cards",
         "Basic 7-day profile views & product click stats",
       ];
 
   const proFeatures = isZh
     ? [
+        "独立开发 Agent & 6 平台 AI 首发文案无限次使用",
         "解锁全部 24+ 独立开发者深度拆解 & 赚钱项目打法",
         "每周五自动战报机（GitHub + MRR + 16:9 & 3:4 双海报）",
-        "无限次 DeepSeek AI 生成 X / V2EX / 即刻 / PH 文案",
         "绑定自定义域名（cv.yourdomain.com）+ 去除平台水印",
-        "6 大支付平台收入验真（含 Stripe & Creem）+ 访客分析",
+        "6 大支付平台收入验真（Stripe / Creem / Paddle 等）+ 访客分析",
         "独立开发者名录与项目库优先曝光位",
       ]
     : [
+        "Unlimited Indie Hacker Agent & 6-platform AI launch copy",
         "Unlock all 24+ deep founder growth playbooks & blueprints",
         "Friday Auto-Digest Machine (GitHub + MRR + 16:9 & 3:4 posters)",
-        "Unlimited DeepSeek AI posts for X, V2EX, Jike & Product Hunt",
         "Custom domain (cv.yourdomain.com) & white-label CV",
-        "6 payment verifiers (Stripe, Creem & more) + analytics",
+        "6 payment verifiers (Stripe, Creem, Paddle & more) + analytics",
         "Priority placement in Projects & Maker Directory",
       ];
 
   const lifetimeFeatures = isZh
     ? [
-        "一次性买断，终身享有全部 Pro 权益",
-        "零续费，包含未来所有新 Bento 模块与战报模板",
+        "早鸟一次付清 $39，终身享有全部 Pro 权益（零续费）",
+        "无限次独立开发 Agent + 未来所有新工具箱与战报模板",
         "专属「Early Maker #1–100」金色认证徽章",
-        "免费赠送 1 次 Micro-SaaS 待售尽调页置顶加速",
-        "直接进入创始人私密 Build in Public 反馈群",
+        "免费赠送 1 次项目置顶 / 待售尽调页加速曝光",
+        "直接进入创始人 Build in Public 优先级反馈通道",
       ]
     : [
-        "One-time payment — all Pro features forever",
-        "Zero recurring fees + all future Bento widgets & digest templates",
+        "One-time $39 Early Bird — all Pro features forever, zero recurring fees",
+        "Unlimited Indie Agent + all future toolkit & digest templates",
         "Exclusive Early Maker #1–100 gold badge on your CV",
-        "Includes 1 free Micro-SaaS Sale Data Room boost",
+        "Includes 1 free Featured / Sale Data Room boost",
         "Direct founder feedback & feature request priority",
       ];
 
@@ -195,7 +195,7 @@ export function PricingClient() {
           >
             <span>{isZh ? "按年付费" : "Yearly"}</span>
             <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-              -45%
+              -35%
             </span>
           </button>
         </div>
@@ -262,11 +262,7 @@ export function PricingClient() {
         </div>
 
         {/* Pro */}
-        <div className="relative flex flex-col justify-between rounded-3xl border-2 border-emerald-500 bg-white p-7 shadow-[0_0_40px_rgba(16,185,129,0.12)] dark:bg-[#0B0B0F]">
-          <div className="absolute -top-3 right-6 rounded-full bg-emerald-500 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-950">
-            {isZh ? "最受欢迎" : "Most Popular"}
-          </div>
-
+        <div className="relative flex flex-col justify-between rounded-3xl border border-emerald-500/40 bg-white p-7 shadow-sm dark:bg-[#0B0B0F]">
           <div>
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -276,13 +272,13 @@ export function PricingClient() {
             </div>
             <div className="mt-4 flex items-baseline gap-1.5">
               <span className="font-mono text-4xl font-extrabold text-zinc-950 dark:text-white">
-                {cycle === "yearly" ? "$59" : "$9"}
+                {cycle === "yearly" ? "$39" : "$5"}
               </span>
               <span className="text-xs text-zinc-500">
                 {cycle === "yearly"
                   ? isZh
-                    ? "/ 年（约 $4.9/月）"
-                    : "/ year ($4.9/mo)"
+                    ? "/ 年（约 $3.25/月）"
+                    : "/ year ($3.25/mo)"
                   : isZh
                     ? "/ 月"
                     : "/ month"}
@@ -290,8 +286,8 @@ export function PricingClient() {
             </div>
             <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               {isZh
-                ? "适合有上线产品、希望把履历变成独立转化主页的开发者。"
-                : "For shipping founders turning their CV into a branded conversion hub."}
+                ? "适合有上线产品、需要无限 Agent 与深度拆解的独立开发者。"
+                : "For shipping founders needing unlimited Agent, deep playbooks & custom domain."}
             </p>
 
             <ul className="mt-6 space-y-2.5">
@@ -311,7 +307,7 @@ export function PricingClient() {
             type="button"
             onClick={() => handleCheckout(cycle)}
             disabled={loadingPlan !== null}
-            className="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(16,185,129,0.3)] transition-colors hover:bg-emerald-400 disabled:opacity-50"
+            className="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(16,185,129,0.25)] transition-colors hover:bg-emerald-400 disabled:opacity-50"
           >
             {loadingPlan === cycle ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -321,17 +317,20 @@ export function PricingClient() {
             <span>
               {isZh
                 ? cycle === "yearly"
-                  ? "升级 Pro 年付 ($59/年)"
-                  : "升级 Pro 月付 ($9/月)"
+                  ? "升级 Pro 年付 ($39/年)"
+                  : "升级 Pro 月付 ($5/月)"
                 : cycle === "yearly"
-                  ? "Upgrade to Pro Yearly"
-                  : "Upgrade to Pro Monthly"}
+                  ? "Upgrade to Pro Yearly ($39/yr)"
+                  : "Upgrade to Pro Monthly ($5/mo)"}
             </span>
           </button>
         </div>
 
         {/* Lifetime */}
-        <div className="flex flex-col justify-between rounded-3xl border border-amber-500/40 bg-gradient-to-b from-amber-500/[0.06] to-white p-7 shadow-sm dark:from-amber-500/[0.08] dark:to-[#0B0B0F]">
+        <div className="relative flex flex-col justify-between rounded-3xl border-2 border-amber-500 bg-gradient-to-b from-amber-500/[0.08] to-white p-7 shadow-[0_0_40px_rgba(245,158,11,0.12)] dark:from-amber-500/[0.1] dark:to-[#0B0B0F]">
+          <div className="absolute -top-3 right-6 rounded-full bg-amber-400 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-950">
+            {isZh ? "最超值 · 限时早鸟" : "Best Value · Early Bird"}
+          </div>
           <div>
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
@@ -341,10 +340,10 @@ export function PricingClient() {
             </div>
             <div className="mt-4 flex items-baseline gap-2">
               <span className="font-mono text-4xl font-extrabold text-zinc-950 dark:text-white">
-                $79
+                $39
               </span>
               <span className="font-mono text-xs text-zinc-400 line-through">
-                $149
+                $99
               </span>
               <span className="text-xs text-zinc-500">
                 {isZh ? "一次付清" : "one-time"}
@@ -352,8 +351,8 @@ export function PricingClient() {
             </div>
             <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               {isZh
-                ? "限量前 100 位早鸟独立开发者，一次支付永久解锁全部 Pro 功能。"
-                : "Limited to the first 100 makers. Pay once, own Pro forever."}
+                ? "限量前 100 位早鸟独立开发者，与年付同价直接买断终身 Pro。"
+                : "Limited to the first 100 makers — pay once at the yearly price, own Pro forever."}
             </p>
 
             <ul className="mt-6 space-y-2.5">
@@ -381,7 +380,7 @@ export function PricingClient() {
               <Crown className="h-3.5 w-3.5" />
             )}
             <span>
-              {isZh ? "抢购早鸟终身版 ($79)" : "Claim Lifetime Pass ($79)"}
+              {isZh ? "抢购早鸟终身版 ($39)" : "Claim Lifetime Pass ($39)"}
             </span>
           </button>
         </div>
@@ -409,7 +408,7 @@ export function PricingClient() {
                   FEATURED SLOT
                 </span>
                 <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
-                  $49<span className="text-xs font-normal text-zinc-500">/wk</span>
+                  $19<span className="text-xs font-normal text-zinc-500">/wk</span>
                 </span>
               </div>
               <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
@@ -437,7 +436,7 @@ export function PricingClient() {
                   LAUNCH KIT & DFY
                 </span>
                 <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
-                  $19–$49
+                  $19–$39
                 </span>
               </div>
               <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
@@ -445,8 +444,8 @@ export function PricingClient() {
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {isZh
-                  ? "免费使用 60+ 高 DR 清单 + 6 平台 AI 文案 + PH 1270×760 海报；$49 帮你在 72h 内代提交 50+ 站。"
-                  : "Free 60+ directory tracker + 6-platform AI copy + PH poster, or $49 Done-For-You 50+ submission."}
+                  ? "免费使用 60+ 高 DR 清单 + 6 平台 AI 文案 + PH 1270×760 海报；$39 帮你在 72h 内代提交 50+ 站。"
+                  : "Free 60+ directory tracker + 6-platform AI copy + PH poster, or $39 Done-For-You 50+ submission."}
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-500 group-hover:underline">

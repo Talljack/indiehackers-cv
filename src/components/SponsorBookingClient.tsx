@@ -169,7 +169,7 @@ export function SponsorBookingClient({
                 <Flame className="h-4 w-4 text-amber-500" />
               </div>
               <div className="mt-1.5 font-mono text-2xl font-extrabold text-zinc-950 dark:text-white">
-                $49
+                $19
                 <span className="text-xs font-normal text-zinc-500"> / wk</span>
               </div>
               <p className="mt-1 text-[11px] text-zinc-500">
@@ -194,7 +194,7 @@ export function SponsorBookingClient({
                 <Sparkles className="h-4 w-4 text-emerald-500" />
               </div>
               <div className="mt-1.5 font-mono text-2xl font-extrabold text-zinc-950 dark:text-white">
-                $149
+                $59
                 <span className="text-xs font-normal text-zinc-500"> / mo</span>
               </div>
               <p className="mt-1 text-[11px] text-zinc-500">
@@ -318,11 +318,11 @@ export function SponsorBookingClient({
             <span>
               {slotType === "sponsor_month"
                 ? isZh
-                  ? "立即支付 $149 · 锁定 30 天精选位"
-                  : "Pay $149 · Activate 30-Day Featured Slot"
+                  ? "立即支付 $59 · 锁定 30 天精选位"
+                  : "Pay $59 · Activate 30-Day Featured Slot"
                 : isZh
-                  ? "立即支付 $49 · 锁定 7 天精选位"
-                  : "Pay $49 · Activate 7-Day Featured Slot"}
+                  ? "立即支付 $19 · 锁定 7 天精选位"
+                  : "Pay $19 · Activate 7-Day Featured Slot"}
             </span>
           </button>
         </form>

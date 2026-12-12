@@ -1280,8 +1280,8 @@ export function HomeClient({
             >
               <span>
                 {locale === "zh"
-                  ? "自助预订推广位 · $49/周"
-                  : "Book a Slot · $49/wk"}
+                  ? "自助预订推广位 · $19/周"
+                  : "Book a Slot · $19/wk"}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
@@ -1346,8 +1346,8 @@ export function HomeClient({
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                     {locale === "zh"
-                      ? "免费进度表追踪海外/AI/中文 60+ 渠道 + 1270×760 Product Hunt 海报，支持 $49 一键代提交"
-                      : "Free 60+ directory tracker + 1270×760 PH gallery poster + optional $49 Done-For-You submission."}
+                      ? "免费进度表追踪海外/AI/中文 60+ 渠道 + 1270×760 Product Hunt 海报，支持 $39 一键代提交"
+                      : "Free 60+ directory tracker + 1270×760 PH gallery poster + optional $39 Done-For-You submission."}
                   </p>
                 </div>
               </div>
@@ -1367,8 +1367,8 @@ export function HomeClient({
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-zinc-950 dark:text-white">
                         {locale === "zh"
-                          ? "虚位以待 · $49/周 自助上架你的新品或待售项目"
-                          : "Open Sponsor Slot · $49/wk Self-Serve Launch Spotlight"}
+                          ? "虚位以待 · $19/周 自助上架你的新品或待售项目"
+                          : "Open Sponsor Slot · $19/wk Self-Serve Launch Spotlight"}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
@@ -1511,7 +1511,7 @@ export function HomeClient({
                   },
                   {
                     q: "升级 Pro 解锁了什么？支持随时取消或退款吗？",
-                    a: "Pro（$9/月、$59/年或 $79 早鸟终身买断）一次解锁全部 20+ 篇创始人深度冷启动拆解、无限次 AI 周五战报与海报、自定义域名与去水印白标履历。Stripe 随时一键取消，7 天内不满意发邮件全额退款。",
+                    a: "Pro（$5/月、$39/年或 $39 早鸟终身买断）一次解锁全部 24+ 篇创始人深度冷启动拆解、无限次独立开发 Agent 与 AI 周五战报海报、自定义域名与去水印白标履历。Stripe 随时一键取消，7 天内不满意发邮件全额退款。",
                   },
                   {
                     q: "怎么把我的独立产品和故事投稿上榜？",
@@ -1529,7 +1529,7 @@ export function HomeClient({
                   },
                   {
                     q: "What does Pro unlock, and can I cancel or get a refund?",
-                    a: "Pro ($9/mo, $59/yr, or $79 Lifetime) unlocks all 20+ full founder playbooks, unlimited AI Friday Digests & posters, custom domain, and white-label CVs. Cancel anytime in Stripe Billing Portal, backed by our 7-day refund guarantee.",
+                    a: "Pro ($5/mo, $39/yr, or $39 Early Bird Lifetime) unlocks all 24+ full founder playbooks, unlimited Indie Agent & AI Friday Digests, custom domain, and white-label CVs. Cancel anytime in Stripe Billing Portal, backed by our 7-day refund guarantee.",
                   },
                   {
                     q: "How do I get my indie product featured in the directory & stories?",

@@ -73,7 +73,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/sponsor" className="hover:text-zinc-950 dark:hover:text-white">
-                  {isZh ? "首页精选推广位 ($49/周)" : "Book Sponsor Slot ($49/wk)"}
+                  {isZh ? "首页精选推广位 ($19/周)" : "Book Sponsor Slot ($19/wk)"}
                 </Link>
               </li>
               <li>
