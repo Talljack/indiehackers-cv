@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { LaunchKitClient } from "@/components/LaunchKitClient";
 
 export const metadata: Metadata = {
-  title: "Indie Launch Kit · 60+ High-DR Directories & 6-Platform AI Copy",
+  title: "Indie Hacker Toolkit · 6-Stage Roadmap, Global Payments, iOS, AI Cost Control & Skills",
   description:
-    "Submit your indie SaaS or AI tool to 60+ high-DR global & Chinese directories, generate native launch posts for Product Hunt, Show HN, V2EX, Reddit & X, and export 1270×760 PH gallery cards.",
+    "All-in-one indie hacker toolkit from Lv.1 beginner to Lv.6 veteran: 6-stage interactive roadmap, Stripe/Creem/Paddle/RevenueCat comparison, iOS indie playbook, AI API cost control, UI libraries, Agent Skills, and 60+ launch directories.",
 };
 
 export default function LaunchKitPage() {

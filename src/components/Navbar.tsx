@@ -78,7 +78,7 @@ export function Navbar() {
     },
     {
       href: "/launch",
-      label: locale === "zh" ? "发布工具" : "Launch",
+      label: locale === "zh" ? "工具箱" : "Toolkit",
       active: pathname.startsWith("/launch"),
     },
     {

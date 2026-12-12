@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   Check,
   CheckCircle2,
+  Compass,
   Copy,
   Download,
   ExternalLink,
@@ -16,18 +17,23 @@ import {
   Search,
   Send,
   Sparkles,
+  Wrench,
   Zap,
 } from "lucide-react";
 import {
   LAUNCH_DIRECTORIES,
   type DirectoryRegion,
 } from "@/data/launch-directories";
+import {
+  IndieRoadmapPanel,
+  IndieStackPanel,
+} from "@/components/IndieToolkitPanels";
 import { useI18n } from "@/lib/i18n/context";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 type SubmissionStatus = "todo" | "submitted" | "live" | "skipped";
-type LaunchTab = "directories" | "copy" | "poster";
+type LaunchTab = "roadmap" | "stack" | "directories" | "copy" | "poster";
 
 interface LaunchCopyPack {
   productHuntTagline: string;
@@ -48,7 +54,7 @@ export function LaunchKitClient() {
   const unlocked = searchParams.get("unlocked");
   const booked = searchParams.get("booked");
 
-  const [tab, setTab] = useState<LaunchTab>("directories");
+  const [tab, setTab] = useState<LaunchTab>("roadmap");
   const [userSignedIn, setUserSignedIn] = useState(false);
 
   // Shared product metadata across all 3 tabs
@@ -312,19 +318,19 @@ export function LaunchKitClient() {
             <Rocket className="h-3.5 w-3.5" />
             <span>
               {isZh
-                ? `独立开发发布神器 · ${LAUNCH_DIRECTORIES.length} 个高权重免费/出海目录`
-                : `Indie Launch Kit · ${LAUNCH_DIRECTORIES.length} High-DR Launch Directories`}
+                ? "独立开发者一站式工具箱 · Lv.1 新手 → Lv.6 老手"
+                : "All-in-One Indie Hacker Toolkit · Lv.1 → Lv.6"}
             </span>
           </div>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
             {isZh
-              ? "一次填好产品信息，横扫 60+ 全球与中文发布渠道"
-              : "Launch Everywhere: 60+ Directories, 6-Platform AI Copy & PH Poster"}
+              ? "从 0 到 1 独立开发工具箱：出海、iOS、AI 控本、Skills 与 60+ 发布渠道"
+              : "The Indie Hacker Toolkit: Roadmap, Stack, AI Cost Control, Skills & Launch"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             {isZh
-              ? "内置按 DR 权重排序的海外/AI/中文导航站提交进度表 + DeepSeek 一键生成 PH / HN / V2EX / Reddit / X / 即刻首发文案 + Product Hunt 1270×760 宣传图工坊。"
-              : "Track submissions across 60+ DR-ranked directories, generate native launch posts for PH/HN/V2EX/Reddit/X/Jike, and export 1270×760 Product Hunt gallery cards."}
+              ? "覆盖 6 阶段通关路线、出海收款横评、iOS 独立开发避坑、AI API 成本控制、UI 组件与好用 Agent Skills，以及 60+ 高权重导航站与 AI 6 平台首发文案。"
+              : "6-stage interactive roadmap, global payment rails, iOS indie playbook, AI API cost control, UI libraries & Agent Skills, plus 60+ launch directories and 6-platform AI copy."}
           </p>
         </div>
 
@@ -353,132 +359,36 @@ export function LaunchKitClient() {
         </div>
       </div>
 
-      {/* Paid Conversion Banner: $49 Done-For-You 50+ Directory Submission + $19 Launch Kit */}
-      <div className="mt-6 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.08] via-emerald-500/[0.06] to-cyan-500/[0.06] p-5">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono text-[10px] font-black uppercase text-zinc-950">
-                SAVE 12 HOURS
-              </span>
-              <h2 className="text-sm font-bold text-zinc-950 dark:text-white">
-                {isZh
-                  ? "不想手动一个个填表？我们 72 小时内帮你代提交 50+ 高权重导航站 + 交付反链清单"
-                  : "Hate filling out 50 forms? We submit your product to 50+ high-DR directories in 72h"}
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-              {isZh
-                ? "覆盖海外高 DR DoFollow 目录 + AI 工具库 + 中文独立开发者渠道，交付带收录状态与截图的完整外链报告。"
-                : "Covers top DoFollow SaaS & AI directories + indie launchpads, delivered with a full verified backlink spreadsheet."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="email"
-              value={dfyEmail}
-              onChange={(e) => setDfyEmail(e.target.value)}
-              placeholder={isZh ? "接收报告邮箱" : "Report email"}
-              className="h-9 w-48 rounded-xl border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-900 focus:outline-none dark:border-white/15 dark:bg-black/50 dark:text-white"
-            />
-            <button
-              type="button"
-              onClick={() => handleCheckout("dfy_submit")}
-              disabled={checkoutLoading !== null}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-400 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(245,158,11,0.28)] hover:bg-amber-300 disabled:opacity-50"
-            >
-              {checkoutLoading === "dfy_submit" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Zap className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {isZh ? "50+ 目录代提交 · $49" : "Done-For-You 50+ · $49"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleCheckout("launch_kit")}
-              disabled={checkoutLoading !== null}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
-            >
-              {checkoutLoading === "launch_kit" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" />
-              )}
-              <span>{isZh ? "工具包买断 · $19" : "Kit Pro · $19"}</span>
-            </button>
-          </div>
-        </div>
-        {checkoutNotice && (
-          <p className="mt-3 rounded-xl border border-emerald-500/30 bg-black/10 px-3 py-2 text-xs text-emerald-900 dark:bg-black/40 dark:text-emerald-200">
-            {checkoutNotice}
-          </p>
-        )}
-      </div>
-
-      {/* Shared Product Quick Bar */}
-      <div className="mt-6 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
-        <div>
-          <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
-            {isZh ? "当前发布产品" : "Active Product"}
-          </label>
-          <input
-            type="text"
-            value={productName}
-            onChange={(e) => setProductName(e.target.value)}
-            className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-bold text-zinc-950 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
-          />
-        </div>
-        <div>
-          <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
-            {isZh ? "官网地址" : "Product URL"}
-          </label>
-          <input
-            type="url"
-            value={productUrl}
-            onChange={(e) => setProductUrl(e.target.value)}
-            className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
-          />
-        </div>
-        <div>
-          <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
-            {isZh ? "一句话定位" : "One-Line Tagline"}
-          </label>
-          <input
-            type="text"
-            value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
-            className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
-          />
-        </div>
-      </div>
-
       {/* Mode Tabs */}
       <div className="mt-6 flex flex-wrap gap-2 border-b border-zinc-200 pb-3 dark:border-white/[0.08]">
         {(
           [
             [
+              "roadmap",
+              Compass,
+              isZh ? "6 阶段成长路线" : "6-Stage Roadmap",
+            ],
+            [
+              "stack",
+              Wrench,
+              isZh ? "出海 / iOS / AI 与 Skills" : "Stack, AI Cost & Skills",
+            ],
+            [
               "directories",
               Layers,
               isZh
-                ? `60+ 导航站提交清单 (${stats.done}/${LAUNCH_DIRECTORIES.length})`
-                : `60+ Launch Directories (${stats.done}/${LAUNCH_DIRECTORIES.length})`,
+                ? `60+ 发布导航 (${stats.done}/${LAUNCH_DIRECTORIES.length})`
+                : `60+ Directories (${stats.done}/${LAUNCH_DIRECTORIES.length})`,
             ],
             [
               "copy",
               Sparkles,
-              isZh
-                ? "AI 一键生成 6 平台首发文案"
-                : "AI 6-Platform Launch Copy",
+              isZh ? "AI 6 平台首发文案" : "AI Launch Copy",
             ],
             [
               "poster",
               ImageIcon,
-              isZh
-                ? "Product Hunt 1270×760 宣传图工坊"
-                : "Product Hunt 1270×760 Poster Studio",
+              isZh ? "PH 宣传图工坊" : "PH Poster",
             ],
           ] as const
         ).map(([key, Icon, label]) => (
@@ -498,6 +408,119 @@ export function LaunchKitClient() {
           </button>
         ))}
       </div>
+
+      {/* TAB 0: 6-Stage Beginner -> Veteran Roadmap */}
+      {tab === "roadmap" && (
+        <IndieRoadmapPanel isZh={isZh} onSwitchTab={setTab} />
+      )}
+
+      {/* TAB 0.5: Curated Stack, Payments, iOS, AI Cost Control, UI & Skills */}
+      {tab === "stack" && <IndieStackPanel isZh={isZh} />}
+
+      {/* Paid Banner & Shared Product Quick Bar (shown on launch execution tabs) */}
+      {(tab === "directories" || tab === "copy" || tab === "poster") && (
+        <>
+          <div className="mt-6 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.08] via-emerald-500/[0.06] to-cyan-500/[0.06] p-5">
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono text-[10px] font-black uppercase text-zinc-950">
+                    SAVE 12 HOURS
+                  </span>
+                  <h2 className="text-sm font-bold text-zinc-950 dark:text-white">
+                    {isZh
+                      ? "不想手动一个个填表？我们 72 小时内帮你代提交 50+ 高权重导航站 + 交付反链清单"
+                      : "Hate filling out 50 forms? We submit your product to 50+ high-DR directories in 72h"}
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                  {isZh
+                    ? "覆盖海外高 DR DoFollow 目录 + AI 工具库 + 中文独立开发者渠道，交付带收录状态与截图的完整外链报告。"
+                    : "Covers top DoFollow SaaS & AI directories + indie launchpads, delivered with a full verified backlink spreadsheet."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="email"
+                  value={dfyEmail}
+                  onChange={(e) => setDfyEmail(e.target.value)}
+                  placeholder={isZh ? "接收报告邮箱" : "Report email"}
+                  className="h-9 w-48 rounded-xl border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-900 focus:outline-none dark:border-white/15 dark:bg-black/50 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleCheckout("dfy_submit")}
+                  disabled={checkoutLoading !== null}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-400 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(245,158,11,0.28)] hover:bg-amber-300 disabled:opacity-50"
+                >
+                  {checkoutLoading === "dfy_submit" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Zap className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {isZh ? "50+ 目录代提交 · $49" : "Done-For-You 50+ · $49"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCheckout("launch_kit")}
+                  disabled={checkoutLoading !== null}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
+                >
+                  {checkoutLoading === "launch_kit" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isZh ? "工具包买断 · $19" : "Kit Pro · $19"}</span>
+                </button>
+              </div>
+            </div>
+            {checkoutNotice && (
+              <p className="mt-3 rounded-xl border border-emerald-500/30 bg-black/10 px-3 py-2 text-xs text-emerald-900 dark:bg-black/40 dark:text-emerald-200">
+                {checkoutNotice}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-4 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+            <div>
+              <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
+                {isZh ? "当前发布产品" : "Active Product"}
+              </label>
+              <input
+                type="text"
+                value={productName}
+                onChange={(e) => setProductName(e.target.value)}
+                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-bold text-zinc-950 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
+                {isZh ? "官网地址" : "Product URL"}
+              </label>
+              <input
+                type="url"
+                value={productUrl}
+                onChange={(e) => setProductUrl(e.target.value)}
+                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
+              />
+            </div>
+            <div>
+              <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
+                {isZh ? "一句话定位" : "One-Line Tagline"}
+              </label>
+              <input
+                type="text"
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* TAB 1: 60+ High-DR Launch Directories */}
       {tab === "directories" && (
