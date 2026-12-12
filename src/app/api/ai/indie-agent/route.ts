@@ -195,8 +195,8 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
         "indiehackers.cv 定价 pricing free pro lifetime 终身 会员 权益 区别 差别 价格 5/mo 29/yr 39 自定义域名 custom domain 主题 terminal paper 联网 research",
       snippet:
         locale === "zh"
-          ? "[indiehackers.cv Platform | /pricing] Free 免费版含：个人履历页（Minimal 主题，Terminal/Paper 可免费预览）、3 篇旗舰完整故事、24 节教程全部正文 + Lv.1–2 模板、前 20 个首发目录、每日 10 次 Agent 提问（免登录可试 2 次）。Pro（$5/月 或 $29/年）与 $39 早鸟终身版解锁：全部付费案例与 Lv.3–6 实战模板、全部 60+ 首发目录与无限 AI 文案/外链检测、无限次 Agent + 实时联网 Research、Terminal/Paper 主题保存与自定义域名。"
-          : "[indiehackers.cv Platform | /pricing] Free includes Minimal theme (Terminal/Paper previewable), 3 flagship stories, all 24 guide readings + Lv.1-2 templates, top 20 launch directories, and 10 Agent queries/day (2 guest trials). Pro ($5/mo or $29/yr) & $39 Early-Bird Lifetime unlock all stories, Lv.3-6 templates, 60+ directories, unlimited Agent + Live Web Research, Terminal/Paper themes, and custom domains.",
+          ? "[indiehackers.cv Platform | /pricing] Free 免费版含：个人履历页（Minimal 主题，Terminal/Paper 可免费预览）、3 篇旗舰完整故事、24 节教程全部正文 + Lv.1–2 模板、前 20 个首发目录、每日 10 次 Agent 提问（免登录可试 2 次）。Pro（$5/月 或 $29/年）与当前开放购买的 $39 早鸟终身版（一次性买断，无续费）解锁：全部付费案例与 Lv.3–6 实战模板、全部 60+ 首发目录与无限 AI 文案/外链检测、无限次 Agent + 实时联网 Research、Terminal/Paper 主题保存与自定义域名。"
+          : "[indiehackers.cv Platform | /pricing] Free includes Minimal theme (Terminal/Paper previewable), 3 flagship stories, all 24 guide readings + Lv.1-2 templates, top 20 launch directories, and 10 Agent queries/day (2 guest trials). Pro ($5/mo or $29/yr) and the currently available $39 Early-Bird Lifetime (one-time payment) unlock all stories, Lv.3-6 templates, 60+ directories, unlimited Agent + Live Web Research, Terminal/Paper themes, and custom domains.",
     },
     {
       id: "platform:for-sale-ship",
@@ -933,9 +933,9 @@ export async function POST(req: NextRequest) {
           "如果问题属于独立开发实战领域，必须返回 JSON：{\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"追问1\", \"追问2\"]}。",
           "【准确度与可用性硬标准】",
           "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用下方「站内检索上下文」与「实时联网 Research 结果」中的确切数字、案例名和工具名（引用外部来源时写实际站点名如 acceptmy.app / dev.to，禁止写“Web 3”“来源1”这类内部编号）。不确定或上下文未覆盖的细节直接标明，不要胡猜。",
-          "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”），第一句直接给判断/结论，随后给 3–4 条今天就能落地的具体动作（含具体参数、页面、工具或检查项），控制在 260–450 字。",
-          "3. 保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
-          "4. 每一轮（含多轮追问）都必须在 followUps 中返回 2–3 个紧扣当前回答的简短下一步追问（每条 <= 22 字），绝不要留空数组。",
+          "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、熬夜或财务/心态崩溃，首句先用 1 句克制务实的话提醒先保身体/先止损，再直接给判断；其他场景第一句直接给结论，随后给 3–4 条今天就能落地的具体动作（每条 1–2 句，直给参数、页面或工具）。",
+          "3. 【硬性字数预算】中文回答严格控制在 240–480 字（绝对不超过 560 字，禁止写到第 5 条或冗长铺垫，保证手机 390px 屏一屏易读）；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
+          "4. 每一轮（含多轮追问）都必须在 followUps 中返回 2–3 个紧扣当前回答的简短下一步追问（每条 <= 20 字），绝不要留空数组。",
         ].join("\n")
       : [
           "You are the dedicated Indie Hacker Agent on indiehackers.cv, specialized strictly in indie hacking, SaaS/Micro-SaaS, iOS/App development, tech stacks, UI/Skills, global payments/pricing, cold-start marketing, SEO/ASO, AI API cost control, ops/monitoring, micro-acquisitions, and indiehackers.cv usage.",
