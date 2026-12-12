@@ -57,6 +57,7 @@ export interface MakerProduct {
   launchedYear: number;
   techStack: string[];
   lesson?: LocalizedText; // especially useful for graveyard / acquired
+  hidden?: boolean; // kept in dashboard but not shown on the public CV
 }
 
 export interface MilestoneItem {

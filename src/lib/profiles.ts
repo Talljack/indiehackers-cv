@@ -63,6 +63,8 @@ interface DbProductRow {
   tech_stack: string[] | null;
   lesson_en: string | null;
   lesson_zh: string | null;
+  hidden?: boolean | null;
+  sort_order?: number | null;
 }
 
 function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
@@ -73,7 +75,10 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     .toUpperCase()
     .slice(0, 2);
 
-  const products: MakerProduct[] = (row.products ?? []).map((p) => ({
+  const products: MakerProduct[] = [...(row.products ?? [])]
+    .filter((p) => !p.hidden)
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .map((p) => ({
     id: p.id,
     name: p.name,
     tagline: {

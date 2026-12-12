@@ -82,6 +82,9 @@ create index if not exists idx_profiles_username on public.profiles (lower(usern
 create index if not exists idx_profiles_mrr on public.profiles (total_mrr desc);
 create index if not exists idx_products_profile_id on public.products (profile_id);
 
+-- Products the maker keeps in the dashboard but hides from the public CV
+alter table public.products add column if not exists hidden boolean not null default false;
+
 -- Auto-update updated_at
 create or replace function public.set_updated_at()
 returns trigger as $$
