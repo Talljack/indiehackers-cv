@@ -1,5 +1,5 @@
-import { createHash } from "crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { createHash, randomUUID } from "crypto";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { CURATED_MAKERS } from "@/data/curated-makers";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/data/indie-toolkit";
 import { ROADMAP_GUIDES } from "@/data/roadmap-guides-index";
 import { isAdminEmail } from "@/lib/admin";
+import { recordAgentInteraction } from "@/lib/agent-logs";
 import { getServiceSupabase } from "@/lib/billing";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getMergedStories, getViewerPlan } from "@/lib/stories";
@@ -656,6 +657,8 @@ function buildFallbackAnswer(docs: RagDoc[], locale: "zh" | "en"): string {
 }
 
 export async function POST(req: NextRequest) {
+  const startedAt = Date.now();
+  const interactionId = randomUUID().replace(/-/g, "").slice(0, 12);
   const parsed = requestSchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
     return NextResponse.json(
@@ -811,15 +814,51 @@ export async function POST(req: NextRequest) {
     isGuest,
   });
 
+  const shouldLog =
+    !isCronAdminAuth || new URL(req.url).searchParams.get("record") === "1";
+  const tier: "guest" | "free" | "pro" = isGuest ? "guest" : isPro ? "pro" : "free";
+  const enqueueLog = (opts: {
+    answer: string;
+    offTopic: boolean;
+    usedFallback: boolean;
+    refs?: AgentReference[];
+    webCount?: number;
+    followUpCount?: number;
+  }) => {
+    if (!shouldLog) return;
+    const entry = {
+      id: interactionId,
+      createdAt: new Date().toISOString(),
+      question: question.slice(0, 400),
+      answerSnippet: opts.answer.slice(0, 420),
+      locale,
+      tier,
+      webResearch: Boolean(webResearch && isPro),
+      offTopic: opts.offTopic,
+      usedFallback: opts.usedFallback,
+      latencyMs: Date.now() - startedAt,
+      refCount: opts.refs?.length ?? 0,
+      webCount: opts.webCount ?? 0,
+      followUpCount: opts.followUpCount ?? 0,
+      refs: (opts.refs ?? []).slice(0, 4).map((r) => r.href),
+    };
+    after(async () => {
+      await recordAgentInteraction(entry);
+    });
+  };
+
   // Fast-path obvious chitchat / off-topic BEFORE burning Tavily or LLM tokens
   if (isObviousChitchat(question)) {
+    const refusal =
+      locale === "zh"
+        ? "我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。你可以直接丢给我具体问题，例如：\n1) 我的 SaaS 上线一周 0 付费怎么诊断？\n2) 无海外公司怎么接 Creem / Stripe 收款？\n3) iOS App 怎么过 3.1.2 订阅审核？"
+        : "I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly actionable indie building advice (no quota deducted). Ask me something concrete like:\n1) Why does my SaaS have 0 paying users?\n2) Creem vs Stripe without a US LLC?\n3) How to pass App Store 3.1.2 subscription review?";
+    enqueueLog({ answer: refusal, offTopic: true, usedFallback: false });
     return NextResponse.json({
       ok: true,
+      interactionId,
       offTopic: true,
-      answer:
-        locale === "zh"
-          ? "我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。你可以直接丢给我具体问题，例如：\n1) 我的 SaaS 上线一周 0 付费怎么诊断？\n2) 无海外公司怎么接 Creem / Stripe 收款？\n3) iOS App 怎么过 3.1.2 订阅审核？"
-          : "I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly actionable indie building advice (no quota deducted). Ask me something concrete like:\n1) Why does my SaaS have 0 paying users?\n2) Creem vs Stripe without a US LLC?\n3) How to pass App Store 3.1.2 subscription review?",
+      answer: refusal,
       followUps: [],
       references: [],
       webSources: [],
@@ -992,8 +1031,10 @@ export async function POST(req: NextRequest) {
 
     // Off-topic refusal: do NOT deduct quota and do not attach irrelevant refs
     if (!inScope) {
+      enqueueLog({ answer, offTopic: true, usedFallback: false });
       return NextResponse.json({
         ok: true,
+        interactionId,
         offTopic: true,
         answer,
         followUps: [],
@@ -1008,8 +1049,18 @@ export async function POST(req: NextRequest) {
       dailyUsage.set(usageKey, usedAfter);
     }
 
+    enqueueLog({
+      answer,
+      offTopic: false,
+      usedFallback,
+      refs: references,
+      webCount: webSources.length,
+      followUpCount: followUps.length,
+    });
+
     return NextResponse.json({
       ok: true,
+      interactionId,
       offTopic: false,
       answer,
       followUps,

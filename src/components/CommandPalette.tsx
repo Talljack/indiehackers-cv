@@ -18,6 +18,8 @@ import {
   Send,
   Sparkles,
   Terminal,
+  ThumbsDown,
+  ThumbsUp,
   User,
   Wrench,
   X,
@@ -272,11 +274,19 @@ export function CommandPalette() {
   const [agentLoading, setAgentLoading] = useState(false);
   const [agentAnswer, setAgentAnswer] = useState<string | null>(null);
   const [agentMessages, setAgentMessages] = useState<
-    { role: "user" | "assistant"; content: string }[]
+    {
+      role: "user" | "assistant";
+      content: string;
+      interactionId?: string;
+      question?: string;
+      rating?: "up" | "down";
+      reason?: string;
+    }[]
   >([]);
   const [agentRefs, setAgentRefs] = useState<AgentReference[]>([]);
   const [agentFollowUps, setAgentFollowUps] = useState<string[]>([]);
   const [copiedMsgIdx, setCopiedMsgIdx] = useState<number | null>(null);
+  const [feedbackOpenIdx, setFeedbackOpenIdx] = useState<number | null>(null);
   const [agentWebSources, setAgentWebSources] = useState<WebResearchSource[]>([]);
   const [webResearch, setWebResearch] = useState(false);
   const [agentProRequired, setAgentProRequired] = useState(false);
@@ -455,7 +465,15 @@ export function CommandPalette() {
       setAgentAnswer(nextAnswer);
       setAgentMessages((prev) => [
         ...prev,
-        { role: "assistant", content: nextAnswer },
+        {
+          role: "assistant",
+          content: nextAnswer,
+          interactionId:
+            typeof data.interactionId === "string"
+              ? data.interactionId
+              : undefined,
+          question: q,
+        },
       ]);
       setAgentRefs(Array.isArray(data.references) ? data.references : []);
       setAgentFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
@@ -476,6 +494,38 @@ export function CommandPalette() {
       );
     } finally {
       setAgentLoading(false);
+    }
+  };
+
+  const submitFeedback = async (
+    idx: number,
+    rating: "up" | "down",
+    reason?: string
+  ) => {
+    const msg = agentMessages[idx];
+    if (!msg || msg.role !== "assistant" || !msg.interactionId) return;
+    setAgentMessages((prev) =>
+      prev.map((m, i) => (i === idx ? { ...m, rating, reason } : m))
+    );
+    if (rating === "up" || reason) {
+      setFeedbackOpenIdx(null);
+    } else if (rating === "down") {
+      setFeedbackOpenIdx(idx);
+    }
+    try {
+      await fetch("/api/ai/indie-agent/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          interactionId: msg.interactionId,
+          rating,
+          reason,
+          question: msg.question,
+          answer: msg.content.slice(0, 500),
+        }),
+      });
+    } catch {
+      // non-blocking
     }
   };
 
@@ -535,6 +585,7 @@ export function CommandPalette() {
                   setAgentAnswer(null);
                   setAgentRefs([]);
                   setAgentFollowUps([]);
+                  setFeedbackOpenIdx(null);
                   setAgentWebSources([]);
                   setAgentError(null);
                 }}
@@ -954,29 +1005,93 @@ export function CommandPalette() {
                     className={
                       msg.role === "user"
                         ? "ml-8 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-950 dark:text-emerald-100"
-                        : "group relative rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 pr-10 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200"
+                        : "group relative rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200"
                     }
                   >
                     {msg.role === "assistant"
                       ? renderInlineFormatted(msg.content)
                       : msg.content}
                     {msg.role === "assistant" && (
-                      <button
-                        type="button"
-                        aria-label={isZh ? "复制回答" : "Copy answer"}
-                        onClick={() => {
-                          void navigator.clipboard.writeText(msg.content);
-                          setCopiedMsgIdx(idx);
-                          setTimeout(() => setCopiedMsgIdx(null), 1600);
-                        }}
-                        className="absolute right-2.5 top-2.5 inline-flex h-6 w-6 items-center justify-center rounded-md border border-zinc-200/80 bg-white/80 text-zinc-500 opacity-70 transition-all hover:text-zinc-900 group-hover:opacity-100 dark:border-white/10 dark:bg-black/40 dark:text-zinc-400 dark:hover:text-white"
-                      >
-                        {copiedMsgIdx === idx ? (
-                          <Check className="h-3 w-3 text-emerald-500" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-zinc-200/70 pt-2 dark:border-white/10">
+                        <div className="flex items-center gap-1">
+                          {msg.interactionId && (
+                            <>
+                              <button
+                                type="button"
+                                aria-label={isZh ? "回答有帮助" : "Helpful"}
+                                onClick={() => void submitFeedback(idx, "up")}
+                                className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                                  msg.rating === "up"
+                                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                                    : "border-zinc-200/80 bg-white/80 text-zinc-400 hover:text-zinc-900 dark:border-white/10 dark:bg-black/30 dark:hover:text-white"
+                                }`}
+                              >
+                                <ThumbsUp className="h-3 w-3" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={isZh ? "回答需改进" : "Needs improvement"}
+                                onClick={() => void submitFeedback(idx, "down")}
+                                className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                                  msg.rating === "down"
+                                    ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                                    : "border-zinc-200/80 bg-white/80 text-zinc-400 hover:text-zinc-900 dark:border-white/10 dark:bg-black/30 dark:hover:text-white"
+                                }`}
+                              >
+                                <ThumbsDown className="h-3 w-3" />
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={isZh ? "复制回答" : "Copy answer"}
+                            onClick={() => {
+                              void navigator.clipboard.writeText(msg.content);
+                              setCopiedMsgIdx(idx);
+                              setTimeout(() => setCopiedMsgIdx(null), 1600);
+                            }}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-zinc-200/80 bg-white/80 text-zinc-400 transition-colors hover:text-zinc-900 dark:border-white/10 dark:bg-black/30 dark:hover:text-white"
+                          >
+                            {copiedMsgIdx === idx ? (
+                              <Check className="h-3 w-3 text-emerald-500" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
+                          </button>
+                        </div>
+                        {msg.rating && (
+                          <span className="font-mono text-[10px] text-zinc-400">
+                            {msg.rating === "up"
+                              ? isZh
+                                ? "已记录，感谢反馈"
+                                : "Thanks for the feedback"
+                              : msg.reason
+                                ? isZh
+                                  ? `已记录：${msg.reason}`
+                                  : `Logged: ${msg.reason}`
+                                : isZh
+                                  ? "已记录，可选原因："
+                                  : "Logged — pick a reason:"}
+                          </span>
                         )}
-                      </button>
+                      </div>
+                    )}
+                    {msg.role === "assistant" && feedbackOpenIdx === idx && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(isZh
+                          ? ["不够准确", "太泛没落地", "链接不相关"]
+                          : ["Inaccurate", "Too generic", "Wrong links"]
+                        ).map((reason) => (
+                          <button
+                            key={reason}
+                            type="button"
+                            onClick={() => void submitFeedback(idx, "down", reason)}
+                            className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-medium text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+                          >
+                            {reason}
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
                 ))}
