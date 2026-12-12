@@ -8,6 +8,8 @@ import {
   BadgeCheck,
   BarChart3,
   Check,
+  ChevronDown,
+  ChevronUp,
   Code2,
   Copy,
   CreditCard,
@@ -216,6 +218,14 @@ export function DashboardClient() {
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  // Batch import review: pick which live apps to add before merging
+  const [pendingImport, setPendingImport] = useState<{
+    products: MakerProduct[];
+    selected: string[];
+    artistName?: string;
+  } | null>(null);
+  // Unsaved-changes tracking (snapshot of last loaded / saved profile)
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
 
   // Business Leads Inbox state
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
@@ -311,6 +321,7 @@ export function DashboardClient() {
                 zh: String(p.tagline_zh || p.tagline_en || ""),
               },
               url: p.url ? String(p.url) : undefined,
+              sortOrder: Number(p.sort_order ?? 0),
               icon: String(p.icon || "🚀"),
               accentColor: String(p.accent_color || "#10B981"),
               status: (p.status as ProductStatus) || "active",
@@ -401,12 +412,25 @@ export function DashboardClient() {
           techStack: Array.isArray(row.tech_stack)
             ? (row.tech_stack as string[])
             : ["Next.js", "TypeScript"],
-          products: cloudProducts.length > 0 ? cloudProducts : [],
+          products: [...cloudProducts]
+            .sort(
+              (a, b) =>
+                ((a as MakerProduct & { sortOrder?: number }).sortOrder ?? 0) -
+                ((b as MakerProduct & { sortOrder?: number }).sortOrder ?? 0)
+            )
+            .map((p) => {
+              const { sortOrder: _omit, ...rest } = p as MakerProduct & {
+                sortOrder?: number;
+              };
+              void _omit;
+              return rest as MakerProduct;
+            }),
           milestones: Array.isArray(row.milestones)
             ? (row.milestones as MakerProfile["milestones"])
             : [],
         };
         setProfile(loaded);
+        setSavedSnapshot(JSON.stringify(loaded));
         setStackInput(loaded.techStack.join(", "));
         setGithubInput(loaded.githubHandle || "");
         setImportGithubHandle(loaded.githubHandle || "");
@@ -588,6 +612,21 @@ export function DashboardClient() {
       setClaimLoading(false);
     }
   };
+
+  const isDirty = useMemo(
+    () => savedSnapshot !== null && JSON.stringify(profile) !== savedSnapshot,
+    [profile, savedSnapshot]
+  );
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
 
   const ogCardUrl = useMemo(() => {
     const params = new URLSearchParams({
@@ -786,6 +825,7 @@ export function DashboardClient() {
             );
           }
 
+          setSavedSnapshot(JSON.stringify(updated));
           setSaveMsg({
             type: "ok",
             text: isZh
@@ -832,34 +872,48 @@ export function DashboardClient() {
         });
       } else {
         const imp = data.imported;
-        setProfile((prev) => ({
-          ...prev,
-          username: prev.username === "alex" ? imp.username : prev.username,
-          name: imp.name || prev.name,
-          avatarUrl: imp.avatarUrl || prev.avatarUrl,
-          location: imp.location || prev.location,
-          tagline: imp.tagline || prev.tagline,
-          bio: imp.bio || prev.bio,
-          githubHandle: imp.githubHandle || prev.githubHandle,
-          xHandle: imp.xHandle || prev.xHandle,
-          website: imp.website || prev.website,
-          techStack:
-            Array.isArray(imp.techStack) && imp.techStack.length > 0
-              ? imp.techStack
-              : prev.techStack,
-          githubStats: {
-            ...prev.githubStats,
-            ...imp.githubStats,
-          },
-          products:
-            Array.isArray(imp.products) && imp.products.length > 0
-              ? imp.products
-              : prev.products,
-          milestones:
-            Array.isArray(imp.milestones) && imp.milestones.length > 0
-              ? imp.milestones
-              : prev.milestones,
-        }));
+        // Fresh/demo profile → take everything from GitHub.
+        // Published profile → never wipe the maker's own copy, products or milestones.
+        const isFresh = savedSnapshot === null;
+        setProfile((prev) => {
+          const impProducts: MakerProduct[] = Array.isArray(imp.products)
+            ? imp.products
+            : [];
+          const appendedProducts = impProducts.filter(
+            (p) => findExistingProductIdx(prev.products, p) < 0
+          );
+          return {
+            ...prev,
+            username: prev.username === "alex" ? imp.username : prev.username,
+            name: isFresh ? imp.name || prev.name : prev.name || imp.name,
+            avatarUrl: imp.avatarUrl || prev.avatarUrl,
+            location: isFresh ? imp.location || prev.location : prev.location || imp.location,
+            tagline: isFresh || !prev.tagline.en ? imp.tagline || prev.tagline : prev.tagline,
+            bio: isFresh || !prev.bio.en ? imp.bio || prev.bio : prev.bio,
+            githubHandle: imp.githubHandle || prev.githubHandle,
+            xHandle: prev.xHandle || imp.xHandle,
+            website: prev.website || imp.website,
+            techStack:
+              Array.isArray(imp.techStack) && imp.techStack.length > 0
+                ? isFresh
+                  ? imp.techStack
+                  : Array.from(new Set([...prev.techStack, ...imp.techStack]))
+                : prev.techStack,
+            githubStats: {
+              ...prev.githubStats,
+              ...imp.githubStats,
+            },
+            products: isFresh
+              ? impProducts.length > 0
+                ? impProducts
+                : prev.products
+              : [...prev.products, ...appendedProducts],
+            milestones:
+              isFresh && Array.isArray(imp.milestones) && imp.milestones.length > 0
+                ? imp.milestones
+                : prev.milestones,
+          };
+        });
         if (Array.isArray(imp.techStack)) {
           setStackInput(imp.techStack.join(", "));
         }
@@ -1081,11 +1135,47 @@ export function DashboardClient() {
     }
   };
 
+  const normProductUrl = (u?: string) =>
+    (u || "").trim().toLowerCase().replace(/\/+$/, "");
+  const isImgIcon = (v?: string) => /^https?:\/\/|^\//.test(v || "");
+
+  const findExistingProductIdx = (list: MakerProduct[], item: MakerProduct) =>
+    list.findIndex(
+      (p) =>
+        p.id === item.id ||
+        (Boolean(item.url) && normProductUrl(p.url) === normProductUrl(item.url)) ||
+        p.name.trim().toLowerCase() === item.name.trim().toLowerCase()
+    );
+
+  /** Merge imported products: prepend new ones, backfill real icons on existing ones. */
+  const mergeImportedProducts = (incoming: MakerProduct[]) => {
+    const next = [...profile.products];
+    const toPrepend: MakerProduct[] = [];
+    let added = 0;
+    let refreshed = 0;
+    for (const item of incoming) {
+      const idx = findExistingProductIdx(next, item);
+      if (idx >= 0) {
+        const cur = next[idx];
+        if (!isImgIcon(cur.icon) && isImgIcon(item.icon)) {
+          next[idx] = { ...cur, icon: item.icon, users: cur.users || item.users };
+          refreshed += 1;
+        }
+      } else {
+        toPrepend.push(item);
+        added += 1;
+      }
+    }
+    setProfile((prev) => ({ ...prev, products: [...toPrepend, ...next] }));
+    return { added, refreshed };
+  };
+
   const handleImportProductUrl = async () => {
     const raw = importProductUrl.trim();
     if (!raw) return;
     setImportingProduct(true);
     setImportProductMsg(null);
+    setPendingImport(null);
     try {
       const res = await fetch("/api/import/product", {
         method: "POST",
@@ -1108,69 +1198,44 @@ export function DashboardClient() {
               ? "解析该链接失败，请确认已上线并检查 URL。"
               : "Could not parse product URL."),
         });
-      } else {
-        let addedCount = 0;
-        let updatedCount = 0;
-        setProfile((prev) => {
-          const normUrl = (u?: string) =>
-            (u || "").trim().toLowerCase().replace(/\/+$/, "");
-          const next = [...prev.products];
-          const toPrepend: MakerProduct[] = [];
-
-          for (const item of incoming) {
-            const existingIdx = next.findIndex(
-              (p) =>
-                p.id === item.id ||
-                (item.url && normUrl(p.url) === normUrl(item.url)) ||
-                p.name.trim().toLowerCase() === item.name.trim().toLowerCase()
-            );
-            if (existingIdx >= 0) {
-              const cur = next[existingIdx];
-              const curHasImg = /^https?:\/\/|^\//.test(cur.icon || "");
-              const itemHasImg = /^https?:\/\/|^\//.test(item.icon || "");
-              if (!curHasImg && itemHasImg) {
-                next[existingIdx] = {
-                  ...cur,
-                  icon: item.icon,
-                  users: cur.users || item.users,
-                };
-                updatedCount += 1;
-              }
-            } else {
-              toPrepend.push(item);
-              addedCount += 1;
-            }
-          }
-
-          return {
-            ...prev,
-            products: [...toPrepend, ...next],
-          };
-        });
-
-        setImportProductUrl("");
-        if (data.source === "appstore_developer") {
-          setImportProductMsg({
-            type: "ok",
-            text: isZh
-              ? `已从 App Store 开发者主页（${data.artistName || "Apple Developer"}）扫描到 ${incoming.length} 款已上线发版 App：新增 ${addedCount} 款${updatedCount > 0 ? `，补全 ${updatedCount} 款真实图标` : ""}！点击右上角「保存并发布」即可上线。`
-              : `Scanned ${incoming.length} live App Store releases by ${data.artistName || "Developer"}: added ${addedCount}${updatedCount > 0 ? `, refreshed ${updatedCount} icons` : ""}! Click Save & Publish to go live.`,
-          });
-        } else {
-          const devHint =
-            data.developerUrl && isZh
-              ? `（提示：粘贴开发者主页 ${data.developerUrl} 可一次批量导入全部已上架 App）`
-              : data.developerUrl
-                ? ` (Tip: paste ${data.developerUrl} to batch-import all live apps)`
-                : "";
-          setImportProductMsg({
-            type: "ok",
-            text: isZh
-              ? `已自动导入「${incoming[0].name}」（含真实图标，来源：${data.source}）！点击右上角「保存并发布」即可上线。${devHint}`
-              : `Imported "${incoming[0].name}" with live icon (${data.source})! Click Save & Publish to go live.${devHint}`,
-          });
-        }
+        return;
       }
+
+      setImportProductUrl("");
+
+      // Developer batch: let the maker pick which live apps to add first
+      if (data.source === "appstore_developer" && incoming.length > 1) {
+        setPendingImport({
+          products: incoming,
+          selected: incoming
+            .filter((p) => findExistingProductIdx(profile.products, p) < 0)
+            .map((p) => p.id),
+          artistName: data.artistName,
+        });
+        return;
+      }
+
+      const { added, refreshed } = mergeImportedProducts(incoming);
+      const devHint = data.developerUrl
+        ? isZh
+          ? `（提示：粘贴开发者主页 ${data.developerUrl} 可批量导入全部已上架 App）`
+          : ` (Tip: paste ${data.developerUrl} to batch-import all live apps)`
+        : "";
+      setImportProductMsg({
+        type: "ok",
+        text:
+          added > 0
+            ? isZh
+              ? `已导入「${incoming[0].name}」！点击右上角「保存并发布」即可上线。${devHint}`
+              : `Imported "${incoming[0].name}"! Click Save & Publish to go live.${devHint}`
+            : refreshed > 0
+              ? isZh
+                ? `「${incoming[0].name}」已在列表中，已为其补全真实图标。`
+                : `"${incoming[0].name}" already exists — refreshed its icon.`
+              : isZh
+                ? `「${incoming[0].name}」已在列表中，无需重复添加。`
+                : `"${incoming[0].name}" is already in your list.`,
+      });
     } catch {
       setImportProductMsg({
         type: "err",
@@ -1179,6 +1244,32 @@ export function DashboardClient() {
     } finally {
       setImportingProduct(false);
     }
+  };
+
+  const confirmPendingImport = () => {
+    if (!pendingImport) return;
+    const chosen = pendingImport.products.filter((p) =>
+      pendingImport.selected.includes(p.id)
+    );
+    const { added, refreshed } = mergeImportedProducts(chosen);
+    setPendingImport(null);
+    setImportProductMsg({
+      type: "ok",
+      text: isZh
+        ? `已添加 ${added} 款 App${refreshed > 0 ? `，补全 ${refreshed} 款图标` : ""}。点击右上角「保存并发布」即可上线。`
+        : `Added ${added} apps${refreshed > 0 ? `, refreshed ${refreshed} icons` : ""}. Click Save & Publish to go live.`,
+    });
+  };
+
+  const moveProduct = (id: string, dir: -1 | 1) => {
+    setProfile((prev) => {
+      const idx = prev.products.findIndex((p) => p.id === id);
+      const target = idx + dir;
+      if (idx < 0 || target < 0 || target >= prev.products.length) return prev;
+      const next = [...prev.products];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return { ...prev, products: next };
+    });
   };
 
   const addProduct = () => {
@@ -1320,8 +1411,21 @@ export function DashboardClient() {
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(52,211,153,0.3)] transition-colors hover:bg-emerald-300"
+            title={
+              isDirty
+                ? isZh
+                  ? "有未保存的修改"
+                  : "You have unsaved changes"
+                : undefined
+            }
+            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(52,211,153,0.3)] transition-colors hover:bg-emerald-300"
           >
+            {isDirty && !savedToast && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-[#050507]"
+              />
+            )}
             {savedToast ? (
               <>
                 <Check className="h-3.5 w-3.5" />
@@ -1359,6 +1463,14 @@ export function DashboardClient() {
                 ? `已登录 ${userEmail} — 点击「保存并发布」实时更新 indiehackers.cv/${profile.username}`
                 : `Signed in as ${userEmail} — Save & Publish updates indiehackers.cv/${profile.username} live`}
             </span>
+            {isDirty && (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                {isZh
+                  ? "有未保存的修改（含删除/排序），保存后才会同步到线上"
+                  : "Unsaved changes (incl. deletes/reorder) — Save to publish"}
+              </span>
+            )}
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs text-zinc-300">
@@ -1998,9 +2110,120 @@ export function DashboardClient() {
                 {importProductMsg.text}
               </p>
             )}
+
+            {pendingImport && (
+              <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-white">
+                    {isZh
+                      ? `${pendingImport.artistName || "该开发者"} 名下 ${pendingImport.products.length} 款已上架 App，勾选要展示的：`
+                      : `${pendingImport.products.length} live apps by ${pendingImport.artistName || "this developer"} — pick the ones to show:`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPendingImport((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              selected:
+                                prev.selected.length === prev.products.length
+                                  ? []
+                                  : prev.products.map((p) => p.id),
+                            }
+                          : prev
+                      )
+                    }
+                    className="font-mono text-[11px] text-zinc-400 hover:text-emerald-300"
+                  >
+                    {pendingImport.selected.length === pendingImport.products.length
+                      ? isZh
+                        ? "全不选"
+                        : "Select none"
+                      : isZh
+                        ? "全选"
+                        : "Select all"}
+                  </button>
+                </div>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {pendingImport.products.map((p) => {
+                    const exists = findExistingProductIdx(profile.products, p) >= 0;
+                    const checked = pendingImport.selected.includes(p.id);
+                    return (
+                      <label
+                        key={p.id}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors",
+                          checked
+                            ? "border-emerald-500/40 bg-emerald-500/[0.06]"
+                            : "border-white/10 bg-white/[0.02] opacity-70 hover:opacity-100"
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setPendingImport((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    selected: e.target.checked
+                                      ? [...prev.selected, p.id]
+                                      : prev.selected.filter((id) => id !== p.id),
+                                  }
+                                : prev
+                            )
+                          }
+                          className="h-4 w-4 shrink-0 accent-emerald-400"
+                        />
+                        <ProductIcon
+                          icon={p.icon}
+                          name={p.name}
+                          url={p.url}
+                          size="md"
+                          className="h-9 w-9 rounded-lg"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs font-semibold text-white">
+                            {p.name}
+                          </div>
+                          <div className="font-mono text-[10px] text-zinc-500">
+                            {p.launchedYear}
+                            {exists ? (isZh ? " · 已在列表" : " · already added") : ""}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingImport(null)}
+                    aria-label={isZh ? "取消导入" : "Cancel import"}
+                    className="inline-flex h-8 items-center rounded-lg border border-white/10 px-3 text-xs text-zinc-300 hover:bg-white/[0.06]"
+                  >
+                    {isZh ? "取消" : "Cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmPendingImport}
+                    disabled={pendingImport.selected.length === 0}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-400 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>
+                      {isZh
+                        ? `添加 ${pendingImport.selected.length} 款`
+                        : `Add ${pendingImport.selected.length}`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
-          {profile.products.map((product) => (
+          {profile.products.map((product, productIdx) => (
             <div
               key={product.id}
               className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-5"
@@ -2101,11 +2324,34 @@ export function DashboardClient() {
                     />
                   )}
                 </div>
-                <div className="flex items-end justify-end sm:col-span-1">
+                <div className="flex items-end justify-end gap-1 sm:col-span-1">
+                  <div className="flex flex-col gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => moveProduct(product.id, -1)}
+                      disabled={productIdx === 0}
+                      aria-label={isZh ? "上移" : "Move up"}
+                      title={isZh ? "上移" : "Move up"}
+                      className="inline-flex h-[19px] w-7 items-center justify-center rounded-md border border-white/10 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-white/10 disabled:hover:text-zinc-500"
+                    >
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveProduct(product.id, 1)}
+                      disabled={productIdx === profile.products.length - 1}
+                      aria-label={isZh ? "下移" : "Move down"}
+                      title={isZh ? "下移" : "Move down"}
+                      className="inline-flex h-[19px] w-7 items-center justify-center rounded-md border border-white/10 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-white/10 disabled:hover:text-zinc-500"
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => removeProduct(product.id)}
-                    aria-label="Delete product"
+                    aria-label={isZh ? `删除 ${product.name}` : `Delete ${product.name}`}
+                    title={isZh ? "删除（保存后生效）" : "Delete (applies on Save)"}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-zinc-500 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
                   >
                     <Trash2 className="h-4 w-4" />
