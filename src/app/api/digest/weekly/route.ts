@@ -330,39 +330,56 @@ export async function POST(request: Request) {
 
     const d = parsed.data;
 
+    // Require either internal CRON_SECRET bearer token or a signed-in user
+    const cronSecret = process.env.CRON_SECRET?.trim();
+    const authHeader = request.headers.get("authorization");
+    const isCronAuthorized = Boolean(
+      cronSecret && authHeader === `Bearer ${cronSecret}`
+    );
+
     // Enforce Pro entitlement on signed-in free users (1 free trial digest; unlimited + Telegram auto-push for Pro/Lifetime)
-    let isProUser = false;
+    let isProUser = isCronAuthorized;
     let signedInUserId: string | null = null;
     const supabase = await createServerSupabase();
-    if (supabase) {
+    if (!isCronAuthorized) {
+      if (!supabase) {
+        return NextResponse.json(
+          { error: "Please sign in to generate your weekly digest.", code: "AUTH_REQUIRED" },
+          { status: 401 }
+        );
+      }
       const { data: userData } = await supabase.auth.getUser();
-      if (userData.user) {
-        signedInUserId = userData.user.id;
-        const { data: prof } = await supabase
-          .from("profiles")
-          .select("plan")
-          .eq("user_id", userData.user.id)
-          .maybeSingle();
+      if (!userData.user) {
+        return NextResponse.json(
+          { error: "Please sign in to generate your weekly digest.", code: "AUTH_REQUIRED" },
+          { status: 401 }
+        );
+      }
+      signedInUserId = userData.user.id;
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("plan")
+        .eq("user_id", userData.user.id)
+        .maybeSingle();
 
-        const plan = prof?.plan ?? "free";
-        isProUser = plan === "pro" || plan === "lifetime";
+      const plan = prof?.plan ?? "free";
+      isProUser = plan === "pro" || plan === "lifetime";
 
-        if (!isProUser) {
-          const { count } = await supabase
-            .from("weekly_digests")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", userData.user.id);
+      if (!isProUser) {
+        const { count } = await supabase
+          .from("weekly_digests")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userData.user.id);
 
-          if ((count ?? 0) >= 1) {
-            return NextResponse.json(
-              {
-                error:
-                  "Free tier includes 1 trial Friday Digest. Upgrade to Pro for unlimited weekly digests & automated pushes.",
-                requiresPro: true,
-              },
-              { status: 402 }
-            );
-          }
+        if ((count ?? 0) >= 1) {
+          return NextResponse.json(
+            {
+              error:
+                "Free tier includes 1 trial Friday Digest. Upgrade to Pro for unlimited weekly digests & automated pushes.",
+              requiresPro: true,
+            },
+            { status: 402 }
+          );
         }
       }
     }

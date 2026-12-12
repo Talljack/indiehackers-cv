@@ -204,6 +204,16 @@ export async function fulfillPaidOrder(params: {
   const now = new Date();
   const skuDef = SKU_CATALOG[params.sku];
 
+  // Idempotency guard: skip duplicate webhook deliveries if already paid
+  const { data: existingOrder } = await admin
+    .from("orders")
+    .select("status")
+    .eq("provider_session_id", params.providerSessionId)
+    .maybeSingle();
+  if (existingOrder?.status === "paid") {
+    return { fulfilled: true, duplicate: true };
+  }
+
   // 1. Upsert order record as paid
   await admin.from("orders").upsert(
     {

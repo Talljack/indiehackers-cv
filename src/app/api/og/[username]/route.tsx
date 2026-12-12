@@ -1,51 +1,35 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
-import { getCuratedMaker } from "@/data/curated-makers";
+import { getMakerByUsername } from "@/lib/profiles";
 import { formatMrr } from "@/lib/utils";
-
-export const runtime = "edge";
 
 function toAsciiLabel(input: string): string {
   return input.replace(/[^\x20-\x7E]/g, "").trim();
 }
 
 export async function GET(
-  req: NextRequest,
+  _req: NextRequest,
   context: { params: Promise<{ username: string }> }
 ) {
   const { username } = await context.params;
-  const searchParams = req.nextUrl.searchParams;
-  const curated = getCuratedMaker(username);
+  const maker = await getMakerByUsername(username);
 
-  const name = toAsciiLabel(
-    searchParams.get("name") || curated?.name || username
-  ) || username;
+  const name = toAsciiLabel(maker?.name || username) || username;
   const rawTagline =
-    searchParams.get("tagline") ||
-    curated?.tagline.en ||
+    maker?.tagline.en ||
     "Independent software maker building in public.";
   const tagline =
     toAsciiLabel(rawTagline) || "Independent software maker building in public.";
-  const mrr = Number(searchParams.get("mrr") ?? curated?.totalMrr ?? 0);
-  const commits = Number(
-    searchParams.get("commits") ??
-      curated?.githubStats.contributionsLastYear ??
-      0
-  );
-  const productsParam = searchParams.get("products");
-  const productNames = (
-    productsParam
-      ? productsParam.split(",").filter(Boolean).slice(0, 4)
-      : (curated?.products ?? []).slice(0, 4).map((p) => p.name)
-  )
-    .map(toAsciiLabel)
+  const mrr = Number(maker?.totalMrr ?? 0);
+  const commits = Number(maker?.githubStats.contributionsLastYear ?? 0);
+  const productNames = (maker?.products ?? [])
+    .slice(0, 4)
+    .map((p) => toAsciiLabel(p.name))
     .filter(Boolean);
 
-  const verified =
-    searchParams.get("verified") === "true" ||
-    (curated ? curated.revenueSource !== "public_reported" : false);
+  const verified = maker ? maker.revenueSource !== "public_reported" : false;
   const initials =
-    curated?.avatarInitials ||
+    maker?.avatarInitials ||
     name
       .split(" ")
       .map((s) => s[0])

@@ -36,9 +36,11 @@ export function StoryDetailClient({
   const { locale, dict, tText } = useI18n();
   const isZh = locale === "zh";
   const [upgrading, setUpgrading] = useState<string | null>(null);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
 
   const handleQuickUnlock = async (plan: "yearly" | "lifetime") => {
     setUpgrading(plan);
+    setUnlockError(null);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -46,9 +48,27 @@ export function StoryDetailClient({
         body: JSON.stringify({ plan }),
       });
       const data = await res.json();
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent("ihcv:open-auth"));
+        setUnlockError(
+          isZh
+            ? "请先登录后再升级解锁，付款将自动绑定到你的账号。"
+            : "Please sign in first so your upgrade binds to your account."
+        );
+        return;
       }
+      if (!res.ok || !data.checkoutUrl) {
+        setUnlockError(
+          data.error ||
+            (isZh ? "暂时无法发起支付，请稍后重试。" : "Unable to start checkout right now.")
+        );
+        return;
+      }
+      window.location.href = data.checkoutUrl;
+    } catch {
+      setUnlockError(
+        isZh ? "网络异常，请稍后重试。" : "Network error. Please try again."
+      );
     } finally {
       setUpgrading(null);
     }
@@ -98,7 +118,7 @@ export function StoryDetailClient({
       {/* Header */}
       <header>
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             {dict.stories.categories[story.category]}
           </span>
           <span className="font-mono text-xs text-zinc-500">
@@ -257,6 +277,11 @@ export function StoryDetailClient({
                 </span>
               </button>
             </div>
+            {unlockError && (
+              <p className="mt-3 text-xs font-medium text-amber-700 dark:text-amber-300">
+                {unlockError}
+              </p>
+            )}
           </div>
         )}
       </section>

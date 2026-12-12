@@ -3,9 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { sendFridayDigestEmail } from "@/lib/email";
 
 async function runFridayDigestCron(request: Request) {
-  const secret = process.env.CRON_SECRET;
+  const secret = process.env.CRON_SECRET?.trim();
   const authHeader = request.headers.get("authorization");
-  if (secret && authHeader !== `Bearer ${secret}`) {
+  if (!secret || authHeader !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -46,7 +46,10 @@ async function runFridayDigestCron(request: Request) {
     try {
       const res = await fetch(`${origin}/api/digest/weekly`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${secret}`,
+        },
         body: JSON.stringify({
           username: p.username,
           name: p.name,

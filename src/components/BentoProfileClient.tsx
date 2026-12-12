@@ -285,10 +285,10 @@ export function BentoProfileClient({
         <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
           <Sparkles className="h-6 w-6" />
         </div>
-        <h1 className="mt-4 font-mono text-2xl font-bold text-white">
+        <h1 className="mt-4 font-mono text-2xl font-bold text-zinc-950 dark:text-white">
           indiehackers.cv/{requestedUsername}
         </h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           This handle is currently available! Claim it now and publish your
           Bento Proof-of-Work CV in 2 minutes.
         </p>
@@ -302,7 +302,7 @@ export function BentoProfileClient({
           </Link>
           <Link
             href="/"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 hover:bg-white/10"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back</span>

@@ -38,6 +38,16 @@ function isSafePublicUrl(raw: string): URL | null {
   }
 }
 
+function normalizeHost(raw?: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    return new URL(withProto).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const username = slugifyUsername(searchParams.get("username") || "");
@@ -88,6 +98,7 @@ export async function POST(request: Request) {
     }
 
     const token = makeVerificationToken(username);
+    const curated = getCuratedMaker(username);
     let verified = false;
     let message = "";
 
@@ -105,8 +116,27 @@ export async function POST(request: Request) {
         );
       }
 
+      if (curated?.website) {
+        const expectedHost = normalizeHost(curated.website);
+        const targetHost = normalizeHost(safeUrl.toString());
+        const hostMatches =
+          expectedHost &&
+          targetHost &&
+          (targetHost === expectedHost ||
+            targetHost.endsWith(`.${expectedHost}`));
+        if (!hostMatches) {
+          return NextResponse.json(
+            {
+              error: `To claim @${username}, verification URL must belong to ${expectedHost}.`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+
       const res = await fetch(safeUrl.toString(), {
         headers: { "User-Agent": "indiehackers.cv-verifier/1.0" },
+        redirect: "manual",
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) {
@@ -129,6 +159,17 @@ export async function POST(request: Request) {
       if (!/^[a-zA-Z0-9-]{1,39}$/.test(ghHandle)) {
         return NextResponse.json(
           { error: "Invalid GitHub username." },
+          { status: 400 }
+        );
+      }
+      if (
+        curated?.githubHandle &&
+        ghHandle.toLowerCase() !== curated.githubHandle.toLowerCase()
+      ) {
+        return NextResponse.json(
+          {
+            error: `To claim @${username}, please verify using GitHub account @${curated.githubHandle}.`,
+          },
           { status: 400 }
         );
       }
@@ -174,6 +215,7 @@ export async function POST(request: Request) {
         verification_method: parsed.data.method,
         target_url: parsed.data.targetUrl || parsed.data.githubHandle || null,
         verified,
+        claimed_by_user_id: auth.userId,
         verified_at: verified ? new Date().toISOString() : null,
       });
     }

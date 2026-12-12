@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import Stripe from "stripe";
 import { z } from "zod";
 import { getServiceSupabase } from "@/lib/billing";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("id, username")
+    .select("id, username, payment_provider, payment_customer_id")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -42,6 +43,34 @@ export async function POST(request: Request) {
   }
 
   const username = profile?.username as string | undefined;
+
+  // Cancel any active Stripe subscriptions so deleted users are never billed again
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  if (
+    stripeKey &&
+    profile?.payment_provider === "stripe" &&
+    profile?.payment_customer_id
+  ) {
+    try {
+      const stripe = new Stripe(stripeKey);
+      const subs = await stripe.subscriptions.list({
+        customer: String(profile.payment_customer_id),
+        status: "all",
+        limit: 20,
+      });
+      for (const sub of subs.data) {
+        if (
+          sub.status === "active" ||
+          sub.status === "trialing" ||
+          sub.status === "past_due"
+        ) {
+          await stripe.subscriptions.cancel(sub.id);
+        }
+      }
+    } catch {
+      // Do not block account deletion on Stripe network hiccups
+    }
+  }
 
   // Personal data keyed by handle / email (not covered by FK cascades)
   if (username) {

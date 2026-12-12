@@ -83,6 +83,7 @@ export function LaunchKitClient() {
 
   // AI 6-platform copy generator state
   const [generatingCopy, setGeneratingCopy] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [copyPack, setCopyPack] = useState<LaunchCopyPack | null>(null);
   const [copyProvider, setCopyProvider] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -222,6 +223,7 @@ export function LaunchKitClient() {
   const handleGenerateCopy = async (e: React.FormEvent) => {
     e.preventDefault();
     setGeneratingCopy(true);
+    setCopyError(null);
     try {
       const res = await fetch("/api/launch/generate", {
         method: "POST",
@@ -237,10 +239,30 @@ export function LaunchKitClient() {
         }),
       });
       const data = await res.json();
-      if (res.ok && data.pack) {
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent("ihcv:open-auth"));
+        setCopyError(
+          isZh
+            ? "请先登录账号，即可免费生成 6 平台首发文案。"
+            : "Please sign in first to generate 6-platform launch copy."
+        );
+        return;
+      }
+      if (!res.ok) {
+        setCopyError(
+          data.error ||
+            (isZh ? "生成失败，请稍后再试。" : "Failed to generate copy. Please try again.")
+        );
+        return;
+      }
+      if (data.pack) {
         setCopyPack(data.pack);
         setCopyProvider(data.provider || "deepseek");
       }
+    } catch {
+      setCopyError(
+        isZh ? "网络异常，请稍后再试。" : "Network error. Please try again."
+      );
     } finally {
       setGeneratingCopy(false);
     }
@@ -495,19 +517,6 @@ export function LaunchKitClient() {
                 <span>
                   {isZh ? "50+ 目录代提交 · $39" : "Done-For-You 50+ · $39"}
                 </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCheckout("launch_kit")}
-                disabled={checkoutLoading !== null}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
-              >
-                {checkoutLoading === "launch_kit" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                <span>{isZh ? "工具包买断 · $19" : "Kit Pro · $19"}</span>
               </button>
             </div>
           </div>
@@ -830,6 +839,11 @@ export function LaunchKitClient() {
                 </span>
               </button>
             </div>
+            {copyError && (
+              <p className="mt-2.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                {copyError}
+              </p>
+            )}
           </form>
 
           {copyPack && (

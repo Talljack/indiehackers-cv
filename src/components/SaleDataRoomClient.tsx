@@ -55,26 +55,23 @@ export function SaleDataRoomClient({
         ? "3.0x ARR Est."
         : "Open to Offers";
 
-  const profitMargin = product.profitMargin ?? 88;
-  const refundRate = product.refundRate ?? 1.2;
+  const profitMargin =
+    typeof product.profitMargin === "number" ? product.profitMargin : null;
+  const refundRate =
+    typeof product.refundRate === "number" ? product.refundRate : null;
   const newSubs30d =
-    product.newSubs30d ?? Math.max(4, Math.round(mrr / 29));
-  const monthlyVisitors = product.monthlyVisitors ?? Math.max(1200, mrr * 6);
+    typeof product.newSubs30d === "number" ? product.newSubs30d : null;
+  const monthlyVisitors =
+    typeof product.monthlyVisitors === "number"
+      ? product.monthlyVisitors
+      : null;
 
-  const revenueHistory =
-    product.revenueHistory && product.revenueHistory.length >= 2
-      ? product.revenueHistory
-      : [
-          { month: "M-5", revenue: Math.round(mrr * 0.64) },
-          { month: "M-4", revenue: Math.round(mrr * 0.72) },
-          { month: "M-3", revenue: Math.round(mrr * 0.79) },
-          { month: "M-2", revenue: Math.round(mrr * 0.86) },
-          { month: "M-1", revenue: Math.round(mrr * 0.94) },
-          { month: "Now", revenue: mrr },
-        ];
+  const hasVerifiedHistory =
+    Array.isArray(product.revenueHistory) && product.revenueHistory.length >= 2;
+  const revenueHistory = hasVerifiedHistory ? product.revenueHistory! : [];
   const maxBar = Math.max(...revenueHistory.map((r) => r.revenue), 1);
 
-  const ogSaleUrl = `/api/og/sale?product=${encodeURIComponent(product.name)}&username=${encodeURIComponent(maker.username)}&slug=${encodeURIComponent(productSlug)}&asking=${encodeURIComponent(product.askingPrice || formatMrr(Math.max(arr * 3, 15000)))}&mrr=${mrr}&margin=${profitMargin}&multiple=${encodeURIComponent(multipleLabel)}&verified=${isApiVerified}`;
+  const ogSaleUrl = `/api/og/sale?product=${encodeURIComponent(product.name)}&username=${encodeURIComponent(maker.username)}&slug=${encodeURIComponent(productSlug)}&asking=${encodeURIComponent(product.askingPrice || formatMrr(Math.max(arr * 3, 15000)))}&mrr=${mrr}${profitMargin !== null ? `&margin=${profitMargin}` : ""}&multiple=${encodeURIComponent(multipleLabel)}&verified=${isApiVerified}`;
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [buyerName, setBuyerName] = useState("");
@@ -335,17 +332,22 @@ export function SaleDataRoomClient({
               },
               {
                 label: isZh ? "净利润率" : "Profit Margin",
-                value: `${profitMargin}%`,
+                value: profitMargin !== null ? `${profitMargin}%` : isZh ? "NDA 后披露" : "Under NDA",
                 accent: "text-white",
               },
               {
                 label: isZh ? "近30天新订阅" : "30d New Subs",
-                value: `+${newSubs30d}`,
+                value: newSubs30d !== null ? `+${newSubs30d}` : "—",
                 accent: "text-emerald-300",
               },
               {
                 label: isZh ? "退款率 / 月访客" : "Refund / Visitors",
-                value: `${refundRate}% · ${(monthlyVisitors / 1000).toFixed(1)}k`,
+                value:
+                  refundRate !== null || monthlyVisitors !== null
+                    ? `${refundRate !== null ? `${refundRate}%` : "—"} · ${monthlyVisitors !== null ? `${(monthlyVisitors / 1000).toFixed(1)}k` : "—"}`
+                    : isZh
+                      ? "NDA 后披露"
+                      : "Under NDA",
                 accent: "text-zinc-200",
               },
             ].map((k) => (
@@ -384,37 +386,47 @@ export function SaleDataRoomClient({
                 </span>
               </div>
 
-              <div className="mt-6 flex h-44 items-end justify-between gap-3">
-                {revenueHistory.map((item, idx) => {
-                  const pct = Math.max(
-                    12,
-                    Math.round((item.revenue / maxBar) * 100)
-                  );
-                  const isLast = idx === revenueHistory.length - 1;
-                  return (
-                    <div
-                      key={item.month}
-                      className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                    >
-                      <span className="font-mono text-[10px] font-semibold text-zinc-300">
-                        {formatMrr(item.revenue)}
-                      </span>
+              {hasVerifiedHistory ? (
+                <div className="mt-6 flex h-44 items-end justify-between gap-3">
+                  {revenueHistory.map((item, idx) => {
+                    const pct = Math.max(
+                      12,
+                      Math.round((item.revenue / maxBar) * 100)
+                    );
+                    const isLast = idx === revenueHistory.length - 1;
+                    return (
                       <div
-                        style={{ height: `${pct}%` }}
-                        className={cn(
-                          "w-full rounded-t-xl transition-all",
-                          isLast
-                            ? "bg-gradient-to-t from-emerald-600 to-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.3)]"
-                            : "bg-emerald-500/30"
-                        )}
-                      />
-                      <span className="font-mono text-[10px] text-zinc-500">
-                        {item.month}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                        key={item.month}
+                        className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                      >
+                        <span className="font-mono text-[10px] font-semibold text-zinc-300">
+                          {formatMrr(item.revenue)}
+                        </span>
+                        <div
+                          style={{ height: `${pct}%` }}
+                          className={cn(
+                            "w-full rounded-t-xl transition-all",
+                            isLast
+                              ? "bg-gradient-to-t from-emerald-600 to-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.3)]"
+                              : "bg-emerald-500/30"
+                          )}
+                        />
+                        <span className="font-mono text-[10px] text-zinc-500">
+                          {item.month}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="mt-5 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 py-8 text-center">
+                  <p className="text-xs font-medium text-zinc-300">
+                    {isZh
+                      ? "卖家暂未公开月度历史曲线，签署右侧 NDA 后可申请只读 Stripe / 财务报表核验。"
+                      : "Monthly revenue breakdown is shared privately with verified buyers after accepting the NDA."}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Assets & Handover Package */}

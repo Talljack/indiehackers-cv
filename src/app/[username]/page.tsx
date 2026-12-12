@@ -16,6 +16,7 @@ export async function generateMetadata({
     return {
       title: `Claim /${username}`,
       description: `indiehackers.cv/${username} is available to claim.`,
+      robots: { index: false, follow: true },
     };
   }
 
@@ -26,6 +27,9 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: {
+      canonical: `/${encodeURIComponent(profile.username)}`,
+    },
     openGraph: {
       title: `${title} · indiehackers.cv`,
       description,
@@ -47,10 +51,40 @@ export default async function MakerProfilePage({
 }) {
   const { username } = await params;
   const profile = await getMakerByUsername(username);
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://indiehackers.cv"
+  ).replace(/\/$/, "");
+  const personJsonLd = profile
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        name: profile.name,
+        alternateName: `@${profile.username}`,
+        url: `${siteUrl}/${encodeURIComponent(profile.username)}`,
+        description: profile.tagline.en,
+        ...(profile.avatarUrl ? { image: profile.avatarUrl } : {}),
+        sameAs: [
+          profile.website,
+          profile.xHandle ? `https://x.com/${profile.xHandle}` : null,
+          profile.githubHandle
+            ? `https://github.com/${profile.githubHandle}`
+            : null,
+        ].filter(Boolean),
+      }
+    : null;
+
   return (
-    <BentoProfileClient
-      initialProfile={profile}
-      requestedUsername={username}
-    />
+    <>
+      {personJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+        />
+      )}
+      <BentoProfileClient
+        initialProfile={profile}
+        requestedUsername={username}
+      />
+    </>
   );
 }

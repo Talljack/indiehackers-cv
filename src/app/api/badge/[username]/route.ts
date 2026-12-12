@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCuratedMaker } from "@/data/curated-makers";
+import { getMakerByUsername } from "@/lib/profiles";
 import { formatMrr } from "@/lib/utils";
-
-export const runtime = "edge";
 
 function escapeXml(str: string): string {
   return str
@@ -13,16 +11,21 @@ function escapeXml(str: string): string {
 }
 
 export async function GET(
-  req: NextRequest,
+  _req: NextRequest,
   context: { params: Promise<{ username: string }> }
 ) {
   const { username } = await context.params;
-  const sp = req.nextUrl.searchParams;
-  const curated = getCuratedMaker(username);
+  const maker = await getMakerByUsername(username);
 
-  const mrr = Number(sp.get("mrr") ?? curated?.totalMrr ?? 0);
+  const mrr = Number(maker?.totalMrr ?? 0);
+  const productCount = maker?.products.length ?? 0;
   const label = `indiehackers.cv/${username}`;
-  const value = `${formatMrr(mrr)}/mo MRR`;
+  const value =
+    mrr > 0
+      ? `${formatMrr(mrr)}/mo MRR`
+      : productCount > 0
+        ? `${productCount} shipped`
+        : "Indie Builder";
 
   const leftWidth = Math.max(138, label.length * 7.2 + 28);
   const rightWidth = Math.max(106, value.length * 7.4 + 24);

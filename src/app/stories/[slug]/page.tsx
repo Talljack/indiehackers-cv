@@ -83,10 +83,25 @@ export default async function StoryDetailPage({
   const canReadFull =
     isFreeSample || viewerPlan === "pro" || viewerPlan === "lifetime";
 
+  const safeStory = canReadFull
+    ? entry.story
+    : {
+        ...entry.story,
+        growthPlaybook: entry.story.growthPlaybook.map((step, idx) =>
+          idx === 0
+            ? step
+            : {
+                en: "Upgrade to Pro to unlock this verified growth playbook step.",
+                zh: "升级 Pro 解锁该实战增长步骤与详细打法。",
+              }
+        ),
+        beginnerTakeaways: [],
+      };
+
   return (
     <StoryDetailClient
       maker={entry.maker}
-      story={entry.story}
+      story={safeStory}
       canReadFull={canReadFull}
       isFreeSample={isFreeSample}
     />

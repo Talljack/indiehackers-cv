@@ -37,7 +37,7 @@ import {
   type ToolkitCategory,
 } from "@/data/indie-toolkit";
 import { ROADMAP_TASK_SOPS } from "@/data/roadmap-sops";
-import { getGuideSlugForTask } from "@/data/roadmap-guides-index";
+import { getGuideSlugForTask } from "@/data/roadmap-guide-slugs";
 import { cn } from "@/lib/utils";
 
 const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";

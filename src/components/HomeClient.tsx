@@ -333,11 +333,11 @@ export function HomeClient({
               {sanitizedClaim ? (
                 <div className="mt-3 font-mono text-xs">
                   {existingMatch ? (
-                    <span className="text-amber-300">
+                    <span className="text-amber-700 dark:text-amber-300">
                       indiehackers.cv/{sanitizedClaim} —{" "}
                       <Link
                         href={`/${existingMatch.username}`}
-                        className="underline hover:text-amber-200"
+                        className="underline hover:text-amber-900 dark:hover:text-amber-200"
                       >
                         {existingMatch.isCurated
                           ? locale === "zh"
@@ -349,7 +349,7 @@ export function HomeClient({
                       </Link>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                    <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       indiehackers.cv/{sanitizedClaim}{" "}
                       {locale === "zh" ? "可立即抢注！" : "is available!"}

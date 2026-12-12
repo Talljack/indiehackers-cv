@@ -435,10 +435,6 @@ async function authorizeCronOrAdmin(request: Request): Promise<boolean> {
     }
   }
 
-  if (!secret && request.headers.get("x-vercel-cron")) {
-    return true;
-  }
-
   return false;
 }
 

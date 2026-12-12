@@ -79,6 +79,49 @@ export async function POST(request: Request) {
       // allow guest checkout for sponsor slots / dfy_submit
     }
 
+    // Require sign-in for account-bound plans so fulfillment never loses userId
+    if (
+      sku === "monthly" ||
+      sku === "yearly" ||
+      sku === "lifetime" ||
+      sku === "sale_boost"
+    ) {
+      if (!userId) {
+        return NextResponse.json(
+          {
+            error: "Please sign in first before upgrading your account.",
+            code: "AUTH_REQUIRED",
+          },
+          { status: 401 }
+        );
+      }
+    }
+
+    // Verify productId ownership for sale_boost
+    if (sku === "sale_boost") {
+      if (!productId) {
+        return NextResponse.json(
+          { error: "Please select a specific product in Maker Studio to boost." },
+          { status: 400 }
+        );
+      }
+      const adminCheck = getServiceSupabase();
+      if (adminCheck && userId) {
+        const { data: prodRow } = await adminCheck
+          .from("products")
+          .select("id, profiles!inner(user_id)")
+          .eq("id", productId)
+          .eq("profiles.user_id", userId)
+          .maybeSingle();
+        if (!prodRow) {
+          return NextResponse.json(
+            { error: "You can only boost products that belong to your own profile." },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     const origin = (
       process.env.NEXT_PUBLIC_SITE_URL ||
       request.headers.get("origin") ||

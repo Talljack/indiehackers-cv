@@ -58,6 +58,7 @@ interface DbProductRow {
   handover_notes?: string | null;
   sale_verified?: boolean | null;
   featured_sale?: boolean | null;
+  featured_until?: string | null;
   users_label: string | null;
   launched_year: number | null;
   tech_stack: string[] | null;
@@ -104,7 +105,9 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
       : undefined,
     handoverNotes: p.handover_notes || undefined,
     saleVerified: Boolean(p.sale_verified),
-    featuredSale: Boolean(p.featured_sale),
+    featuredSale:
+      Boolean(p.featured_sale) &&
+      (!p.featured_until || new Date(p.featured_until).getTime() > Date.now()),
     users: p.users_label || undefined,
     launchedYear: p.launched_year ?? new Date().getFullYear(),
     techStack: p.tech_stack ?? [],

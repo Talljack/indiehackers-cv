@@ -825,74 +825,115 @@ export function DashboardClient() {
                 : profileErr?.message || "Failed to sync to cloud.",
           });
         } else {
-          await supabase
+          // Non-destructive product sync: preserve existing UUIDs, featured_sale, featured_until & revenue_history
+          const UUID_RE =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const { data: existingRows } = await supabase
             .from("products")
-            .delete()
+            .select("id")
             .eq("profile_id", savedRow.id);
+          const existingIdSet = new Set(
+            (existingRows || []).map((r: { id: string }) => r.id)
+          );
 
-          if (updated.products.length > 0) {
-            const productRows = updated.products.map((p, idx) => ({
-                profile_id: savedRow.id,
-                name: p.name,
-                tagline_en: p.tagline.en,
-                tagline_zh: p.tagline.zh || p.tagline.en,
-                url: p.url || null,
-                icon: p.icon || "🚀",
-                accent_color: p.accentColor || "#10B981",
-                status: p.status,
-                mrr: Number(p.mrr) || 0,
-                exit_price: p.exitPrice || null,
-                for_sale: Boolean(p.forSale),
-                asking_price: p.askingPrice || null,
-                slug: p.slug || slugifyUsername(p.name) || null,
-                profit_margin:
-                  typeof p.profitMargin === "number" ? p.profitMargin : null,
-                monthly_visitors:
-                  typeof p.monthlyVisitors === "number"
-                    ? p.monthlyVisitors
-                    : null,
-                refund_rate:
-                  typeof p.refundRate === "number" ? p.refundRate : null,
-                new_subs_30d:
-                  typeof p.newSubs30d === "number" ? p.newSubs30d : null,
-                handover_notes: p.handoverNotes || null,
-                sale_verified: Boolean(
-                  p.saleVerified || updated.revenueSource !== "public_reported"
-                ),
-                users_label: p.users || null,
-                launched_year: p.launchedYear || new Date().getFullYear(),
-                tech_stack: p.techStack || [],
-                lesson_en: p.lesson?.en || null,
-                lesson_zh: p.lesson?.zh || p.lesson?.en || null,
-                hidden: Boolean(p.hidden),
-                sort_order: idx,
-              }));
-            let { error: productsErr } = await supabase
+          const toRow = (p: MakerProduct, idx: number, includeId: boolean) => ({
+            ...(includeId ? { id: p.id } : {}),
+            profile_id: savedRow.id,
+            name: p.name,
+            tagline_en: p.tagline.en,
+            tagline_zh: p.tagline.zh || p.tagline.en,
+            url: p.url || null,
+            icon: p.icon || "🚀",
+            accent_color: p.accentColor || "#10B981",
+            status: p.status,
+            mrr: Number(p.mrr) || 0,
+            exit_price: p.exitPrice || null,
+            for_sale: Boolean(p.forSale),
+            asking_price: p.askingPrice || null,
+            slug: p.slug || slugifyUsername(p.name) || null,
+            profit_margin:
+              typeof p.profitMargin === "number" ? p.profitMargin : null,
+            monthly_visitors:
+              typeof p.monthlyVisitors === "number"
+                ? p.monthlyVisitors
+                : null,
+            refund_rate:
+              typeof p.refundRate === "number" ? p.refundRate : null,
+            new_subs_30d:
+              typeof p.newSubs30d === "number" ? p.newSubs30d : null,
+            handover_notes: p.handoverNotes || null,
+            sale_verified: Boolean(
+              p.saleVerified || updated.revenueSource !== "public_reported"
+            ),
+            users_label: p.users || null,
+            launched_year: p.launchedYear || new Date().getFullYear(),
+            tech_stack: p.techStack || [],
+            lesson_en: p.lesson?.en || null,
+            lesson_zh: p.lesson?.zh || p.lesson?.en || null,
+            hidden: Boolean(p.hidden),
+            sort_order: idx,
+          });
+
+          const existingProductsToUpsert = updated.products
+            .map((p, idx) => ({ p, idx }))
+            .filter(({ p }) => UUID_RE.test(p.id) && existingIdSet.has(p.id));
+          const newProductsToInsert = updated.products
+            .map((p, idx) => ({ p, idx }))
+            .filter(({ p }) => !(UUID_RE.test(p.id) && existingIdSet.has(p.id)));
+
+          const keptIds = new Set(existingProductsToUpsert.map(({ p }) => p.id));
+          let productsErr: { message: string } | null = null;
+
+          if (existingProductsToUpsert.length > 0) {
+            const upsertRows = existingProductsToUpsert.map(({ p, idx }) =>
+              toRow(p, idx, true)
+            );
+            const resUpsert = await supabase
               .from("products")
-              .insert(productRows);
-            // Backward-compat: DB without the `hidden` column yet
-            let hiddenUnsupported = false;
-            if (productsErr && /hidden/i.test(productsErr.message)) {
-              hiddenUnsupported = true;
-              ({ error: productsErr } = await supabase.from("products").insert(
-                productRows.map(({ hidden: _h, ...rest }) => {
-                  void _h;
-                  return rest;
-                })
-              ));
-            }
-            if (hiddenUnsupported && updated.products.some((p) => p.hidden)) {
-              console.warn("[indiehackers.cv] products.hidden column missing; hidden products were not saved");
-            }
-            if (productsErr) {
-              setSaveMsg({
-                type: "err",
-                text: isZh
-                  ? `产品保存失败：${productsErr.message}`
-                  : `Failed to save products: ${productsErr.message}`,
+              .upsert(upsertRows, { onConflict: "id" });
+            productsErr = resUpsert.error;
+          }
+
+          if (!productsErr && newProductsToInsert.length > 0) {
+            const insertRows = newProductsToInsert.map(({ p, idx }) =>
+              toRow(p, idx, false)
+            );
+            const resInsert = await supabase
+              .from("products")
+              .insert(insertRows)
+              .select("id");
+            productsErr = resInsert.error;
+            if (!productsErr && Array.isArray(resInsert.data)) {
+              resInsert.data.forEach((row: { id: string }, i: number) => {
+                const target = newProductsToInsert[i];
+                if (target && row.id) {
+                  target.p.id = row.id;
+                  keptIds.add(row.id);
+                }
               });
-              return;
             }
+          }
+
+          if (productsErr) {
+            setSaveMsg({
+              type: "err",
+              text: isZh
+                ? `产品保存失败（已保留原有产品，未丢失数据）：${productsErr.message}`
+                : `Failed to save products (existing products preserved): ${productsErr.message}`,
+            });
+            return;
+          }
+
+          // Only delete products explicitly removed by the user AFTER writes succeed
+          const idsToDelete = Array.from(existingIdSet).filter(
+            (id) => !keptIds.has(id)
+          );
+          if (idsToDelete.length > 0) {
+            await supabase
+              .from("products")
+              .delete()
+              .eq("profile_id", savedRow.id)
+              .in("id", idsToDelete);
           }
 
           setSavedSnapshot(JSON.stringify(updated));

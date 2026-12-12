@@ -40,7 +40,15 @@ export function PricingClient() {
         body: JSON.stringify({ plan }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (res.status === 401) {
+        window.dispatchEvent(new Event("ihcv:open-auth"));
+        setNotice({
+          type: "info",
+          text: isZh
+            ? "请先登录账号，再完成升级（确保付款后秒开通权益）。"
+            : "Please sign in first so your upgrade activates automatically after payment.",
+        });
+      } else if (!res.ok) {
         setNotice({
           type: "err",
           text: data.error || "Checkout failed.",
@@ -86,7 +94,7 @@ export function PricingClient() {
         "独立开发 Agent & 6 平台 AI 首发文案无限次使用",
         "解锁全部 24+ 独立开发者深度拆解 & 赚钱项目打法",
         "每周五自动战报机（GitHub + MRR + 16:9 & 3:4 双海报）",
-        "绑定自定义域名（cv.yourdomain.com）+ 去除平台水印",
+        "去除平台水印 + 自定义域名（即将上线）",
         "6 大支付平台收入验真（Stripe / Creem / Paddle 等）+ 访客分析",
         "独立开发者名录与项目库优先曝光位",
       ]
@@ -94,7 +102,7 @@ export function PricingClient() {
         "Unlimited Indie Hacker Agent & 6-platform AI launch copy",
         "Unlock all 24+ deep founder growth playbooks & blueprints",
         "Friday Auto-Digest Machine (GitHub + MRR + 16:9 & 3:4 posters)",
-        "Custom domain (cv.yourdomain.com) & white-label CV",
+        "White-label CV + Custom domain (Coming Soon)",
         "6 payment verifiers (Stripe, Creem, Paddle & more) + analytics",
         "Priority placement in Projects & Maker Directory",
       ];
@@ -473,14 +481,12 @@ export function PricingClient() {
                   : "Gold Featured Deal badge, 30-day top placement on /for-sale & 0% commission."}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => handleCheckout("sale_boost")}
-              disabled={loadingPlan !== null}
-              className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-cyan-500 hover:underline disabled:opacity-50"
+            <Link
+              href="/dashboard"
+              className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-cyan-500 hover:underline"
             >
-              <span>{isZh ? "立即加速我的待售项目 →" : "Boost My Listing →"}</span>
-            </button>
+              <span>{isZh ? "去工作台选择待售项目加速 →" : "Select Product in Studio →"}</span>
+            </Link>
           </div>
         </div>
       </div>

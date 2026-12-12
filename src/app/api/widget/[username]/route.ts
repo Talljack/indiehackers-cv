@@ -20,19 +20,11 @@ export async function GET(
 
   const maker = await getMakerByUsername(cleanUsername);
 
-  const name =
-    url.searchParams.get("name")?.slice(0, 40) ||
-    maker?.name ||
-    `@${cleanUsername}`;
-  const mrrNum = url.searchParams.has("mrr")
-    ? Math.max(0, Number(url.searchParams.get("mrr")) || 0)
-    : maker?.totalMrr ?? 0;
-  const productCount = url.searchParams.has("products")
-    ? Math.max(0, Number(url.searchParams.get("products")) || 0)
-    : maker?.products.length ?? 0;
-  const verified =
-    url.searchParams.get("verified") === "true" ||
-    (maker ? maker.revenueSource !== "public_reported" : false);
+  // Authoritative maker metrics from DB/curated store; block URL spoofing of MRR or verified status
+  const name = maker?.name || `@${cleanUsername}`;
+  const mrrNum = Number(maker?.totalMrr ?? 0);
+  const productCount = maker?.products.length ?? 0;
+  const verified = maker ? maker.revenueSource !== "public_reported" : false;
 
   const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || "https://indiehackers.cv"

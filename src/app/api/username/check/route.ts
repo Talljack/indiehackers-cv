@@ -59,8 +59,25 @@ export async function GET(request: Request) {
     }
   }
 
-  // Curated (unclaimed) founder pages can only be taken via the claim flow
+  // Curated (unclaimed) founder pages can only be taken by a verified claimant
   if (getCuratedMaker(raw)) {
+    if (admin && currentUserId) {
+      const { data: claim } = await admin
+        .from("claim_requests")
+        .select("id")
+        .eq("username", raw)
+        .eq("claimed_by_user_id", currentUserId)
+        .eq("verified", true)
+        .limit(1)
+        .maybeSingle();
+      if (claim) {
+        return NextResponse.json({
+          available: true,
+          reason: "own",
+          username: raw,
+        });
+      }
+    }
     return NextResponse.json({ available: false, reason: "curated", username: raw });
   }
 

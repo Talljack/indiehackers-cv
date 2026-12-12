@@ -44,6 +44,7 @@ export const config = {
     "/api/ai/:path*",
     "/api/avatar",
     "/api/billing/:path*",
+    "/api/checkout",
     "/api/claim/:path*",
     "/api/digest/:path*",
     "/api/import/:path*",

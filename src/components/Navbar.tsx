@@ -14,13 +14,21 @@ import {
   User,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { BrandMark } from "@/components/BrandMark";
-import { AuthPanel } from "@/components/AuthPanel";
-import { SubmitClient } from "@/components/SubmitClient";
 import { useI18n } from "@/lib/i18n/context";
 import { useSiteTheme } from "@/lib/theme/context";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+
+const AuthPanel = dynamic(
+  () => import("@/components/AuthPanel").then((m) => m.AuthPanel),
+  { ssr: false }
+);
+const SubmitClient = dynamic(
+  () => import("@/components/SubmitClient").then((m) => m.SubmitClient),
+  { ssr: false }
+);
 
 export function Navbar() {
   const pathname = usePathname();

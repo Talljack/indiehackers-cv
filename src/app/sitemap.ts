@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
-import { CURATED_MAKERS } from "@/data/curated-makers";
 import { ROADMAP_GUIDES } from "@/data/roadmap-guides-index";
+import { getAllMakers } from "@/lib/profiles";
 import { getMergedStories } from "@/lib/stories";
+import { slugifyUsername } from "@/lib/utils";
 
 export const revalidate = 3600;
 
@@ -54,22 +55,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    {
-      url: `${baseUrl}/dashboard`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.75,
-    },
   ];
 
-  const profileRoutes: MetadataRoute.Sitemap = CURATED_MAKERS.map((m) => ({
-    url: `${baseUrl}/${m.username}`,
+  const [allMakers, mergedStories] = await Promise.all([
+    getAllMakers(),
+    getMergedStories(),
+  ]);
+
+  const profileRoutes: MetadataRoute.Sitemap = allMakers.map((m) => ({
+    url: `${baseUrl}/${encodeURIComponent(m.username)}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.85,
   }));
 
-  const mergedStories = await getMergedStories();
+  const forSaleRoutes: MetadataRoute.Sitemap = allMakers.flatMap((m) =>
+    m.products
+      .filter((p) => p.forSale && !p.hidden)
+      .map((p) => {
+        const slug = p.slug || slugifyUsername(p.name) || "product";
+        return {
+          url: `${baseUrl}/${encodeURIComponent(m.username)}/${encodeURIComponent(slug)}/sale`,
+          lastModified: now,
+          changeFrequency: "weekly" as const,
+          priority: 0.8,
+        };
+      })
+  );
+
   const storyRoutes: MetadataRoute.Sitemap = mergedStories.map(({ story }) => ({
     url: `${baseUrl}/stories/${story.slug}`,
     lastModified: now,
@@ -84,5 +97,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...guideRoutes, ...storyRoutes, ...profileRoutes];
+  return [
+    ...staticRoutes,
+    ...guideRoutes,
+    ...storyRoutes,
+    ...profileRoutes,
+    ...forSaleRoutes,
+  ];
 }
