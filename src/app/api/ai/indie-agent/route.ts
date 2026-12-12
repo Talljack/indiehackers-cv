@@ -453,22 +453,34 @@ async function runLiveWebResearch(
   const tavilyKey = process.env.TAVILY_API_KEY;
   if (tavilyKey) {
     try {
+      const cleanQ = question.trim();
+      const hasDomainKeyword =
+        /\b(saas|ios|app store|storekit|stripe|creem|paddle|indie|mcp|nextjs|swiftui|seo|aso|mrr|arr)\b|独立开发|出海|收款|订阅|提审|变现/i.test(
+          cleanQ
+        );
+      const searchQuery = (
+        hasDomainKeyword ? cleanQ : `indie developer ${cleanQ}`
+      ).slice(0, 220);
+
       const res = await fetch("https://api.tavily.com/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           api_key: tavilyKey,
-          query: `indie hacker SaaS ${question}`.slice(0, 220),
+          query: searchQuery,
           search_depth: "basic",
-          max_results: 4,
+          max_results: 5,
         }),
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(7500),
       });
       if (res.ok) {
         const data = await res.json();
         const rows = Array.isArray(data?.results) ? data.results : [];
         const mapped: WebResearchSource[] = rows
-          .filter((r: { url?: string; title?: string }) => r.url && r.title)
+          .filter(
+            (r: { url?: string; title?: string; score?: number }) =>
+              r.url && r.title && (typeof r.score !== "number" || r.score >= 0.35)
+          )
           .slice(0, 4)
           .map((r: { title: string; url: string; content?: string }) => ({
             title: r.title.slice(0, 90),
@@ -480,7 +492,7 @@ async function runLiveWebResearch(
                 return "web";
               }
             })(),
-            snippet: (r.content || "").slice(0, 260),
+            snippet: (r.content || "").replace(/\s+/g, " ").trim().slice(0, 460),
           }));
         if (mapped.length > 0) return mapped;
       }
@@ -557,23 +569,30 @@ export async function POST(req: NextRequest) {
 
   const { question, locale, webResearch, history } = parsed.data;
 
-  // Check optional session: guests get 2 free trial queries/day; signed-in users get 10/day (Free) or unlimited (Pro)
-  let userId: string | null = null;
+  // Check optional session or internal admin QA bearer token (CRON_SECRET)
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const isCronAdminAuth = Boolean(
+    cronSecret && req.headers.get("authorization") === `Bearer ${cronSecret}`
+  );
+
+  let userId: string | null = isCronAdminAuth ? "admin-qa" : null;
   let userEmail: string | null = null;
-  try {
-    const supabase = await createServerSupabase();
-    if (supabase) {
-      const { data } = await supabase.auth.getUser();
-      userId = data.user?.id ?? null;
-      userEmail = data.user?.email ?? null;
+  if (!isCronAdminAuth) {
+    try {
+      const supabase = await createServerSupabase();
+      if (supabase) {
+        const { data } = await supabase.auth.getUser();
+        userId = data.user?.id ?? null;
+        userEmail = data.user?.email ?? null;
+      }
+    } catch {
+      userId = null;
     }
-  } catch {
-    userId = null;
   }
 
   const isGuest = !userId;
-  const isAdmin = Boolean(userEmail && isAdminEmail(userEmail));
-  const plan = isGuest ? "free" : await getViewerPlan();
+  const isAdmin = isCronAdminAuth || Boolean(userEmail && isAdminEmail(userEmail));
+  const plan = isCronAdminAuth ? "lifetime" : isGuest ? "free" : await getViewerPlan();
   const isPro = !isGuest && (plan === "pro" || plan === "lifetime" || isAdmin);
 
   // Live Web Research is Pro / Lifetime only
@@ -642,7 +661,7 @@ export async function POST(req: NextRequest) {
 
   // Build personalized maker context when signed in
   let makerProfileContext = "";
-  if (userId) {
+  if (userId && !isCronAdminAuth) {
     try {
       const admin = getServiceSupabase();
       if (admin) {
@@ -758,15 +777,22 @@ export async function POST(req: NextRequest) {
     locale === "zh"
       ? [
           "你是 indiehackers.cv 站内专属的「独立开发实战 Agent」（专注独立开发、SaaS、Micro-SaaS、iOS/App 开发、技术栈、UI/Skills、定价收款、出海合规、冷启动推广、SEO/ASO、AI API 控本、监控运维、项目出售与 indiehackers.cv 平台使用）。",
-          "【严格领域护栏】如果用户的提问与独立开发/软件产品/创业变现/编程技术完全无关（例如：做菜食谱、写语文作文、情感咨询、八卦、算命、医学诊断、常规闲聊等），你必须返回 JSON：{\"inScope\": false, \"answer\": \"我是 indiehackers.cv 专属的独立开发实战 Agent，仅回答独立开发、SaaS/iOS 产品、出海收款、增长推广、AI 控本与技术栈相关问题（本次未扣除你的每日额度）。你可以试试问我：无海外公司怎么收款？或某个赛道的赚钱案例。\", \"followUps\": []}。",
-          "如果问题属于独立开发相关领域，请返回 JSON：{\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"追问1\", \"追问2\"]}。",
-          "回答要求：风格直白、数据驱动、零废话；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR，禁译成 AI 代理）；优先结合站内真实案例、深度教程与工具箱方案（以及提供的联网 Research 结果），给出具体项目/工具名称和 3-4 条可立刻执行的步骤，控制在 240-420 字以内；在 followUps 中给出 2-3 个用户下一步最可能想问的简短追问（每条 <= 22 字）。",
+          "【严格领域护栏 · 严禁闲聊】如果用户的输入属于以下任一情况：(1) 纯打招呼/寒暄/闲聊/求安慰/讲笑话（如“你好”“在吗”“聊聊呗”“今天好累”“讲个笑话”）；(2) 与独立开发/软件产品/创业变现/编程技术无关的话题（做菜、作文、情感、八卦、算命、医疗等），你必须返回 JSON：{\"inScope\": false, \"answer\": \"我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。你可以直接丢给我具体问题，例如：\\n1) 我的 SaaS 上线一周 0 付费怎么诊断？\\n2) 无海外公司怎么接 Creem / Stripe 收款？\\n3) iOS App 怎么过 3.1.2 订阅审核？\", \"followUps\": []}。",
+          "如果问题属于独立开发实战领域，必须返回 JSON：{\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"追问1\", \"追问2\"]}。",
+          "【准确度与可用性硬标准】",
+          "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用下方「站内检索上下文」与「实时联网 Research 结果」中的确切数字、案例名和工具名。不确定或上下文未覆盖的细节直接标明，不要胡猜。",
+          "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”），第一句直接给判断/结论，随后给 3–4 条今天就能落地的具体动作（含具体参数、页面、工具或检查项），控制在 260–450 字。",
+          "3. 保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
+          "4. 每一轮（含多轮追问）都必须在 followUps 中返回 2–3 个紧扣当前回答的简短下一步追问（每条 <= 22 字），绝不要留空数组。",
         ].join("\n")
       : [
           "You are the dedicated Indie Hacker Agent on indiehackers.cv, specialized strictly in indie hacking, SaaS/Micro-SaaS, iOS/App development, tech stacks, UI/Skills, global payments/pricing, cold-start marketing, SEO/ASO, AI API cost control, ops/monitoring, micro-acquisitions, and indiehackers.cv usage.",
-          "STRICT DOMAIN GUARDRAIL: If the user's question is unrelated to indie hacking, software building, tech, or online business (e.g. cooking recipes, school essays, horoscopes, gossip, medical advice, general chitchat), return JSON: {\"inScope\": false, \"answer\": \"I'm indiehackers.cv's dedicated Indie Hacker Agent, focused strictly on solo software building, SaaS/iOS monetization, distribution, AI cost control, and growth (no daily quota was deducted). Try asking about payments, cold-start channels, or profitable case studies!\", \"followUps\": []}.",
-          "If in scope, return JSON: {\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"Short follow-up 1\", \"Short follow-up 2\"]}.",
-          "Be crisp, pragmatic, and grounded in the retrieved site data (and live web research if provided), citing specific projects/tools and 3-4 actionable steps in 160-280 words. Include 2-3 concise next-step follow-up questions in followUps (each <= 60 chars).",
+          "STRICT DOMAIN GUARDRAIL (NO CHITCHAT): If the input is pure greeting/small-talk/venting/jokes (e.g. 'hi', 'how are you', 'tell me a joke', 'just chatting') OR unrelated to indie software building/monetization/tech (cooking, essays, horoscopes, gossip, medical), return JSON: {\"inScope\": false, \"answer\": \"I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly actionable indie building advice (no quota deducted). Ask me something concrete like: 1) Why does my SaaS have 0 paying users? 2) Creem vs Stripe without a US LLC? 3) How to pass App Store 3.1.2 subscription review?\", \"followUps\": []}.",
+          "If in scope, ALWAYS return JSON: {\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"Short follow-up 1\", \"Short follow-up 2\"]}.",
+          "ACCURACY & UTILITY RULES:",
+          "1. Never fabricate MRR numbers, fee rates, policy sections, or URLs. Ground claims in the retrieved site context and live web research snippets; state uncertainty explicitly instead of guessing.",
+          "2. Zero filler openers ('Great question!'). Lead with the direct conclusion, then 3–4 concrete actions executable today (exact tools, pages, checks) in 180–300 words.",
+          "3. ALWAYS populate 2–3 tight next-step followUps (<= 60 chars each) on every turn, including multi-turn follow-ups.",
         ].join("\n");
 
   try {
@@ -787,7 +813,11 @@ export async function POST(req: NextRequest) {
             role: m.role,
             content:
               m.role === "assistant"
-                ? JSON.stringify({ inScope: true, answer: m.content })
+                ? JSON.stringify({
+                    inScope: true,
+                    answer: m.content,
+                    followUps: ["继续展开下一步"],
+                  })
                 : m.content,
           })),
           {
