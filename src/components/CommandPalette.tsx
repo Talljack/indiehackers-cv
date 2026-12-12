@@ -281,6 +281,7 @@ export function CommandPalette() {
       question?: string;
       rating?: "up" | "down";
       reason?: string;
+      streaming?: boolean;
     }[]
   >([]);
   const [agentRefs, setAgentRefs] = useState<AgentReference[]>([]);
@@ -391,7 +392,10 @@ export function CommandPalette() {
     setAgentQuotaExceeded(false);
     setAgentProRequired(false);
 
-    const recentHistory = agentMessages.slice(-6);
+    const recentHistory = agentMessages
+      .filter((m) => !m.streaming && m.content.trim().length > 0)
+      .slice(-6)
+      .map((m) => ({ role: m.role, content: m.content }));
     setAgentInput("");
     setAgentFollowUps([]);
     setAgentMessages((prev) => [...prev, { role: "user", content: q }]);
@@ -414,9 +418,139 @@ export function CommandPalette() {
           question: q,
           locale,
           webResearch,
+          stream: true,
           history: recentHistory,
         }),
       });
+
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+        let addedAssistantBubble = false;
+        let streamedText = "";
+
+        const ensureAssistantBubble = (metaId?: string) => {
+          if (addedAssistantBubble) return;
+          addedAssistantBubble = true;
+          setAgentMessages((prev) => [
+            ...prev,
+            {
+              role: "assistant",
+              content: "",
+              interactionId: metaId,
+              question: q,
+              streaming: true,
+            },
+          ]);
+        };
+
+        const updateAssistantBubble = (
+          patch: Partial<{
+            content: string;
+            interactionId: string;
+            streaming: boolean;
+          }>
+        ) => {
+          setAgentMessages((prev) => {
+            if (prev.length === 0) return prev;
+            const last = prev[prev.length - 1];
+            if (last.role !== "assistant") return prev;
+            return [...prev.slice(0, -1), { ...last, ...patch }];
+          });
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const frames = buf.split("\n\n");
+          buf = frames.pop() || "";
+
+          for (const frame of frames) {
+            const eventMatch = frame.match(/^event:\s*(.+)$/m);
+            const dataMatch = frame.match(/^data:\s*(.+)$/m);
+            if (!dataMatch) continue;
+            const eventName = eventMatch ? eventMatch[1].trim() : "message";
+            let payload: Record<string, unknown> = {};
+            try {
+              payload = JSON.parse(dataMatch[1]);
+            } catch {
+              continue;
+            }
+
+            if (eventName === "meta") {
+              ensureAssistantBubble(
+                typeof payload.interactionId === "string"
+                  ? payload.interactionId
+                  : undefined
+              );
+              if (Array.isArray(payload.references)) {
+                setAgentRefs(payload.references as AgentReference[]);
+              }
+              if (Array.isArray(payload.webSources)) {
+                setAgentWebSources(payload.webSources as WebResearchSource[]);
+              }
+              if (payload.quota) {
+                setAgentQuota(payload.quota as AgentQuota);
+              }
+            } else if (eventName === "token") {
+              const delta = typeof payload.delta === "string" ? payload.delta : "";
+              if (!delta) continue;
+              ensureAssistantBubble();
+              streamedText += delta;
+              setAgentAnswer(streamedText);
+              updateAssistantBubble({ content: streamedText, streaming: true });
+              agentScrollRef.current?.scrollTo({
+                top: agentScrollRef.current.scrollHeight,
+              });
+            } else if (eventName === "done") {
+              const finalAnswer =
+                typeof payload.answer === "string"
+                  ? payload.answer
+                  : streamedText;
+              const finalId =
+                typeof payload.interactionId === "string"
+                  ? payload.interactionId
+                  : undefined;
+              ensureAssistantBubble(finalId);
+              setAgentAnswer(finalAnswer);
+              updateAssistantBubble({
+                content: finalAnswer,
+                interactionId: finalId,
+                streaming: false,
+              });
+              setAgentRefs(
+                Array.isArray(payload.references)
+                  ? (payload.references as AgentReference[])
+                  : []
+              );
+              setAgentFollowUps(
+                Array.isArray(payload.followUps)
+                  ? (payload.followUps as string[])
+                  : []
+              );
+              setAgentWebSources(
+                Array.isArray(payload.webSources)
+                  ? (payload.webSources as WebResearchSource[])
+                  : []
+              );
+              if (payload.quota) {
+                setAgentQuota(payload.quota as AgentQuota);
+              }
+              setTimeout(() => {
+                agentScrollRef.current?.scrollTo({
+                  top: agentScrollRef.current.scrollHeight,
+                  behavior: "smooth",
+                });
+              }, 30);
+            }
+          }
+        }
+        return;
+      }
+
       const data = await res.json().catch(() => ({}));
 
       if (res.status === 401) {
@@ -1008,10 +1142,24 @@ export function CommandPalette() {
                         : "group relative rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200"
                     }
                   >
-                    {msg.role === "assistant"
-                      ? renderInlineFormatted(msg.content)
-                      : msg.content}
-                    {msg.role === "assistant" && (
+                    {msg.role === "assistant" ? (
+                      <>
+                        {msg.content ? (
+                          renderInlineFormatted(msg.content)
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                            <Loader2 className="h-3 w-3 animate-spin text-emerald-500" />
+                            {isZh ? "正在思考并生成回答..." : "Thinking..."}
+                          </span>
+                        )}
+                        {msg.streaming && msg.content && (
+                          <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-emerald-500 align-middle" />
+                        )}
+                      </>
+                    ) : (
+                      msg.content
+                    )}
+                    {msg.role === "assistant" && !msg.streaming && (
                       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-zinc-200/70 pt-2 dark:border-white/10">
                         <div className="flex items-center gap-1">
                           {msg.interactionId && (
@@ -1096,7 +1244,8 @@ export function CommandPalette() {
                   </div>
                 ))}
 
-                {agentLoading && (
+                {agentLoading &&
+                  agentMessages[agentMessages.length - 1]?.role !== "assistant" && (
                   <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5 text-xs text-zinc-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400">
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-500" />
                     <span>

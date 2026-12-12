@@ -28,6 +28,7 @@ const requestSchema = z.object({
   question: z.string().trim().min(2).max(400),
   locale: z.enum(["zh", "en"]).optional().default("zh"),
   webResearch: z.boolean().optional().default(false),
+  stream: z.boolean().optional().default(false),
   history: z
     .array(
       z.object({
@@ -667,7 +668,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { question, locale, webResearch, history } = parsed.data;
+  const { question, locale, webResearch, stream: wantStream, history } = parsed.data;
 
   // Check optional session or internal admin QA bearer token (CRON_SECRET)
   const cronSecret = process.env.CRON_SECRET?.trim();
@@ -854,16 +855,26 @@ export async function POST(req: NextRequest) {
         ? "我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。你可以直接丢给我具体问题，例如：\n1) 我的 SaaS 上线一周 0 付费怎么诊断？\n2) 无海外公司怎么接 Creem / Stripe 收款？\n3) iOS App 怎么过 3.1.2 订阅审核？"
         : "I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly actionable indie building advice (no quota deducted). Ask me something concrete like:\n1) Why does my SaaS have 0 paying users?\n2) Creem vs Stripe without a US LLC?\n3) How to pass App Store 3.1.2 subscription review?";
     enqueueLog({ answer: refusal, offTopic: true, usedFallback: false });
-    return NextResponse.json({
+    const payload = {
       ok: true,
       interactionId,
       offTopic: true,
       answer: refusal,
-      followUps: [],
-      references: [],
-      webSources: [],
+      followUps: [] as string[],
+      references: [] as AgentReference[],
+      webSources: [] as { title: string; url: string; source: string }[],
       quota: buildQuota(usedBefore),
-    });
+    };
+    if (wantStream) {
+      return new Response(`event: done\ndata: ${JSON.stringify(payload)}\n\n`, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
+    }
+    return NextResponse.json(payload);
   }
 
   const [kb, webSources] = await Promise.all([
@@ -924,6 +935,262 @@ export async function POST(req: NextRequest) {
           .map((w) => `[Source: ${w.source}] ${w.title} (${w.url}): ${w.snippet}`)
           .join("\n")}`
       : "";
+
+  const mappedWebSources = webSources.map(({ title, url, source }) => ({
+    title,
+    url,
+    source,
+  }));
+
+  // Real-time SSE Streaming Mode (for CommandPalette typewriter UX)
+  if (wantStream) {
+    const streamSystemPrompt =
+      locale === "zh"
+        ? [
+            "你是 indiehackers.cv 站内专属的「独立开发实战 Agent」（专注独立开发、SaaS、Micro-SaaS、iOS/App 开发、技术栈、UI/Skills、定价收款、出海合规、冷启动推广、SEO/ASO、AI API 控本、监控运维、项目出售与 indiehackers.cv 平台使用）。",
+            "【严格领域护栏 · 严禁闲聊】如果用户输入属于纯打招呼/寒暄/闲聊/求安慰/讲笑话，或与独立开发/软件产品/编程变现完全无关，必须第一行输出 [OFF_TOPIC] 并紧跟拒答文案（说明不闲聊、未扣额度并给 3 个实战例题），不要输出 ---FOLLOWUPS---。",
+            "【输出格式（纯正文流式输出，不要 JSON）】直接输出中文正文回答；正文结束后另起一行输出标记 ---FOLLOWUPS---，随后每行一条以 - 开头的 2–3 个简短下一步追问（每条 <= 20 字）。",
+            "【准确度与可用性硬标准】",
+            "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用检索上下文与联网结果中的确切数字、案例名和工具名（引用外部来源写实际站点名如 acceptmy.app，禁写“Web 3”“来源1”）。不确定处直接标明。",
+            "2. 拒绝空泛鸡汤和寒暄开场白（禁写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、熬夜或财务/心态崩溃，首句先用 1 句克制务实的话提醒先保身体/先止损，再直接给判断；其他场景首句直接给结论，随后 3–4 条今天可落地动作。",
+            "3. 中文正文严格控制在 240–480 字（不超过 560 字）；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
+          ].join("\n")
+        : [
+            "You are the dedicated Indie Hacker Agent on indiehackers.cv, specialized strictly in indie hacking, SaaS/Micro-SaaS, iOS/App development, tech stacks, UI/Skills, global payments/pricing, cold-start marketing, SEO/ASO, AI API cost control, ops/monitoring, micro-acquisitions, and indiehackers.cv usage.",
+            "STRICT GUARDRAIL (NO CHITCHAT): If the input is pure greeting/small-talk/jokes OR unrelated to indie software building/tech/monetization, output [OFF_TOPIC] on line 1 followed by a concise refusal (no quota deducted + 3 concrete example prompts), without ---FOLLOWUPS---.",
+            "OUTPUT FORMAT (plain streaming text, NO JSON): Stream the answer directly, then output a line containing only ---FOLLOWUPS--- followed by 2–3 short next-step questions starting with '- ' (<= 60 chars each).",
+            "ACCURACY & UTILITY: Never fabricate MRR/fees/URLs; cite real site names (never 'Web 3' or '(1)'). Zero filler openers ('Great question!'). Lead with conclusion + 3–4 executable steps in 180–300 words.",
+          ].join("\n");
+
+    const encoder = new TextEncoder();
+    const sse = (event: string, payload: unknown) =>
+      encoder.encode(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+
+    const stream = new ReadableStream({
+      async start(controller) {
+        const MARKER = "---FOLLOWUPS---";
+        const TAIL_GUARD = MARKER.length + 2;
+        try {
+          controller.enqueue(
+            sse("meta", {
+              interactionId,
+              references,
+              webSources: mappedWebSources,
+              quota: buildQuota(usedBefore),
+            })
+          );
+
+          const llmRes = await fetch(baseUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.3,
+              max_tokens: 1100,
+              stream: true,
+              messages: [
+                { role: "system", content: `${streamSystemPrompt}${makerProfileContext}` },
+                ...history.map((m) => ({ role: m.role, content: m.content })),
+                {
+                  role: "user",
+                  content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${siteContext}${webContext}`,
+                },
+              ],
+            }),
+            signal: AbortSignal.timeout(28000),
+          });
+
+          if (!llmRes.ok || !llmRes.body) {
+            const fallback = buildFallbackAnswer(topDocs, locale);
+            enqueueLog({
+              answer: fallback,
+              offTopic: false,
+              usedFallback: true,
+              refs: references,
+              webCount: mappedWebSources.length,
+              followUpCount: 0,
+            });
+            controller.enqueue(
+              sse("done", {
+                ok: true,
+                interactionId,
+                offTopic: false,
+                answer: fallback,
+                followUps: [],
+                references,
+                webSources: mappedWebSources,
+                quota: buildQuota(usedBefore),
+              })
+            );
+            controller.close();
+            return;
+          }
+
+          const reader = llmRes.body.getReader();
+          const decoder = new TextDecoder();
+          let sseBuf = "";
+          let fullRaw = "";
+          let pendingOut = "";
+          let headerChecked = false;
+          let isOffTopicStream = false;
+          let hitFollowUpMarker = false;
+
+          const flushSafeTokens = () => {
+            if (isOffTopicStream || hitFollowUpMarker) return;
+            const markerIdx = pendingOut.indexOf(MARKER);
+            if (markerIdx !== -1) {
+              const before = pendingOut.slice(0, markerIdx).replace(/\s+$/, "");
+              if (before) controller.enqueue(sse("token", { delta: before }));
+              pendingOut = "";
+              hitFollowUpMarker = true;
+              return;
+            }
+            if (pendingOut.length > TAIL_GUARD) {
+              const emitLen = pendingOut.length - TAIL_GUARD;
+              const chunk = pendingOut.slice(0, emitLen);
+              pendingOut = pendingOut.slice(emitLen);
+              controller.enqueue(sse("token", { delta: chunk }));
+            }
+          };
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            sseBuf += decoder.decode(value, { stream: true });
+            const lines = sseBuf.split("\n");
+            sseBuf = lines.pop() || "";
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith("data:")) continue;
+              const dataStr = trimmed.slice(5).trim();
+              if (!dataStr || dataStr === "[DONE]") continue;
+              try {
+                const parsedChunk = JSON.parse(dataStr) as {
+                  choices?: { delta?: { content?: string } }[];
+                };
+                const delta = parsedChunk.choices?.[0]?.delta?.content || "";
+                if (!delta) continue;
+                fullRaw += delta;
+                pendingOut += delta;
+
+                if (!headerChecked && fullRaw.length >= 14) {
+                  headerChecked = true;
+                  if (/^\s*\[OFF_TOPIC\]/i.test(fullRaw)) {
+                    isOffTopicStream = true;
+                    pendingOut = "";
+                  }
+                }
+                if (headerChecked) {
+                  flushSafeTokens();
+                }
+              } catch {
+                // ignore malformed SSE chunk
+              }
+            }
+          }
+
+          if (!headerChecked && /^\s*\[OFF_TOPIC\]/i.test(fullRaw)) {
+            isOffTopicStream = true;
+          }
+
+          let finalAnswer = "";
+          let followUps: string[] = [];
+          let usedFallback = false;
+
+          if (isOffTopicStream) {
+            finalAnswer = fullRaw.replace(/^\s*\[OFF_TOPIC\]\s*/i, "").trim();
+            if (!finalAnswer) {
+              finalAnswer =
+                locale === "zh"
+                  ? "我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。"
+                  : "I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly indie building advice (no quota deducted).";
+            }
+          } else {
+            const idx = fullRaw.indexOf(MARKER);
+            if (idx !== -1) {
+              finalAnswer = fullRaw.slice(0, idx).trim();
+              const tail = fullRaw.slice(idx + MARKER.length).trim();
+              followUps = tail
+                .split("\n")
+                .map((l) => l.replace(/^\s*[-*•\d.)]+\s*/, "").trim())
+                .filter((l) => l.length >= 3)
+                .map((l) => l.slice(0, 80))
+                .slice(0, 3);
+            } else {
+              if (pendingOut) {
+                controller.enqueue(sse("token", { delta: pendingOut }));
+                pendingOut = "";
+              }
+              finalAnswer = fullRaw.trim();
+            }
+
+            if (!finalAnswer) {
+              finalAnswer = buildFallbackAnswer(topDocs, locale);
+              usedFallback = true;
+            }
+          }
+
+          const usedAfter =
+            isAdmin || isOffTopicStream || usedFallback
+              ? usedBefore
+              : usedBefore + 1;
+          if (!isAdmin && !isOffTopicStream && !usedFallback) {
+            dailyUsage.set(usageKey, usedAfter);
+          }
+
+          enqueueLog({
+            answer: finalAnswer,
+            offTopic: isOffTopicStream,
+            usedFallback,
+            refs: isOffTopicStream ? [] : references,
+            webCount: isOffTopicStream ? 0 : mappedWebSources.length,
+            followUpCount: followUps.length,
+          });
+
+          controller.enqueue(
+            sse("done", {
+              ok: true,
+              interactionId,
+              offTopic: isOffTopicStream,
+              answer: finalAnswer,
+              followUps: isOffTopicStream ? [] : followUps,
+              references: isOffTopicStream ? [] : references,
+              webSources: isOffTopicStream ? [] : mappedWebSources,
+              quota: buildQuota(usedAfter),
+            })
+          );
+          controller.close();
+        } catch {
+          const fallback = buildFallbackAnswer(topDocs, locale);
+          controller.enqueue(
+            sse("done", {
+              ok: true,
+              interactionId,
+              offTopic: false,
+              answer: fallback,
+              followUps: [],
+              references,
+              webSources: mappedWebSources,
+              quota: buildQuota(usedBefore),
+            })
+          );
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+      },
+    });
+  }
 
   const systemPrompt =
     locale === "zh"
