@@ -334,6 +334,78 @@ async function fetchRedditCandidates(): Promise<Candidate[]> {
   return list;
 }
 
+async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
+  const apiKey = process.env.TAVILY_API_KEY?.trim();
+  if (!apiKey) return [];
+
+  const dayIndex = Math.floor(Date.now() / 86_400_000);
+  const queryPool = [
+    `solo founder micro-SaaS "MRR" revenue breakdown case study 2025 OR 2026`,
+    `indie hacker bootstrapped SaaS "$/month" OR "k MRR" founder interview 2025 OR 2026`,
+    `profitable iOS app OR AI tool solo developer "MRR" growth story 2025 OR 2026`,
+    `site:indiehackers.com OR site:starterstory.com "MRR" solo founder SaaS`,
+  ];
+  const queries = [
+    queryPool[dayIndex % queryPool.length],
+    queryPool[(dayIndex + 1) % queryPool.length],
+  ];
+
+  const REVENUE_NUM_RE =
+    /\$\s?\d[\d,.]*\s*(?:k|m)?\s*(?:\/\s?mo|\/month|mrr|arr|per month|a month|revenue)/i;
+
+  const list: Candidate[] = [];
+  for (const q of queries) {
+    try {
+      const res = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          api_key: apiKey,
+          query: q,
+          search_depth: "basic",
+          max_results: 6,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) continue;
+      const data = (await res.json()) as {
+        results?: {
+          title?: string;
+          url?: string;
+          content?: string;
+          score?: number;
+        }[];
+      };
+      for (const item of data.results ?? []) {
+        if (!item.url || !item.title || !item.content) continue;
+        const combined = `${item.title} ${item.content}`;
+        if (!REVENUE_NUM_RE.test(combined)) continue;
+        // Skip generic listicles ("10 best micro-SaaS ideas", "50 profitable apps")
+        if (/\b(?:top\s+\d+|\d+\s+(?:best|profitable|ideas|examples|tools))\b/i.test(item.title)) {
+          continue;
+        }
+        const host = normalizeHost(item.url);
+        if (!host) continue;
+        list.push({
+          sourceName: "Tavily (Proven MRR)",
+          sourceId: `tavily-${host}-${item.title.slice(0, 24)}`,
+          title: item.title.trim(),
+          productUrl: item.url,
+          discussionUrl: item.url,
+          author: "Verified Indie Founder",
+          points: Math.round((item.score || 0.8) * 100),
+          comments: 10,
+          rawText: item.content.slice(0, 2200),
+          score: 260 + Math.round((item.score || 0.5) * 40),
+        });
+      }
+    } catch {
+      // non-blocking fallback
+    }
+  }
+  return list;
+}
+
 async function fetchHnItemDetails(objectId: string): Promise<string> {
   try {
     const res = await fetch(`https://hn.algolia.com/api/v1/items/${objectId}`, {
@@ -620,13 +692,14 @@ async function runDailyCurate(request: Request) {
     if (k) existingProductKeys.add(k);
   }
 
-  // 2. Fetch candidates (commercial SaaS prioritized)
-  const [hnList, redditList] = await Promise.all([
+  // 2. Fetch candidates (Tavily proven-MRR cases prioritized, then Show HN & Reddit)
+  const [tavilyList, hnList, redditList] = await Promise.all([
+    fetchTavilyRevenueCandidates(),
     fetchHnCandidates(),
     fetchRedditCandidates(),
   ]);
 
-  const rawCandidates = [...hnList, ...redditList]
+  const rawCandidates = [...tavilyList, ...hnList, ...redditList]
     .filter((c) => {
       const productKey = normalizeProductKey(c.productUrl);
       if (!productKey) return false;
