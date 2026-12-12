@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { publishShipFeedPost } from "@/lib/ship-feed";
 
 const DigestInputSchema = z.object({
   username: z.string().min(1).max(64),
@@ -11,6 +12,7 @@ const DigestInputSchema = z.object({
   verifiedSource: z.string().max(40).default("public_reported"),
   shippedHighlight: z.string().max(400).optional(),
   telegramChatId: z.string().max(64).optional(),
+  publishPublic: z.boolean().optional(),
 });
 
 interface GhEvent {
@@ -438,6 +440,26 @@ export async function POST(request: Request) {
       telegramSent = await sendTelegramDigest(d.telegramChatId, tgMsg);
     }
 
+    let streakWeeks = 0;
+    if (d.publishPublic !== false) {
+      const published = await publishShipFeedPost({
+        username: d.username,
+        name: d.name,
+        weekLabel,
+        mrrCurrent: d.mrrCurrent,
+        mrrDelta,
+        commitsCount: gh.commitsCount,
+        activeRepos: gh.activeRepos,
+        verified: d.verifiedSource !== "public_reported",
+        highlight:
+          d.shippedHighlight ||
+          milestones[0] ||
+          `Shipped ${gh.commitsCount} commits this week`,
+        postX: posts.postX,
+      });
+      streakWeeks = published.streakWeeks;
+    }
+
     const posterParams = new URLSearchParams({
       name: d.name,
       username: d.username,
@@ -448,6 +470,7 @@ export async function POST(request: Request) {
       repos: gh.activeRepos.slice(0, 3).join(","),
       verified: String(d.verifiedSource !== "public_reported"),
       highlight: d.shippedHighlight || milestones[0] || "Shipping every week in public",
+      ...(streakWeeks > 0 ? { streak: String(streakWeeks) } : {}),
     });
 
     return NextResponse.json({
@@ -455,6 +478,7 @@ export async function POST(request: Request) {
       id: savedId || `digest-${Date.now()}`,
       provider: posts.provider,
       telegramSent,
+      streakWeeks,
       commitTitles: gh.commitTitles,
       digest: {
         ...record,

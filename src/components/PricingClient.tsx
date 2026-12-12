@@ -94,7 +94,7 @@ export function PricingClient() {
         "独立开发 Agent & 6 平台 AI 首发文案无限次使用",
         "解锁全部 24+ 独立开发者深度拆解 & 赚钱项目打法",
         "每周五自动战报机（GitHub + MRR + 16:9 & 3:4 双海报）",
-        "去除平台水印 + 自定义域名（即将上线）",
+        "去除平台水印 + 自定义域名绑定 (CNAME)",
         "6 大支付平台收入验真（Stripe / Creem / Paddle 等）+ 访客分析",
         "独立开发者名录与项目库优先曝光位",
       ]
@@ -102,7 +102,7 @@ export function PricingClient() {
         "Unlimited Indie Hacker Agent & 6-platform AI launch copy",
         "Unlock all 24+ deep founder growth playbooks & blueprints",
         "Friday Auto-Digest Machine (GitHub + MRR + 16:9 & 3:4 posters)",
-        "White-label CV + Custom domain (Coming Soon)",
+        "White-label CV + Custom domain routing (CNAME)",
         "6 payment verifiers (Stripe, Creem, Paddle & more) + analytics",
         "Priority placement in Projects & Maker Directory",
       ];
@@ -280,13 +280,13 @@ export function PricingClient() {
             </div>
             <div className="mt-4 flex items-baseline gap-1.5">
               <span className="font-mono text-4xl font-extrabold text-zinc-950 dark:text-white">
-                {cycle === "yearly" ? "$39" : "$5"}
+                {cycle === "yearly" ? "$29" : "$5"}
               </span>
               <span className="text-xs text-zinc-500">
                 {cycle === "yearly"
                   ? isZh
-                    ? "/ 年（约 $3.25/月）"
-                    : "/ year ($3.25/mo)"
+                    ? "/ 年（约 $2.42/月 · 省 52%）"
+                    : "/ year ($2.42/mo · Save 52%)"
                   : isZh
                     ? "/ 月"
                     : "/ month"}
@@ -325,10 +325,10 @@ export function PricingClient() {
             <span>
               {isZh
                 ? cycle === "yearly"
-                  ? "升级 Pro 年付 ($39/年)"
+                  ? "升级 Pro 年付 ($29/年)"
                   : "升级 Pro 月付 ($5/月)"
                 : cycle === "yearly"
-                  ? "Upgrade to Pro Yearly ($39/yr)"
+                  ? "Upgrade to Pro Yearly ($29/yr)"
                   : "Upgrade to Pro Monthly ($5/mo)"}
             </span>
           </button>

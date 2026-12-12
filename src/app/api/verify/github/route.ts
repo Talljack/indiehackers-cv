@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSignedInUser } from "@/lib/auth-guard";
+import { getServiceSupabase } from "@/lib/billing";
+import { mergeVerifiedProfileMeta } from "@/lib/app-store";
 
 interface GithubUserResponse {
   login: string;
@@ -13,6 +15,130 @@ interface GithubUserResponse {
 interface GithubRepoResponse {
   stargazers_count: number;
   pushed_at: string;
+}
+
+interface GithubEvent {
+  type?: string;
+  created_at?: string;
+  payload?: { size?: number; commits?: unknown[] };
+}
+
+function countToLevel(count: number): number {
+  if (count <= 0) return 0;
+  if (count <= 2) return 1;
+  if (count <= 5) return 2;
+  if (count <= 10) return 3;
+  return 4;
+}
+
+async function fetchRealContributions(
+  username: string,
+  headers: Record<string, string>
+): Promise<{
+  contributionsLastYear: number;
+  heatmap: number[];
+  exact: boolean;
+}> {
+  // 1. Prefer official GitHub GraphQL contributionsCollection when GITHUB_TOKEN is available
+  if (process.env.GITHUB_TOKEN) {
+    try {
+      const gqlRes = await fetch("https://api.github.com/graphql", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+          "User-Agent": "indiehackers-cv",
+        },
+        body: JSON.stringify({
+          query: `query($login: String!) {
+            user(login: $login) {
+              contributionsCollection {
+                contributionCalendar {
+                  totalContributions
+                  weeks {
+                    contributionDays {
+                      contributionCount
+                    }
+                  }
+                }
+              }
+            }
+          }`,
+          variables: { login: username },
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (gqlRes.ok) {
+        const gqlData = (await gqlRes.json()) as {
+          data?: {
+            user?: {
+              contributionsCollection?: {
+                contributionCalendar?: {
+                  totalContributions?: number;
+                  weeks?: { contributionDays?: { contributionCount?: number }[] }[];
+                };
+              };
+            };
+          };
+        };
+        const cal =
+          gqlData.data?.user?.contributionsCollection?.contributionCalendar;
+        if (cal && Array.isArray(cal.weeks) && cal.weeks.length > 0) {
+          const allDays = cal.weeks.flatMap((w) =>
+            (w.contributionDays ?? []).map((d) =>
+              countToLevel(Number(d.contributionCount ?? 0))
+            )
+          );
+          const last84 = allDays.slice(-84);
+          while (last84.length < 84) last84.unshift(0);
+          return {
+            contributionsLastYear: Number(cal.totalContributions ?? 0),
+            heatmap: last84,
+            exact: true,
+          };
+        }
+      }
+    } catch {
+      // fall back to public events below
+    }
+  }
+
+  // 2. Honest fallback: real public events from the last 84 days (no fake random cells)
+  const dayCounts = new Array<number>(84).fill(0);
+  let recentCommits = 0;
+  try {
+    const evRes = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(username)}/events/public?per_page=100`,
+      { headers, cache: "no-store", signal: AbortSignal.timeout(8000) }
+    );
+    if (evRes.ok) {
+      const events = (await evRes.json()) as GithubEvent[];
+      const nowMs = Date.now();
+      for (const ev of events) {
+        if (!ev.created_at) continue;
+        const diffDays = Math.floor(
+          (nowMs - new Date(ev.created_at).getTime()) / 86_400_000
+        );
+        if (diffDays < 0 || diffDays >= 84) continue;
+        const idx = 83 - diffDays;
+        const delta =
+          ev.type === "PushEvent"
+            ? ev.payload?.size || ev.payload?.commits?.length || 1
+            : 1;
+        dayCounts[idx] += delta;
+        recentCommits += delta;
+      }
+    }
+  } catch {
+    // keep zeroed honest array
+  }
+
+  return {
+    contributionsLastYear: recentCommits,
+    heatmap: dayCounts.map(countToLevel),
+    exact: false,
+  };
 }
 
 export async function GET(req: NextRequest) {
@@ -36,7 +162,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [userRes, reposRes] = await Promise.all([
+    const [userRes, reposRes, contrib] = await Promise.all([
       fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
         headers,
         next: { revalidate: 3600 },
@@ -48,6 +174,7 @@ export async function GET(req: NextRequest) {
           next: { revalidate: 3600 },
         }
       ),
+      fetchRealContributions(username, headers),
     ]);
 
     if (!userRes.ok) {
@@ -67,10 +194,22 @@ export async function GET(req: NextRequest) {
       0
     );
 
-    const oneYearAgo = Date.now() - 365 * 24 * 60 * 60 * 1000;
-    const activeReposLastYear = repos.filter(
-      (r) => r.pushed_at && new Date(r.pushed_at).getTime() > oneYearAgo
-    ).length;
+    // Persist real heatmap + contribution timestamp onto user's verified-meta
+    const admin = getServiceSupabase();
+    if (admin) {
+      const { data: prof } = await admin
+        .from("profiles")
+        .select("username")
+        .eq("user_id", auth.userId)
+        .maybeSingle();
+      if (prof?.username) {
+        await mergeVerifiedProfileMeta(prof.username, {
+          githubHeatmap: contrib.heatmap,
+          githubContributions: contrib.contributionsLastYear,
+          githubVerifiedAt: new Date().toISOString(),
+        });
+      }
+    }
 
     return NextResponse.json({
       username: user.login,
@@ -80,7 +219,9 @@ export async function GET(req: NextRequest) {
       publicRepos: user.public_repos,
       totalStars,
       followers: user.followers,
-      estimatedContributions: Math.max(activeReposLastYear * 42, 120),
+      estimatedContributions: contrib.contributionsLastYear,
+      heatmap: contrib.heatmap,
+      exactContributions: contrib.exact,
     });
   } catch {
     return NextResponse.json(

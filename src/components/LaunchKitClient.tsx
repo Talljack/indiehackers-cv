@@ -87,6 +87,64 @@ export function LaunchKitClient() {
   const [copyPack, setCopyPack] = useState<LaunchCopyPack | null>(null);
   const [copyProvider, setCopyProvider] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [checkUrl, setCheckUrl] = useState("");
+  const [checkingBacklink, setCheckingBacklink] = useState(false);
+  const [backlinkResult, setBacklinkResult] = useState<{
+    live: boolean;
+    isDoFollow: boolean;
+    statusCode: number;
+    error?: string;
+  } | null>(null);
+
+  const handleCheckBacklink = async () => {
+    if (!checkUrl.trim() || !productUrl.trim()) return;
+    setCheckingBacklink(true);
+    setBacklinkResult(null);
+    try {
+      const res = await fetch("/api/launch/check-backlink", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          directoryUrl: checkUrl.trim(),
+          targetDomain: productUrl.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent("ihcv:open-auth"));
+        setBacklinkResult({
+          live: false,
+          isDoFollow: false,
+          statusCode: 401,
+          error: isZh ? "请先登录再检测外链存活状态" : "Please sign in to check backlinks",
+        });
+        return;
+      }
+      if (!res.ok) {
+        setBacklinkResult({
+          live: false,
+          isDoFollow: false,
+          statusCode: res.status,
+          error: data.error || (isZh ? "检测失败" : "Check failed"),
+        });
+        return;
+      }
+      setBacklinkResult({
+        live: Boolean(data.live),
+        isDoFollow: Boolean(data.isDoFollow),
+        statusCode: Number(data.statusCode || 200),
+      });
+    } catch {
+      setBacklinkResult({
+        live: false,
+        isDoFollow: false,
+        statusCode: 0,
+        error: isZh ? "网络异常" : "Network error",
+      });
+    } finally {
+      setCheckingBacklink(false);
+    }
+  };
 
   // Multi-Platform Poster Studio state
   const [posterTheme, setPosterTheme] = useState<
@@ -570,6 +628,115 @@ export function LaunchKitClient() {
       {/* TAB 1: 60+ High-DR Launch Directories */}
       {tab === "directories" && (
         <div className="mt-6">
+          {/* Quick-Fill Copy Capsule + Backlink Liveness Checker */}
+          <div className="mb-5 grid gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-4 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                {isZh
+                  ? "⚡ 导航站一键填表胶囊（点一下秒复制，逐站粘贴省 2 小时）"
+                  : "⚡ Quick-Fill Capsule (1-Click Copy Fields for Any Directory Form)"}
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ["cap_name", isZh ? "产品名" : "Name", productName],
+                    ["cap_url", isZh ? "官网 URL" : "URL", productUrl],
+                    [
+                      "cap_short",
+                      isZh ? "40字短标语" : "Short Tagline (40c)",
+                      tagline.slice(0, 60),
+                    ],
+                    [
+                      "cap_med",
+                      isZh ? "140字简介" : "Pitch (140c)",
+                      `${productName} — ${tagline}. Built for ${targetAudience}. Pricing: ${pricingText}.`,
+                    ],
+                    [
+                      "cap_long",
+                      isZh ? "500字详述" : "Full Description",
+                      `${productName} (${productUrl})\n\n${tagline}\n\nWho it's for: ${targetAudience}\nPricing: ${pricingText}\nStory: ${story}`,
+                    ],
+                  ] as const
+                ).map(([key, label, value]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(value);
+                      setCopiedKey(key);
+                      setTimeout(() => setCopiedKey(null), 1500);
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 font-mono text-[11px] font-semibold text-zinc-800 hover:border-emerald-500/50 dark:border-white/10 dark:bg-black/40 dark:text-zinc-200"
+                  >
+                    {copiedKey === key ? (
+                      <Check className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3 text-zinc-400" />
+                    )}
+                    <span>{copiedKey === key ? (isZh ? "已复制" : "Copied") : label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t border-emerald-500/15 pt-3 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                {isZh
+                  ? "🔍 DoFollow 外链存活自动巡检"
+                  : "🔍 Live DoFollow Backlink Checker"}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="url"
+                  value={checkUrl}
+                  onChange={(e) => setCheckUrl(e.target.value)}
+                  placeholder={
+                    isZh
+                      ? "粘贴已提交的目录收录页网址..."
+                      : "Paste directory listing URL..."
+                  }
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-mono text-[11px] text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-100"
+                />
+                <button
+                  type="button"
+                  onClick={handleCheckBacklink}
+                  disabled={checkingBacklink || !checkUrl.trim()}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-emerald-500 px-3 font-mono text-[11px] font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+                >
+                  {checkingBacklink ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : null}
+                  <span>{isZh ? "检测" : "Check"}</span>
+                </button>
+              </div>
+              {backlinkResult && (
+                <p className="mt-1.5 font-mono text-[11px]">
+                  {backlinkResult.error ? (
+                    <span className="text-amber-600 dark:text-amber-300">
+                      {backlinkResult.error}
+                    </span>
+                  ) : backlinkResult.live ? (
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      {backlinkResult.isDoFollow
+                        ? isZh
+                          ? "✓ 已收录且为 DoFollow 权重外链！"
+                          : "✓ Live & DoFollow backlink confirmed!"
+                        : isZh
+                          ? "✓ 已收录（当前为 NoFollow 链接）"
+                          : "✓ Live backlink found (rel=nofollow)"}
+                    </span>
+                  ) : (
+                    <span className="text-zinc-500">
+                      {isZh
+                        ? `暂未检测到指向你域名的外链（HTTP ${backlinkResult.statusCode}）`
+                        : `Target domain link not found yet (HTTP ${backlinkResult.statusCode})`}
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {(

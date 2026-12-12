@@ -1,7 +1,7 @@
 import { CURATED_MAKERS, getCuratedMaker } from "@/data/curated-makers";
+import { getVerifiedProfileMeta } from "@/lib/app-store";
 import { getMergedStories } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { generateHeatmap } from "@/lib/utils";
 import type { MakerProfile, MakerProduct, SponsorSlotItem } from "@/types/profile";
 
 interface DbProfileRow {
@@ -121,6 +121,10 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
   }));
 
   const mrr = row.total_mrr ?? 0;
+  const nowMonth = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ][new Date().getUTCMonth()];
 
   return {
     username: row.username,
@@ -143,14 +147,9 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
     isClaimed: row.is_claimed ?? true,
     revenueSource: row.revenue_source || "public_reported",
     totalMrr: mrr,
-    mrrHistory: [
-      { month: "Oct", mrr: Math.round(mrr * 0.65) },
-      { month: "Nov", mrr: Math.round(mrr * 0.72) },
-      { month: "Dec", mrr: Math.round(mrr * 0.8) },
-      { month: "Jan", mrr: Math.round(mrr * 0.88) },
-      { month: "Feb", mrr: Math.round(mrr * 0.94) },
-      { month: "Mar", mrr },
-    ],
+    mrrHistory: mrr > 0 ? [{ month: nowMonth, mrr }] : [],
+    mrrHistoryIsReal: false,
+    githubHeatmapIsReal: false,
     xHandle: row.x_handle || undefined,
     githubHandle: row.github_handle || undefined,
     website: row.website || undefined,
@@ -168,10 +167,10 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
       (row.plan === "pro" || row.plan === "lifetime") &&
       Boolean(row.hide_branding),
     githubStats: {
-      contributionsLastYear: row.github_contributions ?? 420,
-      publicRepos: row.github_repos ?? 12,
-      totalStars: row.github_stars ?? 85,
-      heatmap: generateHeatmap(row.username.length * 97 + 13, 0.7),
+      contributionsLastYear: row.github_contributions ?? 0,
+      publicRepos: row.github_repos ?? 0,
+      totalStars: row.github_stars ?? 0,
+      heatmap: new Array<number>(84).fill(0),
     },
     techStack: row.tech_stack ?? ["Next.js", "TypeScript", "Supabase"],
     products,
@@ -222,7 +221,32 @@ export async function getMakerByUsername(
         .maybeSingle();
 
       if (data) {
-        return mapDbRowToProfile(data as DbProfileRow);
+        const mapped = mapDbRowToProfile(data as DbProfileRow);
+        const meta = await getVerifiedProfileMeta(normalized);
+        if (meta) {
+          if (meta.verifiedAt) mapped.verifiedAt = meta.verifiedAt;
+          if (Array.isArray(meta.mrrHistory) && meta.mrrHistory.length > 0) {
+            mapped.mrrHistory = meta.mrrHistory;
+            mapped.mrrHistoryIsReal = true;
+          }
+          if (Array.isArray(meta.githubHeatmap) && meta.githubHeatmap.length === 84) {
+            mapped.githubStats.heatmap = meta.githubHeatmap;
+            mapped.githubHeatmapIsReal = true;
+          }
+          if (typeof meta.githubContributions === "number" && meta.githubContributions > 0) {
+            mapped.githubStats.contributionsLastYear = meta.githubContributions;
+          }
+          if (typeof meta.waitlistEnabled === "boolean") {
+            mapped.waitlistEnabled = meta.waitlistEnabled;
+          }
+          if (meta.waitlistHeadline) {
+            mapped.waitlistHeadline = meta.waitlistHeadline;
+          }
+          if (typeof meta.autoSyncEnabled === "boolean") {
+            mapped.autoSyncEnabled = meta.autoSyncEnabled;
+          }
+        }
+        return mapped;
       }
     }
   } catch {

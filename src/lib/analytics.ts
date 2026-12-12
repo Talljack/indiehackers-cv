@@ -5,6 +5,7 @@ export interface LocalAnalyticsEvent {
   eventType: AnalyticsEventType;
   targetId?: string;
   targetLabel?: string;
+  referrer?: string;
   createdAt: string;
 }
 
@@ -15,7 +16,46 @@ export interface AnalyticsSummary {
   ctr: number;
   daily: { date: string; views: number; clicks: number }[];
   topProducts: { id: string; label: string; clicks: number }[];
+  topReferrers: { source: string; views: number; pct: number }[];
   source: "supabase" | "local";
+}
+
+function classifyReferrer(raw?: string): string {
+  if (!raw || !raw.trim()) return "Direct / Bookmark";
+  const lower = raw.trim().toLowerCase();
+  if (lower === "widget" || lower.includes("ref=widget")) return "Embedded Widget";
+  if (lower === "badge" || lower.includes("ref=badge")) return "GitHub / SVG Badge";
+  try {
+    const host = new URL(lower.startsWith("http") ? lower : `https://${lower}`)
+      .hostname.replace(/^www\./, "");
+    if (host.includes("indiehackers.cv") || host === "localhost") {
+      return "indiehackers.cv Directory";
+    }
+    if (host === "t.co" || host.endsWith("x.com") || host.endsWith("twitter.com")) {
+      return "X / Twitter";
+    }
+    if (host.endsWith("github.com") || host.endsWith("github.io")) {
+      return "GitHub";
+    }
+    if (
+      host.includes("google.") ||
+      host.includes("bing.") ||
+      host.includes("duckduckgo.") ||
+      host.includes("baidu.")
+    ) {
+      return "Search Engine";
+    }
+    if (host.includes("v2ex.com")) return "V2EX";
+    if (host.includes("okjike.com") || host.includes("xiaohongshu.com")) {
+      return "Jike / Xiaohongshu";
+    }
+    if (host.includes("news.ycombinator.com")) return "Hacker News";
+    if (host.includes("reddit.com")) return "Reddit";
+    if (host.includes("producthunt.com")) return "Product Hunt";
+    return host;
+  } catch {
+    return "Direct / Bookmark";
+  }
 }
 
 const LOCAL_ANALYTICS_KEY = "ihcv_analytics_events_v1";
@@ -41,11 +81,21 @@ export async function trackProfileEvent(params: {
   targetLabel?: string;
 }) {
   const normalizedUsername = params.username.toLowerCase();
+  let effectiveReferrer: string | undefined;
+  if (typeof window !== "undefined") {
+    const refParam = new URLSearchParams(window.location.search).get("ref");
+    if (refParam === "widget" || refParam === "badge") {
+      effectiveReferrer = refParam;
+    } else if (typeof document !== "undefined" && document.referrer) {
+      effectiveReferrer = document.referrer;
+    }
+  }
   const payload: LocalAnalyticsEvent = {
     username: normalizedUsername,
     eventType: params.eventType,
     targetId: params.targetId,
     targetLabel: params.targetLabel,
+    referrer: effectiveReferrer,
     createdAt: new Date().toISOString(),
   };
 
@@ -60,8 +110,7 @@ export async function trackProfileEvent(params: {
         eventType: params.eventType,
         targetId: params.targetId,
         targetLabel: params.targetLabel,
-        referrer:
-          typeof document !== "undefined" ? document.referrer || undefined : undefined,
+        referrer: effectiveReferrer,
       }),
       keepalive: true,
     });
@@ -89,6 +138,7 @@ export function aggregateAnalyticsEvents(
   let productClicks7d = 0;
   let shareClicks7d = 0;
   const productCounts = new Map<string, { id: string; label: string; clicks: number }>();
+  const referrerCounts = new Map<string, number>();
 
   for (const ev of events) {
     const dayKey = ev.createdAt.slice(0, 10);
@@ -98,6 +148,8 @@ export function aggregateAnalyticsEvents(
     if (ev.eventType === "view") {
       views7d += 1;
       bucket.views += 1;
+      const src = classifyReferrer(ev.referrer);
+      referrerCounts.set(src, (referrerCounts.get(src) ?? 0) + 1);
     } else if (ev.eventType === "product_click") {
       productClicks7d += 1;
       bucket.clicks += 1;
@@ -121,6 +173,14 @@ export function aggregateAnalyticsEvents(
   const topProducts = Array.from(productCounts.values())
     .sort((a, b) => b.clicks - a.clicks)
     .slice(0, 5);
+  const topReferrers = Array.from(referrerCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([sourceLabel, count]) => ({
+      source: sourceLabel,
+      views: count,
+      pct: views7d > 0 ? Math.round((count / views7d) * 100) : 0,
+    }));
 
   return {
     views7d,
@@ -129,6 +189,7 @@ export function aggregateAnalyticsEvents(
     ctr,
     daily: days.map((d) => ({ date: d.label, views: d.views, clicks: d.clicks })),
     topProducts,
+    topReferrers,
     source,
   };
 }

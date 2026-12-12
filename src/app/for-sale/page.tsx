@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, ShieldCheck, Tag } from "lucide-react";
 import { getAllMakers } from "@/lib/profiles";
 import { ProductIcon } from "@/components/ProductIcon";
+import { DealAlertCard } from "@/components/DealAlertCard";
 import { formatMrr, slugifyUsername } from "@/lib/utils";
 
 export const revalidate = 60;
@@ -71,6 +72,8 @@ export default async function ForSaleMarketplacePage() {
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>
+
+      <DealAlertCard />
 
       {listings.length > 0 ? (
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">

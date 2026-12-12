@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
   const delta = Number(searchParams.get("delta") || "0");
   const commits = Number(searchParams.get("commits") || "18");
   const verified = searchParams.get("verified") === "true";
+  const streak = Math.max(0, Number(searchParams.get("streak") || "0") || 0);
   const highlight = (
     searchParams.get("highlight") || "Shipping every week in public."
   ).slice(0, 95);
@@ -85,7 +86,9 @@ export async function GET(request: NextRequest) {
                 color: "#34D399",
               }}
             >
-              FRIDAY SHIPPING REPORT · {week}
+              {streak > 0
+                ? `FRIDAY REPORT · ${week} · ${streak}W STREAK`
+                : `FRIDAY SHIPPING REPORT · ${week}`}
             </span>
           </div>
 

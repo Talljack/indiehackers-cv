@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { CURATED_MAKERS } from "@/data/curated-makers";
@@ -11,10 +12,12 @@ import {
   TOOLKIT_ITEMS,
 } from "@/data/indie-toolkit";
 import { isAdminEmail } from "@/lib/admin";
-import { requireSignedInUser } from "@/lib/auth-guard";
+import { getServiceSupabase } from "@/lib/billing";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { getMergedStories, getViewerPlan } from "@/lib/stories";
 import { formatMrr } from "@/lib/utils";
 
+const GUEST_DAILY_LIMIT = 2;
 const FREE_DAILY_LIMIT = 10;
 const PRO_DAILY_SOFT_LIMIT = 100;
 
@@ -22,6 +25,16 @@ const requestSchema = z.object({
   question: z.string().trim().min(2).max(400),
   locale: z.enum(["zh", "en"]).optional().default("zh"),
   webResearch: z.boolean().optional().default(false),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(1200),
+      })
+    )
+    .max(6)
+    .optional()
+    .default([]),
 });
 
 interface RagDoc {
@@ -478,11 +491,6 @@ function buildFallbackAnswer(docs: RagDoc[], locale: "zh" | "en"): string {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireSignedInUser(
-    "Please sign in to ask the Indie Hacker Agent."
-  );
-  if (!auth.ok) return auth.response;
-
   const parsed = requestSchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
     return NextResponse.json(
@@ -491,13 +499,26 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { question, locale, webResearch } = parsed.data;
+  const { question, locale, webResearch, history } = parsed.data;
 
-  const [plan, isAdmin] = await Promise.all([
-    getViewerPlan(),
-    Promise.resolve(isAdminEmail(auth.email)),
-  ]);
-  const isPro = plan === "pro" || plan === "lifetime" || isAdmin;
+  // Check optional session: guests get 2 free trial queries/day; signed-in users get 10/day (Free) or unlimited (Pro)
+  let userId: string | null = null;
+  let userEmail: string | null = null;
+  try {
+    const supabase = await createServerSupabase();
+    if (supabase) {
+      const { data } = await supabase.auth.getUser();
+      userId = data.user?.id ?? null;
+      userEmail = data.user?.email ?? null;
+    }
+  } catch {
+    userId = null;
+  }
+
+  const isGuest = !userId;
+  const isAdmin = Boolean(userEmail && isAdminEmail(userEmail));
+  const plan = isGuest ? "free" : await getViewerPlan();
+  const isPro = !isGuest && (plan === "pro" || plan === "lifetime" || isAdmin);
 
   // Live Web Research is Pro / Lifetime only
   if (webResearch && !isPro) {
@@ -515,10 +536,36 @@ export async function POST(req: NextRequest) {
 
   const today = getUtcDayKey();
   pruneStaleUsage(today);
-  const usageKey = `${auth.userId}:${today}`;
+  const clientIp =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    "guest";
+  const ipHash = createHash("sha256").update(clientIp).digest("hex").slice(0, 16);
+  const usageKey = isGuest ? `guest:${ipHash}:${today}` : `${userId}:${today}`;
+  const activeLimit = isGuest ? GUEST_DAILY_LIMIT : FREE_DAILY_LIMIT;
   const usedBefore = dailyUsage.get(usageKey) || 0;
 
-  if (!isPro && usedBefore >= FREE_DAILY_LIMIT) {
+  if (isGuest && usedBefore >= GUEST_DAILY_LIMIT) {
+    return NextResponse.json(
+      {
+        error:
+          locale === "zh"
+            ? "2 次免登录体验额度已用完，登录即可免费解锁每日 10 次提问 + 多轮个性化上下文！"
+            : "You've used your 2 free guest trial queries. Sign in free for 10 queries/day + personalized context!",
+        code: "AUTH_REQUIRED",
+        quota: {
+          used: usedBefore,
+          limit: GUEST_DAILY_LIMIT,
+          remaining: 0,
+          isPro: false,
+          isGuest: true,
+        },
+      },
+      { status: 401 }
+    );
+  }
+
+  if (!isPro && !isGuest && usedBefore >= FREE_DAILY_LIMIT) {
     return NextResponse.json(
       {
         error:
@@ -535,6 +582,34 @@ export async function POST(req: NextRequest) {
       },
       { status: 429 }
     );
+  }
+
+  // Build personalized maker context when signed in
+  let makerProfileContext = "";
+  if (userId) {
+    try {
+      const admin = getServiceSupabase();
+      if (admin) {
+        const { data: prof } = await admin
+          .from("profiles")
+          .select("username, name, status, total_mrr, tech_stack, products(name, mrr)")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (prof) {
+          const prods = Array.isArray(prof.products)
+            ? (prof.products as { name: string; mrr: number }[])
+                .map((p) => `${p.name} ($${p.mrr || 0}/mo)`)
+                .join(", ")
+            : "";
+          const stack = Array.isArray(prof.tech_stack)
+            ? prof.tech_stack.join(", ")
+            : "";
+          makerProfileContext = `\n[Signed-in Maker Profile Context]: Handle @${prof.username}, Status=${prof.status || "building"}, Total MRR=$${prof.total_mrr || 0}/mo, Tech Stack=[${stack}], Products=[${prods || "None yet"}]. Tailor advice to their real stage and stack when relevant.`;
+        }
+      }
+    } catch {
+      // non-blocking
+    }
   }
 
   if (isPro && !isAdmin && usedBefore >= PRO_DAILY_SOFT_LIMIT) {
@@ -639,7 +714,8 @@ export async function POST(req: NextRequest) {
         max_tokens: 800,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: systemPrompt },
+          { role: "system", content: `${systemPrompt}${makerProfileContext}` },
+          ...history.map((m) => ({ role: m.role, content: m.content })),
           {
             role: "user",
             content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${siteContext}${webContext}`,
@@ -725,9 +801,10 @@ export async function POST(req: NextRequest) {
       })),
       quota: {
         used: usedAfter,
-        limit: isPro ? null : FREE_DAILY_LIMIT,
-        remaining: isPro ? null : Math.max(0, FREE_DAILY_LIMIT - usedAfter),
+        limit: isPro ? null : activeLimit,
+        remaining: isPro ? null : Math.max(0, activeLimit - usedAfter),
         isPro,
+        isGuest,
       },
     });
   } catch {

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendFridayDigestEmail } from "@/lib/email";
+import {
+  getDecryptedStripeKey,
+  mergeVerifiedProfileMeta,
+} from "@/lib/app-store";
+import { fetchLiveStripeMetrics } from "@/app/api/verify/stripe/route";
 
 async function runFridayDigestCron(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
@@ -44,6 +49,37 @@ async function runFridayDigestCron(request: Request) {
 
   for (const p of profiles ?? []) {
     try {
+      const mrrPrevious = Number(p.total_mrr || 0);
+      let mrrCurrent = mrrPrevious;
+      let verifiedSource = p.revenue_source || "public_reported";
+
+      // If Pro/Lifetime user enabled encrypted Stripe read-only vault key, pull live MRR & 6-month history
+      if (p.user_id) {
+        const storedKey = await getDecryptedStripeKey(p.user_id);
+        if (storedKey && storedKey.startsWith("rk_live_")) {
+          try {
+            const live = await fetchLiveStripeMetrics(storedKey);
+            mrrCurrent = live.mrr;
+            verifiedSource = "stripe_verified";
+            await supabase
+              .from("profiles")
+              .update({
+                total_mrr: live.mrr,
+                revenue_source: "stripe_verified",
+              })
+              .eq("user_id", p.user_id);
+            await mergeVerifiedProfileMeta(p.username, {
+              verifiedAt: new Date().toISOString(),
+              source: "stripe_verified",
+              mrrHistory: live.mrrHistory,
+              autoSyncEnabled: true,
+            });
+          } catch {
+            // keep last known MRR if Stripe temporarily fails
+          }
+        }
+      }
+
       const res = await fetch(`${origin}/api/digest/weekly`, {
         method: "POST",
         headers: {
@@ -54,9 +90,11 @@ async function runFridayDigestCron(request: Request) {
           username: p.username,
           name: p.name,
           githubHandle: p.github_handle || undefined,
-          mrrCurrent: Number(p.total_mrr || 0),
-          verifiedSource: p.revenue_source || "public_reported",
+          mrrCurrent,
+          mrrPrevious,
+          verifiedSource,
           telegramChatId: p.telegram_chat_id || undefined,
+          publishPublic: true,
         }),
       });
       if (!res.ok) continue;

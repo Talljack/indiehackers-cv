@@ -94,15 +94,35 @@ export function IndieRoadmapPanel({
   const [glossaryOpen, setGlossaryOpen] = useState(false);
 
   useEffect(() => {
+    let localIds: string[] = [];
     try {
       const raw = localStorage.getItem(ROADMAP_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setCheckedIds(parsed);
+        if (Array.isArray(parsed)) {
+          localIds = parsed;
+          setCheckedIds(parsed);
+        }
       }
     } catch {
       // ignore
     }
+    fetch("/api/bookmarks")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.signedIn && Array.isArray(d.bookmarks?.roadmapTasks)) {
+          const merged = Array.from(
+            new Set([...d.bookmarks.roadmapTasks, ...localIds])
+          );
+          setCheckedIds(merged);
+          try {
+            localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const toggleTask = (id: string) => {
@@ -115,6 +135,11 @@ export function IndieRoadmapPanel({
       } catch {
         // ignore
       }
+      fetch("/api/bookmarks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roadmapTasks: next }),
+      }).catch(() => {});
       return next;
     });
   };

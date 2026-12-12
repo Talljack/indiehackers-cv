@@ -48,6 +48,8 @@ export function WeeklyDigestStudio({
     String(Math.max(0, profile.totalMrr - 150))
   );
   const [highlight, setHighlight] = useState("");
+  const [publishPublic, setPublishPublic] = useState(true);
+  const [streakWeeks, setStreakWeeks] = useState<number>(0);
   const [ratio, setRatio] = useState<"16:9" | "3:4">("16:9");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +96,7 @@ export function WeeklyDigestStudio({
             prevMrr.trim() !== "" ? Number(prevMrr) || 0 : undefined,
           verifiedSource: profile.revenueSource,
           shippedHighlight: highlight.trim() || undefined,
+          publishPublic,
           telegramChatId: isPro
             ? profile.telegramChatId?.trim() || undefined
             : undefined,
@@ -114,6 +117,9 @@ export function WeeklyDigestStudio({
         setPosters(data.posters);
         setProvider(data.provider || null);
         setTelegramSent(Boolean(data.telegramSent));
+        if (typeof data.streakWeeks === "number") {
+          setStreakWeeks(data.streakWeeks);
+        }
         setCommitTitles(Array.isArray(data.commitTitles) ? data.commitTitles : []);
         setHistory((prev) => [d, ...prev.filter((x) => x.id !== d.id)].slice(0, 12));
       }
@@ -246,6 +252,28 @@ export function WeeklyDigestStudio({
               className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
             />
           </div>
+        </div>
+
+        {/* Public Friday Ship Feed & Streak Toggle */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] px-4 py-2.5">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-200">
+            <input
+              type="checkbox"
+              checked={publishPublic}
+              onChange={(e) => setPublishPublic(e.target.checked)}
+              className="h-4 w-4 accent-emerald-400"
+            />
+            <span>
+              {isZh
+                ? "公开到首页「周五交作业广场」& 累计连更 🔥 Streak 勋章"
+                : "Publish to public Friday Ship Feed & earn 🔥 Streak badge"}
+            </span>
+          </label>
+          {streakWeeks > 0 && (
+            <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+              🔥 {streakWeeks}w Streak
+            </span>
+          )}
         </div>
 
         {/* Friday Auto Cron + Telegram Settings (Pro Gated) */}

@@ -96,8 +96,15 @@ export interface MakerProfile {
   isCurated: boolean;
   isClaimed: boolean;
   revenueSource: RevenueSource;
+  verifiedAt?: string;
   totalMrr: number;
   mrrHistory: { month: string; mrr: number }[];
+  mrrHistoryIsReal?: boolean;
+  githubHeatmapIsReal?: boolean;
+  waitlistEnabled?: boolean;
+  waitlistHeadline?: string;
+  streakWeeks?: number;
+  autoSyncEnabled?: boolean;
   xHandle?: string;
   githubHandle?: string;
   website?: string;

@@ -106,23 +106,20 @@ function createDefaultProfile(username: string): MakerProfile {
     isCurated: false,
     isClaimed: true,
     revenueSource: "public_reported",
-    totalMrr: 1200,
-    mrrHistory: [
-      { month: "Oct", mrr: 200 },
-      { month: "Nov", mrr: 350 },
-      { month: "Dec", mrr: 500 },
-      { month: "Jan", mrr: 750 },
-      { month: "Feb", mrr: 950 },
-      { month: "Mar", mrr: 1200 },
-    ],
+    totalMrr: 0,
+    mrrHistory: [],
+    mrrHistoryIsReal: false,
+    githubHeatmapIsReal: false,
+    waitlistEnabled: true,
+    waitlistHeadline: "Join the early-access waitlist for my upcoming MVP",
     xHandle: clean,
     githubHandle: clean,
     website: "",
     githubStats: {
-      contributionsLastYear: 640,
-      publicRepos: 14,
-      totalStars: 120,
-      heatmap: generateHeatmap(clean.length * 37 + 7, 0.72),
+      contributionsLastYear: 0,
+      publicRepos: 0,
+      totalStars: 0,
+      heatmap: new Array<number>(84).fill(0),
     },
     techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Supabase", "Stripe"],
     products: [
@@ -130,14 +127,14 @@ function createDefaultProfile(username: string): MakerProfile {
         id: "prod-1",
         name: "My First Micro-SaaS",
         tagline: {
-          en: "Solving one sharp workflow problem for indie builders.",
-          zh: "解决独立开发者工作流中的一个高频刚需痛点。",
+          en: "Building my first MVP in public — join the early waitlist.",
+          zh: "正在公开打造我的第一个 MVP，欢迎加入早鸟体验名单。",
         },
-        url: "https://indiehackers.cv",
-        icon: "🚀",
+        url: "",
+        icon: "🛠️",
         accentColor: "#10B981",
         status: "active",
-        mrr: 1200,
+        mrr: 0,
         launchedYear: new Date().getFullYear(),
         techStack: ["Next.js", "Supabase"],
       },
@@ -294,7 +291,70 @@ export function DashboardClient() {
     text: string;
   } | null>(null);
 
+  const [saveStripeAutoSync, setSaveStripeAutoSync] = useState(false);
+  const [waitlistEntries, setWaitlistEntries] = useState<
+    { email: string; note?: string; productName?: string; createdAt: string }[]
+  >([]);
+  const [waitlistEnabled, setWaitlistEnabled] = useState(true);
+  const [waitlistHeadline, setWaitlistHeadline] = useState("");
+  const [waitlistSaving, setWaitlistSaving] = useState(false);
+
   const isPro = profile.plan === "pro" || profile.plan === "lifetime";
+
+  useEffect(() => {
+    if (!userEmail) return;
+    fetch("/api/waitlist")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        if (Array.isArray(d.entries)) setWaitlistEntries(d.entries);
+        if (typeof d.waitlistEnabled === "boolean") {
+          setWaitlistEnabled(d.waitlistEnabled);
+        }
+        if (typeof d.waitlistHeadline === "string") {
+          setWaitlistHeadline(d.waitlistHeadline);
+        }
+      })
+      .catch(() => {});
+  }, [userEmail]);
+
+  const handleSaveWaitlistSettings = async (
+    nextEnabled: boolean,
+    nextHeadline: string
+  ) => {
+    setWaitlistSaving(true);
+    try {
+      await fetch("/api/waitlist", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          waitlistEnabled: nextEnabled,
+          waitlistHeadline: nextHeadline,
+        }),
+      });
+    } finally {
+      setWaitlistSaving(false);
+    }
+  };
+
+  const handleExportWaitlistCsv = () => {
+    const rows = [
+      ["Email", "Product", "JoinedAt"],
+      ...waitlistEntries.map((e) => [
+        e.email,
+        e.productName || "",
+        e.createdAt,
+      ]),
+    ];
+    const csv = rows
+      .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${profile.username}-waitlist.csv`;
+    a.click();
+  };
 
   useEffect(() => {
     try {
@@ -1137,7 +1197,12 @@ export function DashboardClient() {
       const res = await fetch(endpointMap[stripeProvider], {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey: stripeKey }),
+        body: JSON.stringify({
+          apiKey: stripeKey,
+          ...(stripeProvider === "stripe"
+            ? { saveForAutoSync: isPro && saveStripeAutoSync }
+            : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -1150,10 +1215,14 @@ export function DashboardClient() {
           ...prev,
           revenueSource: sourceMap[stripeProvider],
           totalMrr: data.mrr,
+          ...(Array.isArray(data.mrrHistory) && data.mrrHistory.length > 0
+            ? { mrrHistory: data.mrrHistory, mrrHistoryIsReal: true }
+            : {}),
+          ...(data.verifiedAt ? { verifiedAt: data.verifiedAt } : {}),
         }));
         setStripeMsg({
           type: "ok",
-          text: `${labelMap[stripeProvider]} verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions.`,
+          text: `${labelMap[stripeProvider]} verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions.${data.hasInvoiceHistory ? " Real 6-month billing curve synced." : ""}${data.autoSyncSaved ? " Encrypted auto-sync enabled for Friday Digest." : ""}`,
         });
       }
     } catch {
@@ -2709,6 +2778,13 @@ export function DashboardClient() {
                     className="h-9 w-full bg-transparent font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none disabled:cursor-not-allowed"
                   />
                 </div>
+                {isPro && profile.customDomain && (
+                  <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-zinc-400">
+                    {isZh
+                      ? `DNS 配置：将 ${profile.customDomain} 的 CNAME 指向 cname.vercel-dns.com，保存后自动生效。`
+                      : `DNS: Point CNAME for ${profile.customDomain} → cname.vercel-dns.com and save.`}
+                  </p>
+                )}
               </div>
               <div className="flex items-end">
                 <label
@@ -3559,6 +3635,31 @@ export function DashboardClient() {
                 }
                 className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
               />
+              {stripeProvider === "stripe" && (
+                <label
+                  className={cn(
+                    "flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] text-zinc-300",
+                    isPro ? "cursor-pointer" : "opacity-60"
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={!isPro}
+                    checked={isPro && saveStripeAutoSync}
+                    onChange={(e) => setSaveStripeAutoSync(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-emerald-400"
+                  />
+                  <span>
+                    {isZh
+                      ? isPro
+                        ? "AES-256 加密托管只读 Key，每周五自动同步最新 MRR 与净增量（Pro）"
+                        : "升级 Pro 可加密托管只读 Key，实现每周五全自动拉取最新 MRR 增量"
+                      : isPro
+                        ? "AES-256 vault read-only key for automatic Friday MRR delta sync (Pro)"
+                        : "Upgrade to Pro for encrypted weekly auto-sync of real MRR deltas"}
+                  </span>
+                </label>
+              )}
               <button
                 type="submit"
                 disabled={stripeLoading || !stripeKey.trim()}
@@ -3607,6 +3708,31 @@ export function DashboardClient() {
                 placeholder="levelsio"
                 className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
               />
+              {stripeProvider === "stripe" && (
+                <label
+                  className={cn(
+                    "flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] text-zinc-300",
+                    isPro ? "cursor-pointer" : "opacity-60"
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={!isPro}
+                    checked={isPro && saveStripeAutoSync}
+                    onChange={(e) => setSaveStripeAutoSync(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-emerald-400"
+                  />
+                  <span>
+                    {isZh
+                      ? isPro
+                        ? "AES-256 加密托管只读 Key，每周五自动同步最新 MRR 与净增量（Pro）"
+                        : "升级 Pro 可加密托管只读 Key，实现每周五全自动拉取最新 MRR 增量"
+                      : isPro
+                        ? "AES-256 vault read-only key for automatic Friday MRR delta sync (Pro)"
+                        : "Upgrade to Pro for encrypted weekly auto-sync of real MRR deltas"}
+                  </span>
+                </label>
+              )}
               <button
                 type="submit"
                 disabled={githubLoading || !githubInput.trim()}
@@ -4016,6 +4142,96 @@ export function DashboardClient() {
                       {isZh
                         ? "暂无产品点击记录。去你的公开 CV 页面点一下产品外链，这里会立刻统计出转化排行。"
                         : "No product clicks recorded yet. Visit your live CV and click a product link to see outbound click rankings here."}
+                    </p>
+                  )}
+                </div>
+
+                {/* Referrer Traffic Attribution */}
+                <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-6">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                    {isZh ? "流量来源归因（近 7 天）" : "Traffic Sources & Referrers (7d)"}
+                  </h3>
+                  {analytics && analytics.topReferrers && analytics.topReferrers.length > 0 ? (
+                    <div className="mt-4 space-y-2.5">
+                      {analytics.topReferrers.map((ref) => (
+                        <div key={ref.source} className="space-y-1">
+                          <div className="flex items-center justify-between font-mono text-xs">
+                            <span className="truncate text-zinc-200">{ref.source}</span>
+                            <span className="text-emerald-400">
+                              {ref.views} ({ref.pct}%)
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                            <div
+                              className="h-full rounded-full bg-emerald-400"
+                              style={{ width: `${Math.max(4, ref.pct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-4 text-xs leading-relaxed text-zinc-500">
+                      {isZh
+                        ? "把主页链接或 SVG 勋章挂到 X / GitHub / 官网后，这里会自动归因统计每个渠道带来的真实浏览量。"
+                        : "Share your CV link, GitHub badge, or widget to see channel-by-channel traffic attribution here."}
+                    </p>
+                  )}
+                </div>
+
+                {/* Early-Access Waitlist Manager */}
+                <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                      {isZh
+                        ? `早鸟 Waitlist 名单（${waitlistEntries.length}）`
+                        : `Early-Access Waitlist (${waitlistEntries.length})`}
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300">
+                        <input
+                          type="checkbox"
+                          checked={waitlistEnabled}
+                          disabled={waitlistSaving}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setWaitlistEnabled(next);
+                            handleSaveWaitlistSettings(next, waitlistHeadline);
+                          }}
+                          className="h-3.5 w-3.5 accent-emerald-400"
+                        />
+                        <span>{isZh ? "主页展示" : "Show on CV"}</span>
+                      </label>
+                      {waitlistEntries.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleExportWaitlistCsv}
+                          className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-300 hover:bg-white/10"
+                        >
+                          CSV
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {waitlistEntries.length > 0 ? (
+                    <div className="mt-3 max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                      {waitlistEntries.slice(0, 20).map((entry) => (
+                        <div
+                          key={entry.email}
+                          className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 font-mono text-[11px]"
+                        >
+                          <span className="truncate text-zinc-200">{entry.email}</span>
+                          <span className="shrink-0 text-zinc-500">
+                            {entry.createdAt.slice(0, 10)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+                      {isZh
+                        ? "开启后，你的公开 CV 页会自动挂载早鸟邮箱收集框，特别适合正在打造 MVP 的 $0 MRR 阶段积累首批种子用户。"
+                        : "When enabled, your public CV includes an early-access waitlist form — ideal for $0 MRR builders gathering first seed users."}
                     </p>
                   )}
                 </div>

@@ -245,6 +245,9 @@ export function CommandPalette() {
   const [agentInput, setAgentInput] = useState("");
   const [agentLoading, setAgentLoading] = useState(false);
   const [agentAnswer, setAgentAnswer] = useState<string | null>(null);
+  const [agentMessages, setAgentMessages] = useState<
+    { role: "user" | "assistant"; content: string }[]
+  >([]);
   const [agentRefs, setAgentRefs] = useState<AgentReference[]>([]);
   const [agentWebSources, setAgentWebSources] = useState<WebResearchSource[]>([]);
   const [webResearch, setWebResearch] = useState(false);
@@ -349,17 +352,24 @@ export function CommandPalette() {
     setAgentQuotaExceeded(false);
     setAgentProRequired(false);
 
+    const recentHistory = agentMessages.slice(-6);
+    setAgentInput("");
+
     try {
       const res = await fetch("/api/ai/indie-agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, locale, webResearch }),
+        body: JSON.stringify({
+          question: q,
+          locale,
+          webResearch,
+          history: recentHistory,
+        }),
       });
       const data = await res.json().catch(() => ({}));
 
       if (res.status === 401) {
         setAgentAuthRequired(true);
-        setAgentAnswer(null);
         setAgentRefs([]);
         setAgentWebSources([]);
         return;
@@ -396,7 +406,13 @@ export function CommandPalette() {
         return;
       }
 
-      setAgentAnswer(data.answer || "");
+      const nextAnswer = data.answer || "";
+      setAgentAnswer(nextAnswer);
+      setAgentMessages((prev) => [
+        ...prev,
+        { role: "user", content: q },
+        { role: "assistant", content: nextAnswer },
+      ]);
       setAgentRefs(Array.isArray(data.references) ? data.references : []);
       setAgentWebSources(Array.isArray(data.webSources) ? data.webSources : []);
       if (data.quota) setAgentQuota(data.quota);
@@ -459,6 +475,21 @@ export function CommandPalette() {
           </div>
 
           <div className="flex items-center gap-2">
+            {mode === "agent" && agentMessages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAgentMessages([]);
+                  setAgentAnswer(null);
+                  setAgentRefs([]);
+                  setAgentWebSources([]);
+                  setAgentError(null);
+                }}
+                className="rounded-lg border border-zinc-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-500 hover:text-zinc-900 dark:border-white/10 dark:text-zinc-400 dark:hover:text-white"
+              >
+                {isZh ? "新对话" : "Reset"}
+              </button>
+            )}
             {mode === "agent" && agentQuota && (
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                 {agentQuota.isPro
@@ -750,8 +781,8 @@ export function CommandPalette() {
                 </div>
                 <p className="pt-1 text-[11px] text-zinc-500">
                   {isZh
-                    ? "登录后免费用户每日可提问 10 次，Pro / 早鸟终身版无限次。"
-                    : "Signed-in Free users get 10 queries/day · Pro & Lifetime get unlimited."}
+                    ? "免登录可先免费试问 2 次；登录后免费用户每日 10 次 + 支持多轮追问与个人履历上下文，Pro 无限次。"
+                    : "Try 2 free queries without signing in · Signed-in users get 10/day + multi-turn memory & profile context."}
                 </p>
               </div>
             )}
@@ -861,12 +892,21 @@ export function CommandPalette() {
               </div>
             )}
 
-            {/* Answer + In-Site References */}
-            {agentAnswer && !agentLoading && (
-              <div className="space-y-4">
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200">
-                  {agentAnswer}
-                </div>
+            {/* Multi-Turn Conversation + In-Site References */}
+            {agentMessages.length > 0 && !agentLoading && (
+              <div className="space-y-3">
+                {agentMessages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={
+                      msg.role === "user"
+                        ? "ml-8 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-950 dark:text-emerald-100"
+                        : "rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200"
+                    }
+                  >
+                    {msg.content}
+                  </div>
+                ))}
 
                 {agentWebSources.length > 0 && (
                   <div>

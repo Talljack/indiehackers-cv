@@ -43,8 +43,8 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     name: "indiehackers.cv Pro (Yearly)",
     nameZh: "Pro 独立开发者年付版",
     description:
-      "Full Pro access for 12 months — save 35%. Includes unlimited Indie Agent, deep playbooks, Friday Auto-Digest, custom domain, and zero watermark.",
-    amountCents: 3900,
+      "Full Pro access for 12 months — save 52%. Includes unlimited Indie Agent, deep playbooks, Friday Auto-Digest, custom domain, and zero watermark.",
+    amountCents: 2900,
     mode: "subscription",
     interval: "year",
     stripePriceEnv: "STRIPE_PRICE_YEARLY",

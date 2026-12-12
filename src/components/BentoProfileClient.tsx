@@ -243,6 +243,68 @@ export function BentoProfileClient({
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [inqName, setInqName] = useState("");
+  const [waitlistEmail, setWaitlistEmail] = useState("");
+  const [waitlistSending, setWaitlistSending] = useState(false);
+  const [waitlistMsg, setWaitlistMsg] = useState<string | null>(null);
+  const [shipTimeline, setShipTimeline] = useState<
+    {
+      id: string;
+      weekLabel: string;
+      mrrCurrent: number;
+      mrrDelta: number;
+      commitsCount: number;
+      highlight: string;
+      kudosCount: number;
+      createdAt: string;
+    }[]
+  >([]);
+  const [makerStreakWeeks, setMakerStreakWeeks] = useState<number>(
+    initialProfile?.streakWeeks ?? 0
+  );
+
+  useEffect(() => {
+    if (!profile?.username) return;
+    fetch(`/api/ship-feed?username=${encodeURIComponent(profile.username)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.posts) setShipTimeline(d.posts);
+        if (typeof d?.streakWeeks === "number") setMakerStreakWeeks(d.streakWeeks);
+      })
+      .catch(() => {});
+  }, [profile?.username]);
+
+  const handleJoinWaitlist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile || !waitlistEmail.trim()) return;
+    setWaitlistSending(true);
+    setWaitlistMsg(null);
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: profile.username,
+          email: waitlistEmail.trim(),
+          productName: profile.products[0]?.name,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setWaitlistMsg(data.error || (isZh ? "提交失败" : "Failed to join"));
+      } else {
+        setWaitlistMsg(
+          isZh
+            ? `已加入早鸟名单（共 ${data.count} 位关注者），上线第一时间通知你！`
+            : `You're on the early-access list (${data.count} joined)!`
+        );
+        setWaitlistEmail("");
+      }
+    } catch {
+      setWaitlistMsg(isZh ? "网络异常，请重试" : "Network error");
+    } finally {
+      setWaitlistSending(false);
+    }
+  };
   const [inqEmail, setInqEmail] = useState("");
   const [inqIntent, setInqIntent] = useState<
     "hire" | "acquire" | "sponsor" | "collab"
@@ -397,9 +459,14 @@ export function BentoProfileClient({
       } else {
         setInqStatus({
           type: "ok",
-          text: isZh
-            ? `已记录发送给 ${profile.name} 的合作意向！`
-            : `Your inquiry for ${profile.name} has been sent!`,
+          text: data.isClaimedProfile === false
+            ? isZh
+              ? `该创作者尚未认领此主页，我们已为您登记合作意向，并将邀请 ${profile.name} 认领后与您联系。`
+              : data.notice ||
+                `This founder hasn't claimed their page yet. We've queued your inquiry and will invite ${profile.name} to claim & reply.`
+            : isZh
+              ? `已发送给 ${profile.name}，创作者将直接通过邮件与您联系！`
+              : `Your inquiry for ${profile.name} has been delivered!`,
         });
         setInqMessage("");
         setInqBudget("");
@@ -578,16 +645,42 @@ export function BentoProfileClient({
               type="button"
               onClick={() => {
                 setInqStatus(null);
+                setInqIntent(
+                  profile.status === "open_to_acquire"
+                    ? "acquire"
+                    : profile.status === "open_to_work"
+                      ? "hire"
+                      : profile.status === "sponsor_me"
+                        ? "sponsor"
+                        : "collab"
+                );
                 setContactModalOpen(true);
               }}
               aria-label={isZh ? "联系合作 / 收购 / 赞助" : "Contact / Hire / Sponsor"}
               title={isZh ? "联系合作 / 收购 / 赞助" : "Contact / Hire / Sponsor"}
               className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors hover:border-emerald-500/50",
+                "inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors hover:border-emerald-500/50",
                 cardClass
               )}
             >
               <Mail className="h-3.5 w-3.5 text-emerald-500" />
+              <span className="hidden sm:inline">
+                {profile.status === "open_to_acquire"
+                  ? isZh
+                    ? "收购尽调"
+                    : "Inquire Acquire"
+                  : profile.status === "open_to_work"
+                    ? isZh
+                      ? "洽谈合作"
+                      : "Hire / Collab"
+                    : profile.status === "sponsor_me"
+                      ? isZh
+                        ? "广告赞助"
+                        : "Sponsor"
+                      : isZh
+                        ? "联系合作"
+                        : "Contact"}
+              </span>
             </button>
 
             <button
@@ -780,14 +873,54 @@ export function BentoProfileClient({
                     {dict.profile.perMonth}
                   </span>
                 </div>
+                {profile.verifiedAt && profile.revenueSource !== "public_reported" && (
+                  <div className={cn("mt-1.5 font-mono text-[10px]", mutedText)}>
+                    {(() => {
+                      const diffHrs = Math.max(
+                        1,
+                        Math.round(
+                          (Date.now() - new Date(profile.verifiedAt).getTime()) /
+                            3_600_000
+                        )
+                      );
+                      const stale = diffHrs > 24 * 30;
+                      const ago =
+                        diffHrs < 24
+                          ? `${diffHrs}h ago`
+                          : `${Math.floor(diffHrs / 24)}d ago`;
+                      return stale
+                        ? isZh
+                          ? `⚠ 验真快照已超过 30 天（${ago}）`
+                          : `⚠ Verified snapshot stale (${ago})`
+                        : isZh
+                          ? `✓ API 实测验真 · 更新于 ${ago}`
+                          : `✓ Live API Verified · synced ${ago}`;
+                    })()}
+                  </div>
+                )}
               </div>
 
-              <InteractiveRevenueChart
-                data={profile.mrrHistory}
-                dark={isDark}
-                activeIndex={hoveredMonthIdx}
-                onHoverIndex={setHoveredMonthIdx}
-              />
+              {profile.mrrHistory.length >= 2 ? (
+                <InteractiveRevenueChart
+                  data={profile.mrrHistory}
+                  dark={isDark}
+                  activeIndex={hoveredMonthIdx}
+                  onHoverIndex={setHoveredMonthIdx}
+                />
+              ) : (
+                <div
+                  className={cn(
+                    "mt-5 rounded-2xl border border-dashed px-4 py-4 text-xs",
+                    isDark
+                      ? "border-white/10 bg-white/[0.02] text-zinc-400"
+                      : "border-zinc-200 bg-zinc-50 text-zinc-600"
+                  )}
+                >
+                  {isZh
+                    ? "当前仅展示已核验的实时 MRR 快照（拒绝虚构历史折线）。接入 Stripe 只读 Key 后将自动汇总真实 6 个月账单曲线。"
+                    : "Showing verified live MRR snapshot (no synthetic curves). Connect a read-only Stripe key to display real 6-month paid invoice history."}
+                </div>
+              )}
             </div>
           ) : (
             <div
@@ -1271,9 +1404,122 @@ export function BentoProfileClient({
               </div>
             </div>
           )}
-        </div>
+          {/* 7b. Building MVP Early-Access Waitlist Card */}
+          {(profile.waitlistEnabled ||
+            (!profile.isCurated && profile.totalMrr === 0)) && (
+            <div
+              className={cn(
+                "rounded-3xl border p-6 backdrop-blur-md md:col-span-12",
+                cardClass,
+                isDark && "border-emerald-500/25"
+              )}
+            >
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-300">
+                    <span>🛠️ BUILDING IN PUBLIC · EARLY ACCESS</span>
+                  </div>
+                  <h2 className="mt-2 text-base font-bold">
+                    {profile.waitlistHeadline ||
+                      (isZh
+                        ? `加入 ${profile.name} 的早鸟体验名单（Waitlist）`
+                        : `Join ${profile.name}'s Early-Access Waitlist`)}
+                  </h2>
+                  <p className={cn("mt-0.5 text-xs", mutedText)}>
+                    {isZh
+                      ? "留下邮箱，新版本或 MVP 首发时第一时间通知你，顺便拿早鸟福利。"
+                      : "Drop your email to get notified first when the MVP launches."}
+                  </p>
+                </div>
+                <form
+                  onSubmit={handleJoinWaitlist}
+                  className="flex w-full max-w-md flex-col gap-2 sm:flex-row"
+                >
+                  <input
+                    type="email"
+                    required
+                    value={waitlistEmail}
+                    onChange={(e) => setWaitlistEmail(e.target.value)}
+                    placeholder={isZh ? "你的邮箱..." : "you@example.com"}
+                    className={cn(
+                      "h-10 min-w-0 flex-1 rounded-xl border px-3 text-xs focus:border-emerald-500/60 focus:outline-none",
+                      isDark
+                        ? "border-white/10 bg-black/50 text-white placeholder:text-zinc-500"
+                        : "border-zinc-200 bg-white text-zinc-950 placeholder:text-zinc-400"
+                    )}
+                  />
+                  <button
+                    type="submit"
+                    disabled={waitlistSending}
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+                  >
+                    {waitlistSending
+                      ? "..."
+                      : isZh
+                        ? "预约早鸟"
+                        : "Join Waitlist"}
+                  </button>
+                </form>
+              </div>
+              {waitlistMsg && (
+                <p className="mt-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-300">
+                  {waitlistMsg}
+                </p>
+              )}
+            </div>
+          )}
 
-        {/* Powered-by Viral Growth Badge (hidden only for Pro/Lifetime white-label users) */}
+          {/* 7c. Build-in-Public Friday Ship Timeline */}
+          {shipTimeline.length > 0 && (
+            <div
+              className={cn(
+                "rounded-3xl border p-6 backdrop-blur-md md:col-span-12",
+                cardClass
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-mono text-xs font-bold uppercase tracking-widest">
+                  {isZh
+                    ? "Build-in-Public 周五交付时间线"
+                    : "Build-in-Public Weekly Ship Log"}
+                </h2>
+                {makerStreakWeeks > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-600 dark:text-amber-300">
+                    <span>🔥 {makerStreakWeeks}w Streak</span>
+                  </span>
+                )}
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {shipTimeline.slice(0, 6).map((item) => (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "rounded-2xl border p-4",
+                      isDark
+                        ? "border-white/[0.08] bg-white/[0.025]"
+                        : "border-zinc-200/80 bg-zinc-50/50"
+                    )}
+                  >
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        {item.weekLabel}
+                      </span>
+                      <span className={mutedText}>
+                        {item.commitsCount} commits
+                        {item.mrrDelta > 0
+                          ? ` · +$${item.mrrDelta.toLocaleString()}`
+                          : ""}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed">
+                      {item.highlight}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         {!(
           (profile.plan === "pro" || profile.plan === "lifetime") &&
           profile.hideBranding
@@ -1464,6 +1710,14 @@ export function BentoProfileClient({
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {profile.isCurated && !profile.isClaimed && (
+              <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+                {isZh
+                  ? "提示：该名人堂主页尚未被本人认领。提交后我们会为您登记意向，并主动联系创作者邀请其认领回复。"
+                  : "Note: This curated profile is unclaimed. Submitting will queue your inquiry and trigger a creator claim invitation."}
+              </div>
+            )}
 
             <div className="mt-4 flex flex-wrap gap-1.5">
               {(

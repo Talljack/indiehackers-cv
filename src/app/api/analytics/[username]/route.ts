@@ -22,7 +22,7 @@ export async function GET(
 
   const { data, error } = await supabase
     .from("profile_events")
-    .select("profile_username, event_type, target_id, target_label, created_at")
+    .select("profile_username, event_type, target_id, target_label, referrer, created_at")
     .ilike("profile_username", cleanUsername)
     .gte("created_at", since.toISOString())
     .order("created_at", { ascending: true })
@@ -37,6 +37,7 @@ export async function GET(
     eventType: row.event_type,
     targetId: row.target_id ?? undefined,
     targetLabel: row.target_label ?? undefined,
+    referrer: row.referrer ?? undefined,
     createdAt: row.created_at,
   }));
 

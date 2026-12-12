@@ -137,9 +137,41 @@ export function SponsorBookingClient({
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             {isZh
-              ? "直接触达全球独立开发者、SaaS 早期付费用户与微收购买家。Stripe 付款后全自动上架首页黄金位 + 永久 DoFollow SEO 外链。"
-              : "Put your product in front of active indie founders, early adopters, and micro-SaaS buyers. Auto-published right after Stripe checkout with a DoFollow SEO link."}
+              ? "直接触达全球独立开发者、SaaS 早期付费用户与微收购买家。Stripe 付款后全自动上架首页第一排原生精选位 + 周刊推荐 + 永久 DoFollow SEO 外链。"
+              : "Put your product in front of active indie founders, early adopters, and micro-SaaS buyers. Auto-published right to the prime above-the-fold homepage slot + weekly digest + permanent DoFollow SEO link."}
           </p>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              {
+                label: isZh ? "核心投放位" : "Placement",
+                val: isZh ? "首页第一排原生条" : "Above-the-Fold Row",
+              },
+              {
+                label: isZh ? "SEO 权重" : "SEO Value",
+                val: "DoFollow Backlink",
+              },
+              {
+                label: isZh ? "核心受众" : "Audience",
+                val: isZh ? "SaaS / iOS / AI 开发者" : "SaaS & AI Builders",
+              },
+              {
+                label: isZh ? "上架速度" : "Go-Live",
+                val: isZh ? "付款后 10 秒自动上线" : "Instant Post-Checkout",
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-zinc-200 bg-white px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+              >
+                <div className="font-mono text-[10px] uppercase text-zinc-500">
+                  {item.label}
+                </div>
+                <div className="mt-0.5 text-xs font-bold text-zinc-950 dark:text-white">
+                  {item.val}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

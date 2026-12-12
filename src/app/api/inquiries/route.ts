@@ -184,6 +184,7 @@ export async function POST(request: Request) {
 
     // Notify the maker immediately via Resend if they have a claimed profile email
     let makerNotified = false;
+    let isClaimedProfile = false;
     try {
       const admin = getServiceSupabase();
       if (admin) {
@@ -194,6 +195,7 @@ export async function POST(request: Request) {
           .maybeSingle();
 
         if (profileRow?.user_id) {
+          isClaimedProfile = true;
           const { data: authUser } = await admin.auth.admin.getUserById(
             profileRow.user_id
           );
@@ -221,8 +223,12 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       storedIn,
+      isClaimedProfile,
       makerNotified,
       inquiryId: record.id,
+      notice: isClaimedProfile
+        ? undefined
+        : "This curated founder hasn't claimed their page yet. We've queued your inquiry and will invite them to claim & reply.",
     });
   } catch {
     return NextResponse.json(
