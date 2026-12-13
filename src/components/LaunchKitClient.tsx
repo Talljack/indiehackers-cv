@@ -533,29 +533,29 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
             [
               "roadmap",
               Compass,
-              isZh ? "新手 24 课路线" : "24-Lesson Roadmap",
+              isZh ? "出海路线图" : "Roadmap",
             ],
             [
               "stack",
               Wrench,
-              isZh ? "工具与 Skills 榜" : "Tools & Skills",
+              isZh ? "效率工具栈" : "Toolkit & Skills",
             ],
             [
               "directories",
               Layers,
               isZh
-                ? `60+ 发布导航 (${stats.done}/${LAUNCH_DIRECTORIES.length})`
-                : `60+ Directories (${stats.done}/${LAUNCH_DIRECTORIES.length})`,
+                ? `分发导航库 (${stats.done}/${LAUNCH_DIRECTORIES.length})`
+                : `Launch Directory (${stats.done}/${LAUNCH_DIRECTORIES.length})`,
             ],
             [
               "copy",
               Sparkles,
-              isZh ? "AI 首发文案" : "AI Launch Copy",
+              isZh ? "首发文案" : "Launch Copy",
             ],
             [
               "poster",
               ImageIcon,
-              isZh ? "宣传图工坊" : "Poster Studio",
+              isZh ? "海报工坊" : "Poster Studio",
             ],
           ] as const
         ).map(([key, Icon, label]) => (

@@ -2353,33 +2353,33 @@ export function DashboardClient() {
         const groups: { key: string; label: string; tab: TabKey; active: boolean; badge?: number }[] = [
           {
             key: "home",
-            label: isZh ? `我的主页 (${visibleProductCount} 作品)` : `My Page (${visibleProductCount})`,
+            label: isZh ? "名片工坊" : "Card Studio",
             tab: "profile",
             active: homeTabs.includes(activeTab),
           },
           {
             key: "verify",
-            label: isZh ? "战绩认证" : "Proof & Trophies",
+            label: isZh ? "履历验真" : "Verification",
             tab: "verify",
             active: activeTab === "verify",
           },
           {
             key: "growth",
-            label: isZh ? "数据与战报" : "Analytics & Digest",
+            label: isZh ? "增长中心" : "Growth",
             tab: "analytics",
             active: growthTabs.includes(activeTab),
             badge: newInquiries,
           },
         ];
         const homeSub: [TabKey, string][] = [
-          ["profile", isZh ? "名片资料" : "Card Profile"],
-          ["products", isZh ? `作品列表 (${visibleProductCount})` : `Products (${visibleProductCount})`],
+          ["profile", isZh ? "基础名片" : "Identity"],
+          ["products", isZh ? `作品集 (${visibleProductCount})` : `Portfolio (${visibleProductCount})`],
         ];
         const growthSub: [TabKey, string, number?][] = [
-          ["analytics", isZh ? "访客分析" : "Analytics"],
-          ["inbox", isZh ? "商机收件箱" : "Inbox", newInquiries],
-          ["digest", isZh ? "周五战报" : "Friday Digest"],
-          ["share", isZh ? "分享与外嵌" : "Share & Embed"],
+          ["analytics", isZh ? "访客洞察" : "Insights"],
+          ["inbox", isZh ? "合作意向" : "Inquiries", newInquiries],
+          ["digest", isZh ? "周报工坊" : "Weekly Recap"],
+          ["share", isZh ? "海报与徽章" : "Posters & Badges"],
         ];
         const hints: Partial<Record<TabKey, string>> = isZh
           ? {

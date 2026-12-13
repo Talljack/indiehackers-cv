@@ -808,7 +808,7 @@ export function HomeClient({
               )}
             >
               <Layers className="h-3.5 w-3.5 shrink-0" />
-              <span>{isZh ? "赚钱项目" : "Projects"}</span>
+              <span>{isZh ? "盈利项目" : "Products"}</span>
             </button>
             <button
               type="button"
@@ -821,7 +821,7 @@ export function HomeClient({
               )}
             >
               <Flame className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-              <span>{isZh ? "本周交作业" : "Ship Feed"}</span>
+              <span>{isZh ? "本周动态" : "Ship Log"}</span>
             </button>
             <button
               type="button"
@@ -837,7 +837,7 @@ export function HomeClient({
               )}
             >
               <Trophy className="h-3.5 w-3.5 shrink-0" />
-              <span>{isZh ? "收入榜" : "Leaderboard"}</span>
+              <span>{isZh ? "营收榜" : "MRR Board"}</span>
             </button>
             <button
               type="button"
@@ -853,7 +853,7 @@ export function HomeClient({
               )}
             >
               <Users className="h-3.5 w-3.5 shrink-0" />
-              <span>{isZh ? "开发者 CV" : "Makers"}</span>
+              <span>{isZh ? "创作者" : "Makers"}</span>
             </button>
           </div>
         </div>
