@@ -339,11 +339,11 @@ export function Navbar() {
             </div>
             <AuthPanel
               compact
-              nextPath={pathname === "/" || pathname === "/login" ? "/dashboard" : pathname}
+              nextPath={pathname === "/login" ? "/dashboard" : pathname}
               onSuccess={(email) => {
                 setUserEmail(email);
                 setAuthModalOpen(false);
-                if (pathname === "/" || pathname === "/login") {
+                if (pathname === "/login") {
                   router.push("/dashboard");
                 } else {
                   router.refresh();

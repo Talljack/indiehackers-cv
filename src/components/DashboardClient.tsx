@@ -1956,21 +1956,16 @@ export function DashboardClient() {
 
       {supabaseReady ? (
         userEmail ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-2.5 text-xs text-emerald-200">
-            <span>
-              {isZh
-                ? `已登录 ${userEmail} — 点击「保存并发布」实时更新 indiehackers.cv/${profile.username}`
-                : `Signed in as ${userEmail} — Save & Publish updates indiehackers.cv/${profile.username} live`}
-            </span>
-            {isDirty && (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+          isDirty ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] px-4 py-2.5 text-xs text-amber-200">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
                 <span className="h-2 w-2 rounded-full bg-amber-400" />
                 {isZh
-                  ? "有未保存的修改（含删除/排序），保存后才会同步到线上"
-                  : "Unsaved changes (incl. deletes/reorder) — Save to publish"}
+                  ? "有未保存的修改，点击右上角「保存」同步到云端"
+                  : "You have unsaved changes — click Save to sync"}
               </span>
-            )}
-          </div>
+            </div>
+          ) : null
         ) : (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs text-zinc-300">
             <span>
@@ -2006,8 +2001,10 @@ export function DashboardClient() {
         </div>
       )}
 
-      {/* Onboarding checklist (until all steps done or dismissed) */}
-      {!onboardingHidden && onboardingDone < onboardingSteps.length && (
+      {/* Onboarding checklist (only for brand-new users before first products/publish, never nags returning makers) */}
+      {!onboardingHidden &&
+        onboardingDone < onboardingSteps.length &&
+        profile.products.length === 0 && (
         <div className="mt-5 rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] to-cyan-500/[0.04] p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
