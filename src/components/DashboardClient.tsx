@@ -680,24 +680,22 @@ export function DashboardClient() {
         const metaAvatar = (meta.avatar_url as string) || (meta.picture as string) || "";
         const suggestedHandle = slugifyUsername(claimParam || metaGh || metaName);
 
-        if (metaName || metaAvatar || metaGh) {
-          setProfile((prev) => ({
-            ...prev,
-            username:
-              prev.username === "alex" && suggestedHandle
-                ? suggestedHandle
-                : prev.username,
-            name: prev.name === "Alex" && metaName ? metaName : prev.name,
-            avatarUrl: prev.avatarUrl || metaAvatar || undefined,
-            githubHandle:
-              prev.githubHandle === "alex" && metaGh
-                ? metaGh
-                : prev.githubHandle,
-          }));
-          if (metaGh) {
-            setGithubInput(metaGh);
-            setImportGithubHandle(metaGh);
-          }
+        setProfile((prev) => ({
+          ...prev,
+          username:
+            prev.username === "alex" && suggestedHandle
+              ? suggestedHandle
+              : prev.username,
+          name: prev.name === "Alex" && metaName ? metaName : prev.name,
+          avatarUrl: prev.avatarUrl || metaAvatar || undefined,
+          xHandle: prev.xHandle === "alex" ? "" : prev.xHandle,
+          githubHandle:
+            prev.githubHandle === "alex" ? metaGh || "" : prev.githubHandle,
+          totalMrr: prev.username === "alex" ? 0 : prev.totalMrr,
+        }));
+        if (metaGh) {
+          setGithubInput(metaGh);
+          setImportGithubHandle(metaGh);
         }
       }
     });
@@ -1252,8 +1250,12 @@ export function DashboardClient() {
             tagline: isFresh || !prev.tagline.en ? imp.tagline || prev.tagline : prev.tagline,
             bio: isFresh || !prev.bio.en ? imp.bio || prev.bio : prev.bio,
             githubHandle: imp.githubHandle || prev.githubHandle,
-            xHandle: prev.xHandle || imp.xHandle,
+            xHandle:
+              isFresh || prev.xHandle === "alex"
+                ? imp.xHandle || ""
+                : prev.xHandle || imp.xHandle,
             website: prev.website || imp.website,
+            totalMrr: isFresh ? 0 : prev.totalMrr,
             techStack:
               Array.isArray(imp.techStack) && imp.techStack.length > 0
                 ? isFresh
