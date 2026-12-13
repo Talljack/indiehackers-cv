@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -101,6 +102,7 @@ export function Navbar() {
   };
 
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/80 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#050507]/80">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-15 sm:px-6">
         <Link
@@ -298,18 +300,20 @@ export function Navbar() {
           </div>
         </div>
       )}
+    </header>
 
-      {/* Global Centered Sign-In Modal */}
-      {authModalOpen && !userEmail && (
+      {/* Global Centered Sign-In Modal (Portaled to body so iOS Safari header backdrop-filter never traps fixed positioning) */}
+      {authModalOpen && !userEmail && typeof document !== "undefined" &&
+        createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm dark:bg-black/75"
+          className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/65 p-4 backdrop-blur-sm dark:bg-black/80"
           role="dialog"
           aria-modal="true"
           aria-label={locale === "zh" ? "登录 indiehackers.cv" : "Sign in to indiehackers.cv"}
           onClick={() => setAuthModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/15 dark:bg-[#0B0B0F] dark:text-zinc-100"
+            className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/15 dark:bg-[#0B0B0F] dark:text-zinc-100"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -346,19 +350,21 @@ export function Navbar() {
               }}
             />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       {/* Global Centered Submit Project Modal */}
-      {submitModalOpen && (
+      {submitModalOpen && typeof document !== "undefined" &&
+        createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm dark:bg-black/75"
+          className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/65 p-4 backdrop-blur-sm dark:bg-black/80"
           role="dialog"
           aria-modal="true"
           aria-label={locale === "zh" ? "提交项目 / 推荐开发者" : "Submit Project or Maker"}
           onClick={() => setSubmitModalOpen(false)}
         >
           <div
-            className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/15 dark:bg-[#0B0B0F] dark:text-zinc-100"
+            className="relative max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/15 dark:bg-[#0B0B0F] dark:text-zinc-100"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -383,8 +389,9 @@ export function Navbar() {
             </div>
             <SubmitClient compact onClose={() => setSubmitModalOpen(false)} />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-    </header>
+    </>
   );
 }
