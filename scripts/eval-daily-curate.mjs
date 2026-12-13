@@ -181,6 +181,9 @@ async function evalCase(tc) {
 
   const scoreGate = isTavily ? relScore >= 8 : relScore >= 7 && !isCodeRepo;
   const profitGate = totalMrr >= 500 || hasVerifiedExit;
+  const outUrlForGate = String(ai.website || products[0]?.url || c.productUrl);
+  const outHostForGate = normalizeHost(outUrlForGate) || "";
+  const realUrlGate = Boolean(outHostForGate) && !INTERVIEW_HOST_RE.test(outHostForGate) && !BLOCKED_HOSTS.has(outHostForGate);
   const bilingualComplete =
     String(ai.headlineEn || "").length >= 12 &&
     String(ai.summaryEn || "").length >= 30 &&
@@ -194,7 +197,7 @@ async function evalCase(tc) {
     Array.isArray(ai.growthPlaybook) && ai.growthPlaybook.length >= 2 &&
     Array.isArray(ai.beginnerTakeaways) && ai.beginnerTakeaways.length >= 2;
 
-  const actualPass = scoreGate && profitGate && bilingualComplete;
+  const actualPass = scoreGate && profitGate && realUrlGate && bilingualComplete;
   const failures = [];
 
   // 10 Deterministic Judges

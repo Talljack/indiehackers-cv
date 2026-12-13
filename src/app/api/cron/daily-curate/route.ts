@@ -841,6 +841,13 @@ async function runDailyCurate(request: Request) {
         ai.website || firstAiProductUrl,
         candidate.productUrl
       );
+      const cleanHost = normalizeHost(cleanUrl) || "";
+      if (!cleanHost || INTERVIEW_HOST_RE.test(cleanHost) || BLOCKED_HOSTS.has(cleanHost)) {
+        rejectedLog.push(
+          `${candidate.title}: could not resolve real product homepage URL (got ${cleanUrl})`
+        );
+        continue;
+      }
       const resolvedKey = normalizeProductKey(cleanUrl);
       if (resolvedKey && existingProductKeys.has(resolvedKey)) {
         rejectedLog.push(

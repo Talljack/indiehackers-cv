@@ -724,5 +724,22 @@
     },
     "websiteExcerpt": "DeadSaaS is sunsetting.",
     "monetizationSignals": "$240 MRR sunset"
+  },
+  {
+    "id": "anon-01",
+    "bucket": "ambiguous_low_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "We bootstrapped our SaaS to $50k MRR with just 2 founders and no employees",
+      "productUrl": "https://www.indiehackers.com/post/we-bootstrapped-our-saas-to-50k-mrr-no-employees",
+      "discussionUrl": "https://www.indiehackers.com/post/we-bootstrapped-our-saas-to-50k-mrr-no-employees",
+      "author": "anonymous_founder",
+      "points": 210,
+      "comments": 65,
+      "rawText": "Me and my co-founder grew a B2B SaaS to $50k MRR over 3 years. Keeping the product name private to avoid copycats."
+    },
+    "websiteExcerpt": "Indie Hackers forum discussion.",
+    "monetizationSignals": "$50k MRR"
   }
 ]

@@ -85,5 +85,40 @@
       }
     },
     "failed": []
+  },
+  {
+    "ranAt": "2026-12-13T01:30:47.301Z",
+    "temperature": 0.25,
+    "passed": 41,
+    "total": 41,
+    "pct": 100,
+    "durationSec": 16,
+    "byBucket": {
+      "proven_mrr": {
+        "pass": 12,
+        "total": 12
+      },
+      "day1_zero_mrr": {
+        "pass": 8,
+        "total": 8
+      },
+      "oss_and_enterprise": {
+        "pass": 6,
+        "total": 6
+      },
+      "listicle_roundup": {
+        "pass": 6,
+        "total": 6
+      },
+      "arr_and_exit": {
+        "pass": 4,
+        "total": 4
+      },
+      "ambiguous_low_mrr": {
+        "pass": 5,
+        "total": 5
+      }
+    },
+    "failed": []
   }
 ]
