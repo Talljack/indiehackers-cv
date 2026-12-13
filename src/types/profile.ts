@@ -90,7 +90,15 @@ export type LaunchTrophyPlatform =
   | "v2ex"
   | "x";
 
-export type MakerPlatform = "github" | "x" | "producthunt" | "linkedin";
+export type MakerPlatform =
+  | "github"
+  | "x"
+  | "producthunt"
+  | "linkedin"
+  | "appstore"
+  | "jike"
+  | "xiaohongshu"
+  | "youtube";
 
 export interface LaunchTrophy {
   id: string;
@@ -141,6 +149,10 @@ export interface MakerProfile {
   githubHandle?: string;
   linkedinHandle?: string;
   producthuntHandle?: string;
+  appstoreUrl?: string;
+  jikeUrl?: string;
+  xiaohongshuUrl?: string;
+  youtubeUrl?: string;
   website?: string;
   activePlatforms?: MakerPlatform[];
   showGithubHeatmap?: boolean;

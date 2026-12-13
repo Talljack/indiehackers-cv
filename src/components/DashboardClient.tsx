@@ -366,15 +366,34 @@ export function DashboardClient() {
               inferred.push("linkedin");
             if (d.preferences.showGithubHeatmap !== false && profile.githubHandle)
               inferred.push("github");
+            if (d.preferences.appstoreUrl || profile.appstoreUrl)
+              inferred.push("appstore");
+            if (d.preferences.jikeUrl || profile.jikeUrl)
+              inferred.push("jike");
+            if (d.preferences.xiaohongshuUrl || profile.xiaohongshuUrl)
+              inferred.push("xiaohongshu");
+            if (d.preferences.youtubeUrl || profile.youtubeUrl)
+              inferred.push("youtube");
             if (inferred.length > 0) setActivePlatforms(inferred);
           }
           setShowGithubHeatmap(d.preferences.showGithubHeatmap !== false);
           setShowLaunchTrophies(d.preferences.showLaunchTrophies !== false);
-          if (d.preferences.linkedinHandle || d.preferences.producthuntHandle) {
+          if (
+            d.preferences.linkedinHandle ||
+            d.preferences.producthuntHandle ||
+            d.preferences.appstoreUrl ||
+            d.preferences.jikeUrl ||
+            d.preferences.xiaohongshuUrl ||
+            d.preferences.youtubeUrl
+          ) {
             setProfile((prev) => ({
               ...prev,
               linkedinHandle: d.preferences.linkedinHandle || prev.linkedinHandle,
               producthuntHandle: d.preferences.producthuntHandle || prev.producthuntHandle,
+              appstoreUrl: d.preferences.appstoreUrl || prev.appstoreUrl,
+              jikeUrl: d.preferences.jikeUrl || prev.jikeUrl,
+              xiaohongshuUrl: d.preferences.xiaohongshuUrl || prev.xiaohongshuUrl,
+              youtubeUrl: d.preferences.youtubeUrl || prev.youtubeUrl,
             }));
           }
           setCrossPromoEnabled(Boolean(d.preferences.crossPromoEnabled));
@@ -392,6 +411,10 @@ export function DashboardClient() {
     privateMode?: boolean;
     linkedinHandle?: string;
     producthuntHandle?: string;
+    appstoreUrl?: string;
+    jikeUrl?: string;
+    xiaohongshuUrl?: string;
+    youtubeUrl?: string;
     activePlatforms?: MakerPlatform[];
     showGithubHeatmap?: boolean;
     showLaunchTrophies?: boolean;
@@ -1135,6 +1158,10 @@ export function DashboardClient() {
           void handleSaveProfilePreferences({
             linkedinHandle: (updated.linkedinHandle || "").trim(),
             producthuntHandle: (updated.producthuntHandle || "").trim(),
+            appstoreUrl: (updated.appstoreUrl || "").trim(),
+            jikeUrl: (updated.jikeUrl || "").trim(),
+            xiaohongshuUrl: (updated.xiaohongshuUrl || "").trim(),
+            youtubeUrl: (updated.youtubeUrl || "").trim(),
             activePlatforms,
           });
           setProfile(syncedProfile);
@@ -1523,8 +1550,8 @@ export function DashboardClient() {
     return { added, refreshed };
   };
 
-  const handleImportProductUrl = async () => {
-    const raw = importProductUrl.trim();
+  const handleImportProductUrl = async (urlOverride?: string) => {
+    const raw = (urlOverride ?? importProductUrl).trim();
     if (!raw) return;
     setImportingProduct(true);
     setImportProductMsg(null);
@@ -1554,7 +1581,7 @@ export function DashboardClient() {
         return;
       }
 
-      setImportProductUrl("");
+      if (!urlOverride) setImportProductUrl("");
 
       // Developer batch: let the maker pick which live apps to add first
       if (data.source === "appstore_developer" && incoming.length > 1) {
@@ -1565,6 +1592,7 @@ export function DashboardClient() {
             .map((p) => p.id),
           artistName: data.artistName,
         });
+        if (urlOverride) setActiveTab("products");
         return;
       }
 
@@ -2598,8 +2626,8 @@ export function DashboardClient() {
               </div>
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
                 {isZh
-                  ? `已选 ${activePlatforms.length} / 4 个阵地`
-                  : `${activePlatforms.length} / 4 active`}
+                  ? `已选 ${activePlatforms.length} / 8 个阵地`
+                  : `${activePlatforms.length} / 8 active`}
               </span>
             </div>
 
@@ -2613,6 +2641,14 @@ export function DashboardClient() {
                     name: "X (Twitter)",
                     desc: isZh ? "Build in Public 社交" : "Build in Public",
                     activeRing: "border-white/35 bg-white/[0.08]",
+                  },
+                  {
+                    id: "github" as MakerPlatform,
+                    badge: "GH",
+                    badgeClass: "bg-emerald-500/20 text-emerald-400",
+                    name: "GitHub",
+                    desc: isZh ? "26 周热力图 & 仓库" : "26w Heatmap & Repos",
+                    activeRing: "border-emerald-500/45 bg-emerald-500/[0.08]",
                   },
                   {
                     id: "producthunt" as MakerPlatform,
@@ -2631,12 +2667,36 @@ export function DashboardClient() {
                     activeRing: "border-sky-500/45 bg-sky-500/[0.08]",
                   },
                   {
-                    id: "github" as MakerPlatform,
-                    badge: "GH",
-                    badgeClass: "bg-emerald-500/20 text-emerald-400",
-                    name: "GitHub",
-                    desc: isZh ? "代码热力图 & 仓库" : "26w Code Heatmap",
-                    activeRing: "border-emerald-500/45 bg-emerald-500/[0.08]",
+                    id: "appstore" as MakerPlatform,
+                    badge: "AS",
+                    badgeClass: "bg-blue-500/20 text-blue-400",
+                    name: "App Store",
+                    desc: isZh ? "iOS 开发者 · 一键导 App" : "iOS Dev · Batch Import",
+                    activeRing: "border-blue-500/45 bg-blue-500/[0.08]",
+                  },
+                  {
+                    id: "jike" as MakerPlatform,
+                    badge: "即",
+                    badgeClass: "bg-yellow-500/20 text-yellow-400",
+                    name: isZh ? "即刻" : "Jike",
+                    desc: isZh ? "中文独立开发圈" : "CN Indie Community",
+                    activeRing: "border-yellow-500/45 bg-yellow-500/[0.08]",
+                  },
+                  {
+                    id: "xiaohongshu" as MakerPlatform,
+                    badge: "红",
+                    badgeClass: "bg-rose-500/20 text-rose-400",
+                    name: isZh ? "小红书" : "RedNote",
+                    desc: isZh ? "产品种草 & 冷启动" : "Growth & Discovery",
+                    activeRing: "border-rose-500/45 bg-rose-500/[0.08]",
+                  },
+                  {
+                    id: "youtube" as MakerPlatform,
+                    badge: "▶",
+                    badgeClass: "bg-red-500/20 text-red-400",
+                    name: isZh ? "YouTube / B站" : "YouTube / Bilibili",
+                    desc: isZh ? "视频 Demo & Vlog" : "Video & Build Vlogs",
+                    activeRing: "border-red-500/45 bg-red-500/[0.08]",
                   },
                 ] as const
               ).map((plat) => {
@@ -2815,7 +2875,102 @@ export function DashboardClient() {
                     </div>
                   </div>
                 )}
+
+                {activePlatforms.includes("appstore") && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-blue-300">
+                      AS App Store ({isZh ? "开发者主页 · 支持一键批量导 App" : "Developer URL · Batch Import"})
+                    </label>
+                    <div className="mt-1 flex gap-2">
+                      <input
+                        type="url"
+                        value={profile.appstoreUrl || ""}
+                        onChange={(e) =>
+                          setProfile({ ...profile, appstoreUrl: e.target.value })
+                        }
+                        placeholder="https://apps.apple.com/developer/..."
+                        className="h-9 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-blue-400/50 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleImportProductUrl(profile.appstoreUrl)}
+                        disabled={importingProduct || !(profile.appstoreUrl || "").trim()}
+                        title={isZh ? "从 App Store 开发者主页一键批量导入全部已上架 App" : "Batch import all live apps"}
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-400/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-blue-400/25 disabled:opacity-40"
+                      >
+                        {importingProduct ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        <span>{isZh ? "导 App" : "Import"}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activePlatforms.includes("jike") && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-yellow-300">
+                      {isZh ? "即 即刻个人主页链接" : "Jike Profile URL"}
+                    </label>
+                    <input
+                      type="url"
+                      value={profile.jikeUrl || ""}
+                      onChange={(e) =>
+                        setProfile({ ...profile, jikeUrl: e.target.value })
+                      }
+                      placeholder="https://web.okjike.com/u/..."
+                      className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-yellow-400/50 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {activePlatforms.includes("xiaohongshu") && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-rose-300">
+                      {isZh ? "红 小红书主页链接" : "RedNote (Xiaohongshu) URL"}
+                    </label>
+                    <input
+                      type="url"
+                      value={profile.xiaohongshuUrl || ""}
+                      onChange={(e) =>
+                        setProfile({ ...profile, xiaohongshuUrl: e.target.value })
+                      }
+                      placeholder="https://www.xiaohongshu.com/user/profile/..."
+                      className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-rose-400/50 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {activePlatforms.includes("youtube") && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-red-300">
+                      {isZh ? "▶ YouTube / B站（贴链接自动识别）" : "▶ YouTube / Bilibili"}
+                    </label>
+                    <input
+                      type="text"
+                      value={profile.youtubeUrl || ""}
+                      onChange={(e) =>
+                        setProfile({ ...profile, youtubeUrl: e.target.value })
+                      }
+                      placeholder="@channel / https://space.bilibili.com/..."
+                      className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-red-400/50 focus:outline-none"
+                    />
+                  </div>
+                )}
               </div>
+            )}
+
+            {importProductMsg && activeTab === "profile" && (
+              <p
+                className={cn(
+                  "mt-2.5 text-xs font-medium",
+                  importProductMsg.type === "ok" ? "text-emerald-300" : "text-red-300"
+                )}
+              >
+                {importProductMsg.text}
+              </p>
             )}
 
             {importMsg && (
@@ -3553,7 +3708,7 @@ export function DashboardClient() {
                 />
                 <button
                   type="button"
-                  onClick={handleImportProductUrl}
+                  onClick={() => void handleImportProductUrl()}
                   disabled={importingProduct || !importProductUrl.trim()}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
                 >

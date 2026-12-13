@@ -144,6 +144,10 @@ export interface VerifiedProfileMeta {
   privateMode?: boolean;
   linkedinHandle?: string;
   producthuntHandle?: string;
+  appstoreUrl?: string;
+  jikeUrl?: string;
+  xiaohongshuUrl?: string;
+  youtubeUrl?: string;
   activePlatforms?: MakerPlatform[];
   showGithubHeatmap?: boolean;
   showLaunchTrophies?: boolean;

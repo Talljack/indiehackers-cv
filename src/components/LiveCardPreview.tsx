@@ -197,8 +197,13 @@ export function LiveCardPreview({
                   profile.producthuntHandle ? "producthunt" : null,
                   profile.linkedinHandle ? "linkedin" : null,
                   profile.githubHandle ? "github" : null,
+                  profile.appstoreUrl ? "appstore" : null,
+                  profile.jikeUrl ? "jike" : null,
+                  profile.xiaohongshuUrl ? "xiaohongshu" : null,
+                  profile.youtubeUrl ? "youtube" : null,
                 ].filter(Boolean) as MakerPlatform[]);
           if (active.length === 0) return null;
+          const isBili = /bilibili\.com/i.test(profile.youtubeUrl || "");
           return (
             <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px]">
               {active.includes("x") && (
@@ -219,6 +224,32 @@ export function LiveCardPreview({
               {active.includes("github") && (
                 <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-emerald-400")}>
                   GH/{profile.githubHandle || "username"}
+                </span>
+              )}
+              {active.includes("appstore") && (
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-blue-400")}>
+                  App Store
+                </span>
+              )}
+              {active.includes("jike") && (
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-yellow-400")}>
+                  {isZh ? "即刻" : "Jike"}
+                </span>
+              )}
+              {active.includes("xiaohongshu") && (
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-rose-400")}>
+                  {isZh ? "小红书" : "RedNote"}
+                </span>
+              )}
+              {active.includes("youtube") && (
+                <span
+                  className={cn(
+                    "rounded-lg border px-2 py-0.5",
+                    subCardClass,
+                    isBili ? "text-pink-400" : "text-red-400"
+                  )}
+                >
+                  {isBili ? "B站" : "▶ YT"}
                 </span>
               )}
             </div>

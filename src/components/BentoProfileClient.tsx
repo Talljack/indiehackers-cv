@@ -902,6 +902,90 @@ export function BentoProfileClient({
                     <span>{profile.githubHandle}</span>
                   </a>
                 )}
+                {profile.appstoreUrl &&
+                  /^https?:\/\//i.test(profile.appstoreUrl) &&
+                  (!profile.activePlatforms ||
+                    profile.activePlatforms.includes("appstore")) && (
+                  <a
+                    href={profile.appstoreUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="App Store"
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-blue-500/45",
+                      cardClass
+                    )}
+                  >
+                    <span className="font-bold text-blue-400">AS</span>
+                    <span>App Store</span>
+                  </a>
+                )}
+                {profile.jikeUrl &&
+                  /^https?:\/\//i.test(profile.jikeUrl) &&
+                  (!profile.activePlatforms ||
+                    profile.activePlatforms.includes("jike")) && (
+                  <a
+                    href={profile.jikeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={isZh ? "即刻" : "Jike"}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-yellow-500/45",
+                      cardClass
+                    )}
+                  >
+                    <span className="font-bold text-yellow-400">即</span>
+                    <span>{isZh ? "即刻" : "Jike"}</span>
+                  </a>
+                )}
+                {profile.xiaohongshuUrl &&
+                  /^https?:\/\//i.test(profile.xiaohongshuUrl) &&
+                  (!profile.activePlatforms ||
+                    profile.activePlatforms.includes("xiaohongshu")) && (
+                  <a
+                    href={profile.xiaohongshuUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={isZh ? "小红书" : "RedNote"}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-rose-500/45",
+                      cardClass
+                    )}
+                  >
+                    <span className="font-bold text-rose-400">红</span>
+                    <span>{isZh ? "小红书" : "RedNote"}</span>
+                  </a>
+                )}
+                {profile.youtubeUrl &&
+                  (!profile.activePlatforms ||
+                    profile.activePlatforms.includes("youtube")) &&
+                  (() => {
+                    const raw = profile.youtubeUrl.trim();
+                    const href = /^https?:\/\//i.test(raw)
+                      ? raw
+                      : `https://youtube.com/${raw.startsWith("@") ? raw : `@${raw}`}`;
+                    const isBili = /bilibili\.com/i.test(href);
+                    return (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={isBili ? "B站" : "YouTube"}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors",
+                          isBili
+                            ? "hover:border-pink-500/45"
+                            : "hover:border-red-500/45",
+                          cardClass
+                        )}
+                      >
+                        <span className={cn("font-bold", isBili ? "text-pink-400" : "text-red-400")}>
+                          {isBili ? "B" : "▶"}
+                        </span>
+                        <span>{isBili ? "B站" : "YouTube"}</span>
+                      </a>
+                    );
+                  })()}
                 {profile.website && (
                   <a
                     href={profile.website}

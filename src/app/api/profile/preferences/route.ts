@@ -19,14 +19,39 @@ const partnerSchema = z.object({
   tagline: z.string().trim().max(100).optional(),
 });
 
+const optionalSafeUrl = z
+  .string()
+  .trim()
+  .max(240)
+  .refine(
+    (v) => v === "" || /^https?:\/\//i.test(v) || /^@?[a-zA-Z0-9._-]{1,80}$/.test(v),
+    "Must be an https:// URL or handle"
+  )
+  .optional();
+
 const patchSchema = z.object({
   shipModeEnabled: z.boolean().optional(),
   privateMode: z.boolean().optional(),
   linkedinHandle: z.string().trim().max(80).optional(),
   producthuntHandle: z.string().trim().max(60).optional(),
+  appstoreUrl: optionalSafeUrl,
+  jikeUrl: optionalSafeUrl,
+  xiaohongshuUrl: optionalSafeUrl,
+  youtubeUrl: optionalSafeUrl,
   activePlatforms: z
-    .array(z.enum(["github", "x", "producthunt", "linkedin"]))
-    .max(4)
+    .array(
+      z.enum([
+        "github",
+        "x",
+        "producthunt",
+        "linkedin",
+        "appstore",
+        "jike",
+        "xiaohongshu",
+        "youtube",
+      ])
+    )
+    .max(8)
     .optional(),
   showGithubHeatmap: z.boolean().optional(),
   showLaunchTrophies: z.boolean().optional(),
@@ -69,6 +94,10 @@ export async function GET() {
       privateMode: Boolean(meta.privateMode),
       linkedinHandle: meta.linkedinHandle || "",
       producthuntHandle: meta.producthuntHandle || "",
+      appstoreUrl: meta.appstoreUrl || "",
+      jikeUrl: meta.jikeUrl || "",
+      xiaohongshuUrl: meta.xiaohongshuUrl || "",
+      youtubeUrl: meta.youtubeUrl || "",
       activePlatforms: Array.isArray(meta.activePlatforms)
         ? meta.activePlatforms
         : undefined,

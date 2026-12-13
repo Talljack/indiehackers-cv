@@ -271,6 +271,18 @@ export async function getMakerByUsername(
           if (meta.producthuntHandle) {
             mapped.producthuntHandle = meta.producthuntHandle;
           }
+          if (meta.appstoreUrl) {
+            mapped.appstoreUrl = meta.appstoreUrl;
+          }
+          if (meta.jikeUrl) {
+            mapped.jikeUrl = meta.jikeUrl;
+          }
+          if (meta.xiaohongshuUrl) {
+            mapped.xiaohongshuUrl = meta.xiaohongshuUrl;
+          }
+          if (meta.youtubeUrl) {
+            mapped.youtubeUrl = meta.youtubeUrl;
+          }
           if (Array.isArray(meta.activePlatforms)) {
             mapped.activePlatforms = meta.activePlatforms;
           }
