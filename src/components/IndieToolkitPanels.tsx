@@ -566,7 +566,6 @@ export function IndieRoadmapPanel({
 
 type StackViewKey =
   | "starter"
-  | "popular"
   | "skills"
   | "mcp"
   | "design"
@@ -616,7 +615,7 @@ const STARTER_PICKS: { id: string; roleZh: string; roleEn: string }[] = [
 export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   const [view, setView] = useState<StackViewKey>("starter");
   const [skillSub, setSkillSub] = useState<SkillSubFilter>("all");
-  const [sortBy, setSortBy] = useState<"top" | "clicks" | "newest">("top");
+  const [sortBy, setSortBy] = useState<"clicks" | "top" | "newest">("clicks");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedInstallId, setCopiedInstallId] = useState<string | null>(null);
   const [allItems, setAllItems] = useState<LiveStackItem[]>(TOOLKIT_ITEMS);
@@ -650,7 +649,10 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
 
   const itemsByView = useMemo(() => {
     const sortDesc = (list: LiveStackItem[]) =>
-      [...list].sort((a, b) => getItemScore(b) - getItemScore(a));
+      [...list].sort((a, b) => {
+        const clickDiff = (b.clicks ?? 0) - (a.clicks ?? 0);
+        return clickDiff !== 0 ? clickDiff : getItemScore(b) - getItemScore(a);
+      });
     return {
       skills: sortDesc(
         allItems.filter((i) => i.category === "skills" && !isMcpItem(i))
@@ -672,7 +674,6 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { key: "starter", label: isZh ? "新手必装" : "Starter Pack", icon: Star },
-    { key: "popular", label: isZh ? "大家都在用" : "Most Used", icon: Flame },
     { key: "skills", label: isZh ? `Agent Skills (${itemsByView.skills.length})` : `Skills (${itemsByView.skills.length})`, icon: Sparkles },
     { key: "mcp", label: isZh ? `必装 MCP (${itemsByView.mcp.length})` : `MCP (${itemsByView.mcp.length})`, icon: Plug },
     { key: "design", label: isZh ? `UI 与组件 (${itemsByView.design.length})` : `Design & UI (${itemsByView.design.length})`, icon: Palette },
@@ -695,13 +696,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
 
   const filteredItems = useMemo(() => {
     if (view === "starter" || view === "channels") return [];
-    let base: LiveStackItem[] =
-      view === "popular"
-        ? [...allItems].sort((a, b) => {
-            const diff = (b.clicks ?? 0) - (a.clicks ?? 0);
-            return diff !== 0 ? diff : getItemScore(b) - getItemScore(a);
-          })
-        : itemsByView[view];
+    let base = itemsByView[view];
 
     if (view === "skills" && skillSub !== "all") {
       base = base.filter((item) => getSkillSubType(item) === skillSub);
@@ -724,8 +719,8 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         )
       : base;
 
-    const sorted = [...matched].sort((a, b) => {
-      if (view === "popular" || sortBy === "clicks") {
+    return [...matched].sort((a, b) => {
+      if (sortBy === "clicks") {
         const diff = (b.clicks ?? 0) - (a.clicks ?? 0);
         if (diff !== 0) return diff;
       }
@@ -736,9 +731,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
       }
       return getItemScore(b) - getItemScore(a);
     });
-
-    return view === "popular" ? sorted.slice(0, 20) : sorted;
-  }, [view, allItems, itemsByView, skillSub, searchQuery, sortBy]);
+  }, [view, itemsByView, skillSub, searchQuery, sortBy]);
 
   const starterCards = useMemo(() => {
     const byId = new Map(allItems.map((i) => [i.id, i]));
@@ -749,7 +742,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   }, [allItems]);
 
   const overviewGroups: {
-    key: Exclude<StackViewKey, "starter" | "popular" | "channels">;
+    key: Exclude<StackViewKey, "starter" | "channels">;
     titleZh: string;
     titleEn: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -1004,19 +997,6 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
           <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-0.5 text-[11px] font-semibold dark:border-white/10 dark:bg-white/[0.03]">
             <button
               type="button"
-              onClick={() => setSortBy("top")}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
-                sortBy === "top"
-                  ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
-                  : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
-              )}
-            >
-              <Star className="h-3 w-3" />
-              <span>{isZh ? "综合推荐" : "Recommended"}</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setSortBy("clicks")}
               className={cn(
                 "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
@@ -1027,6 +1007,19 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
             >
               <Flame className="h-3 w-3" />
               <span>{isZh ? "大家点最多" : "Most Clicked"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy("top")}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
+                sortBy === "top"
+                  ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+              )}
+            >
+              <Star className="h-3 w-3" />
+              <span>{isZh ? "综合推荐" : "Recommended"}</span>
             </button>
             <button
               type="button"
