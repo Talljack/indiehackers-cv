@@ -282,6 +282,8 @@ export function DashboardClient() {
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const [githubPreviewVer, setGithubPreviewVer] = useState(0);
+  const [copiedHeatmapMd, setCopiedHeatmapMd] = useState(false);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(!supabaseReady);
@@ -1380,11 +1382,23 @@ export function DashboardClient() {
             publicRepos: data.publicRepos,
             totalStars: data.totalStars,
             contributionsLastYear: data.estimatedContributions,
+            currentStreak: data.streakStats?.currentStreak ?? prev.githubStats.currentStreak,
+            longestStreak: data.streakStats?.longestStreak ?? prev.githubStats.longestStreak,
+            activeDays: data.streakStats?.activeDays ?? prev.githubStats.activeDays,
           },
         }));
+        setGithubPreviewVer((v) => v + 1);
+        const streakPart =
+          data.streakStats?.currentStreak > 0
+            ? isZh
+              ? ` · 🔥 连更 ${data.streakStats.currentStreak} 天`
+              : ` · 🔥 ${data.streakStats.currentStreak}d streak`
+            : "";
         setGithubMsg({
           type: "ok",
-          text: `Synced @${data.username}: ${data.publicRepos} public repos, ${data.totalStars} stars.`,
+          text: isZh
+            ? `已同步并实时生效：@${data.username} · 近一年 ${Number(data.estimatedContributions || 0).toLocaleString("en-US")} 次提交${streakPart} · ${data.publicRepos} 仓库 · ${data.totalStars} Stars`
+            : `Synced & live: @${data.username} · ${Number(data.estimatedContributions || 0).toLocaleString("en-US")} contribs (1y)${streakPart} · ${data.publicRepos} repos · ${data.totalStars} stars`,
         });
       }
     } catch {
@@ -4056,6 +4070,51 @@ export function DashboardClient() {
                 )}
               >
                 {githubMsg.text}
+              </div>
+            )}
+
+            {(profile.githubHandle || githubMsg?.type === "ok") && profile.username && (
+              <div className="mt-4 space-y-2.5 border-t border-white/[0.06] pt-4">
+                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#09090d]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/badge/${encodeURIComponent(profile.username)}/heatmap?v=${githubPreviewVer}`}
+                    alt={`@${profile.githubHandle || profile.username} GitHub Proof-of-Work Heatmap`}
+                    className="h-auto w-full"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/${profile.username}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-400 px-3 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-300"
+                  >
+                    <span>{isZh ? "去主页看效果" : "View on My Page"}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const md = `[![GitHub Proof-of-Work](https://indiehackers.cv/api/badge/${encodeURIComponent(profile.username)}/heatmap)](https://indiehackers.cv/${encodeURIComponent(profile.username)})`;
+                      await navigator.clipboard?.writeText(md);
+                      setCopiedHeatmapMd(true);
+                      setTimeout(() => setCopiedHeatmapMd(false), 1800);
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-zinc-200 transition-colors hover:bg-white/10"
+                  >
+                    {copiedHeatmapMd ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>{isZh ? "已复制 README 代码" : "Copied Markdown"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>{isZh ? "复制 GitHub README 嵌入代码" : "Copy README Embed"}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             )}
           </form>
