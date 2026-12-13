@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -55,6 +55,7 @@ import { AuthPanel } from "@/components/AuthPanel";
 import { StoryCuratorStudio } from "@/components/StoryCuratorStudio";
 import { WeeklyDigestStudio } from "@/components/WeeklyDigestStudio";
 import { LaunchTrophiesStudio } from "@/components/LaunchTrophiesStudio";
+import { LiveCardPreview } from "@/components/LiveCardPreview";
 import { ProductIcon } from "@/components/ProductIcon";
 import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
@@ -305,6 +306,10 @@ export function DashboardClient() {
   const [shipModeEnabled, setShipModeEnabled] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
   const [showClaimCard, setShowClaimCard] = useState(Boolean(claimParam));
+  const [showSecondaryLang, setShowSecondaryLang] = useState(false);
+  const [showRevenueVerify, setShowRevenueVerify] = useState(false);
+  const savingProfileRef = useRef(false);
+  const deferredProfile = useDeferredValue(profile);
   const [crossPromoEligible, setCrossPromoEligible] = useState(false);
   const [crossPromoEnabled, setCrossPromoEnabled] = useState(false);
   const [crossPromoContact, setCrossPromoContact] = useState("");
@@ -893,13 +898,23 @@ export function DashboardClient() {
           .slice(0, 2) || "IH",
       techStack: parsedStack,
       theme: isPro ? profile.theme : "minimal",
+      tagline: {
+        en: profile.tagline.en.trim() || profile.tagline.zh.trim(),
+        zh: profile.tagline.zh.trim() || profile.tagline.en.trim(),
+      },
+      bio: {
+        en: profile.bio.en.trim() || profile.bio.zh.trim(),
+        zh: profile.bio.zh.trim() || profile.bio.en.trim(),
+      },
       totalMrr: nextMrr,
       mrrHistory: [
-        ...profile.mrrHistory.slice(0, 5),
+        ...profile.mrrHistory.filter((h) => h.month !== "Now").slice(-5),
         { month: "Now", mrr: nextMrr },
       ],
     };
 
+    if (savingProfileRef.current) return;
+    savingProfileRef.current = true;
     setProfile(updated);
 
     try {
@@ -1056,6 +1071,7 @@ export function DashboardClient() {
           }
 
           if (productsErr) {
+            savingProfileRef.current = false;
             setSaveMsg({
               type: "err",
               text: isZh
@@ -1077,12 +1093,22 @@ export function DashboardClient() {
               .in("id", idsToDelete);
           }
 
-          setSavedSnapshot(JSON.stringify(updated));
+          const syncedProfile: MakerProfile = {
+            ...updated,
+            products: updated.products.map((p) => ({ ...p })),
+          };
+          setProfile(syncedProfile);
+          setSavedSnapshot(JSON.stringify(syncedProfile));
+          savingProfileRef.current = false;
           setSaveMsg({
             type: "ok",
             text: isZh
-              ? `已发布到 Supabase 云端！所有人现在都可以访问 indiehackers.cv/${updated.username}`
-              : `Published to Supabase cloud! Publicly live at indiehackers.cv/${updated.username}`,
+              ? privateMode
+                ? "已保存到云端（当前为仅自己可见私密模式）"
+                : `已保存到云端！你的名片 indiehackers.cv/${updated.username} 已实时更新`
+              : privateMode
+                ? "Saved to cloud (Private Mode active)."
+                : `Saved to cloud! Live at indiehackers.cv/${updated.username}`,
           });
         }
       } else {
@@ -1096,9 +1122,21 @@ export function DashboardClient() {
       }
     }
 
+    savingProfileRef.current = false;
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 2000);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void handleSave();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const handleSignOut = async () => {
     const supabase = createClient();
@@ -1835,7 +1873,7 @@ export function DashboardClient() {
 
   return (
     <div className="min-h-screen bg-[#050507] text-zinc-100">
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="min-w-0">
@@ -2492,9 +2530,12 @@ export function DashboardClient() {
         </div>
       )}
 
-      {/* Tab 1: Profile & Theme */}
+      {/* Tab 1: My Page (Profile + Products) with Left Editor & Right Sticky Live Card Preview */}
+      {(activeTab === "profile" || activeTab === "products") && (
+        <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0">
       {activeTab === "profile" && (
-        <div className="mt-6 grid gap-5 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 sm:grid-cols-2">
+        <div className="grid gap-5 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 sm:grid-cols-2">
           {/* 1-Click GitHub Full CV Auto-Import */}
           <div className="sm:col-span-2 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.05] p-4">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -2655,9 +2696,24 @@ export function DashboardClient() {
 
           <div className="sm:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-semibold text-zinc-400">
-                {dict.dashboard.taglineLabel} (EN / 中文)
-              </label>
+              <div className="flex items-center gap-2">
+                <label className="block text-xs font-semibold text-zinc-400">
+                  {dict.dashboard.taglineLabel}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowSecondaryLang((v) => !v)}
+                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-zinc-400 transition-colors hover:text-white"
+                >
+                  {showSecondaryLang
+                    ? isZh
+                      ? "收起英文版"
+                      : "Hide Chinese"
+                    : isZh
+                      ? "+ 补充英文版"
+                      : "+ Add Chinese"}
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={handleAiPolish}
@@ -2671,69 +2727,141 @@ export function DashboardClient() {
                 )}
                 <span>
                   {isZh
-                    ? "AI 一键润色双语简介 (DeepSeek)"
-                    : "AI Polish Bilingual Bio (DeepSeek)"}
+                    ? "AI 一键润色双语简介"
+                    : "AI Polish Bilingual Bio"}
                 </span>
               </button>
             </div>
             {aiNotice && (
               <p className="mt-1.5 text-xs text-emerald-400">{aiNotice}</p>
             )}
-            <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-              <input
-                type="text"
-                value={profile.tagline.en}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    tagline: { ...profile.tagline, en: e.target.value },
-                  })
-                }
-                placeholder="English tagline"
-                className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
-              />
-              <input
-                type="text"
-                value={profile.tagline.zh}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    tagline: { ...profile.tagline, zh: e.target.value },
-                  })
-                }
-                placeholder="中文一句话简介"
-                className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
-              />
+            <div className={cn("mt-1.5 grid gap-2", showSecondaryLang && "sm:grid-cols-2")}>
+              {isZh ? (
+                <>
+                  <input
+                    type="text"
+                    value={profile.tagline.zh}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        tagline: { ...profile.tagline, zh: e.target.value },
+                      })
+                    }
+                    placeholder="一句话介绍你在做什么（英文留空会自动复用）"
+                    className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                  />
+                  {showSecondaryLang && (
+                    <input
+                      type="text"
+                      value={profile.tagline.en}
+                      onChange={(e) =>
+                        setProfile({
+                          ...profile,
+                          tagline: { ...profile.tagline, en: e.target.value },
+                        })
+                      }
+                      placeholder="English tagline (optional)"
+                      className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    value={profile.tagline.en}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        tagline: { ...profile.tagline, en: e.target.value },
+                      })
+                    }
+                    placeholder="One-line tagline"
+                    className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                  />
+                  {showSecondaryLang && (
+                    <input
+                      type="text"
+                      value={profile.tagline.zh}
+                      onChange={(e) =>
+                        setProfile({
+                          ...profile,
+                          tagline: { ...profile.tagline, zh: e.target.value },
+                        })
+                      }
+                      placeholder="中文一句话简介（选填）"
+                      className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    />
+                  )}
+                </>
+              )}
             </div>
           </div>
 
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-zinc-400">
-              {dict.dashboard.bioLabel} (EN / 中文)
+              {dict.dashboard.bioLabel}
             </label>
-            <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-              <textarea
-                rows={3}
-                value={profile.bio.en}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    bio: { ...profile.bio, en: e.target.value },
-                  })
-                }
-                className="rounded-xl border border-white/10 bg-black/50 p-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
-              />
-              <textarea
-                rows={3}
-                value={profile.bio.zh}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    bio: { ...profile.bio, zh: e.target.value },
-                  })
-                }
-                className="rounded-xl border border-white/10 bg-black/50 p-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
-              />
+            <div className={cn("mt-1.5 grid gap-2", showSecondaryLang && "sm:grid-cols-2")}>
+              {isZh ? (
+                <>
+                  <textarea
+                    rows={3}
+                    value={profile.bio.zh}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        bio: { ...profile.bio, zh: e.target.value },
+                      })
+                    }
+                    placeholder="简短介绍你的背景、专注方向或目前在做的产品..."
+                    className="rounded-xl border border-white/10 bg-black/50 p-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                  />
+                  {showSecondaryLang && (
+                    <textarea
+                      rows={3}
+                      value={profile.bio.en}
+                      onChange={(e) =>
+                        setProfile({
+                          ...profile,
+                          bio: { ...profile.bio, en: e.target.value },
+                        })
+                      }
+                      placeholder="English bio (optional)"
+                      className="rounded-xl border border-white/10 bg-black/50 p-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <textarea
+                    rows={3}
+                    value={profile.bio.en}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        bio: { ...profile.bio, en: e.target.value },
+                      })
+                    }
+                    placeholder="Short bio about what you build..."
+                    className="rounded-xl border border-white/10 bg-black/50 p-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                  />
+                  {showSecondaryLang && (
+                    <textarea
+                      rows={3}
+                      value={profile.bio.zh}
+                      onChange={(e) =>
+                        setProfile({
+                          ...profile,
+                          bio: { ...profile.bio, zh: e.target.value },
+                        })
+                      }
+                      placeholder="中文简介（选填）"
+                      className="rounded-xl border border-white/10 bg-black/50 p-3 text-sm text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    />
+                  )}
+                </>
+              )}
             </div>
           </div>
 
@@ -3668,6 +3796,16 @@ export function DashboardClient() {
           </button>
         </div>
       )}
+          </div>
+          <LiveCardPreview
+            profile={deferredProfile}
+            isZh={isZh}
+            privateMode={privateMode}
+            shipModeEnabled={shipModeEnabled}
+            isDirty={isDirty}
+          />
+        </div>
+      )}
 
       {/* Tab 2: Proof & Trophies (Launch Trophies + GitHub Heatmap + Revenue Verification; Ownership Claim hidden unless opened from Settings or ?claim=) */}
       {activeTab === "verify" && (
@@ -3884,21 +4022,52 @@ export function DashboardClient() {
 
           <LaunchTrophiesStudio isZh={isZh} />
 
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-5">
           <form
             onSubmit={handleVerifyStripe}
             className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <ShieldCheck className="h-5 w-5 text-emerald-400" />
-              <h2>
-                {isZh
-                  ? "多平台收入核验（只读 API Key）"
-                  : "Revenue Verification (Read-Only API Key)"}
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <ShieldCheck className="h-5 w-5 text-emerald-400" />
+                  <h2>
+                    {isZh
+                      ? "收入验真（选填 · 已有真实收入再接入）"
+                      : "Revenue Verification (Optional · Connect When Earning)"}
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {isZh
+                    ? "支持 Stripe / Lemon Squeezy / Polar / Paddle / RevenueCat / Creem 只读 Key，不存账单明细。"
+                    : "Supports read-only keys for Stripe, Lemon Squeezy, Polar, Paddle, RevenueCat & Creem."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRevenueVerify((v) => !v)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-zinc-200 transition-colors hover:border-emerald-500/40 hover:text-white"
+              >
+                <span>
+                  {showRevenueVerify
+                    ? isZh
+                      ? "收起"
+                      : "Collapse"
+                    : isZh
+                      ? "展开接入 Key"
+                      : "Connect Key"}
+                </span>
+                {showRevenueVerify ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            {showRevenueVerify && (
+            <div>
+            <div className="mt-4 flex flex-wrap gap-1.5">
               {(
                 [
                   ["stripe", "Stripe"],
@@ -4023,6 +4192,8 @@ export function DashboardClient() {
               >
                 {stripeMsg.text}
               </div>
+            )}
+            </div>
             )}
           </form>
 
