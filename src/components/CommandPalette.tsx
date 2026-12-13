@@ -671,11 +671,11 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 pt-[6vh] backdrop-blur-sm sm:px-4 sm:pt-[10vh] dark:bg-black/75"
+      className="fixed inset-0 z-[100] flex min-h-dvh items-start justify-center bg-black/60 px-3 pt-[4dvh] backdrop-blur-sm sm:px-4 sm:pt-[10vh] dark:bg-black/75"
       onClick={() => setOpen(false)}
     >
       <div
-        className={`flex max-h-[86vh] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 transition-all dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80 ${
+        className={`flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 transition-all dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80 ${
           wideDrawer && mode === "agent" ? "max-w-4xl" : "max-w-2xl"
         }`}
         onClick={(e) => e.stopPropagation()}

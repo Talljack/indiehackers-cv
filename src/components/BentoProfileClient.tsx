@@ -1759,11 +1759,11 @@ export function BentoProfileClient({
       {/* Tactile X Share Card Modal */}
       {shareModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           onClick={() => setShareModalOpen(false)}
         >
           <div
-            className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 bg-[#0C0C11] p-6 text-white shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0C0C11] p-5 text-white shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -1894,12 +1894,12 @@ export function BentoProfileClient({
       {/* Direct Business Inquiry Modal (Hire / Acquire / Sponsor / Collab) */}
       {contactModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           onClick={() => setContactModalOpen(false)}
         >
           <form
             onSubmit={handleSendInquiry}
-            className="w-full max-w-lg rounded-3xl border border-white/15 bg-[#0C0C11] p-6 text-white shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/15 bg-[#0C0C11] p-5 text-white shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

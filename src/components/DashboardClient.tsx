@@ -1770,9 +1770,9 @@ export function DashboardClient() {
       ? `/dashboard?claim=${encodeURIComponent(claimParam)}`
       : "/dashboard";
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/80 p-4 backdrop-blur-md">
         <div
-          className="relative w-full max-w-md rounded-3xl border border-white/15 bg-[#0B0B0F] p-6 text-zinc-100 shadow-2xl"
+          className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-[#0B0B0F] p-6 text-zinc-100 shadow-2xl"
           role="dialog"
           aria-modal="true"
           aria-label={isZh ? "登录进入 Maker Studio" : "Sign in to Maker Studio"}
@@ -4902,14 +4902,14 @@ export function DashboardClient() {
       {/* Centered Sign-In Modal */}
       {authModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/75 p-4 backdrop-blur-md"
           onClick={() => setAuthModalOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label={isZh ? "登录 indiehackers.cv" : "Sign in to indiehackers.cv"}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-white/15 bg-[#0C0C11] p-6 shadow-2xl"
+            className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-[#0C0C11] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between gap-3">
