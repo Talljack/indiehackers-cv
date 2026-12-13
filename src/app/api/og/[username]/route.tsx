@@ -617,12 +617,17 @@ export async function GET(
                         <div
                           style={{
                             display: "flex",
-                            fontSize: "20px",
+                            fontSize: "17px",
                             fontWeight: 700,
+                            lineHeight: 1.2,
                             color: "#FAFAFA",
+                            whiteSpace: "nowrap",
                           }}
                         >
-                          {safeText(prod.name, prod.name).slice(0, 18)}
+                          {(() => {
+                            const full = safeText(prod.name, prod.name);
+                            return full.length > 22 ? `${full.slice(0, 21)}…` : full;
+                          })()}
                         </div>
                       </div>
                       <span

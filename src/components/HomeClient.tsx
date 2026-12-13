@@ -862,18 +862,30 @@ export function HomeClient({
         <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           {directoryMode === "projects" ? (
             <div className="flex flex-wrap items-center gap-2">
-              {(
-                [
+              {(() => {
+                const verifiedProjectCount = allProjects.filter(
+                  (item) => item.maker.revenueSource !== "public_reported"
+                ).length;
+                const projectPills: [ProjectMrrFilter, string][] = [
                   ["all", isZh ? `全部项目 (${allProjects.length})` : `All (${allProjects.length})`],
-                  ["verified", isZh ? "✓ API 验真" : "✓ API Verified"],
+                  ...(verifiedProjectCount > 0
+                    ? ([
+                        [
+                          "verified",
+                          isZh
+                            ? `✓ API 验真 (${verifiedProjectCount})`
+                            : `✓ API Verified (${verifiedProjectCount})`,
+                        ],
+                      ] as [ProjectMrrFilter, string][])
+                    : []),
                   ["1k_5k", "$1k – $5k/mo"],
                   ["5k_20k", "$5k – $20k/mo"],
                   ["20k_plus", "$20k+/mo"],
                   ["ai", isZh ? "AI 工具" : "AI Tools"],
                   ["exits", isZh ? "已出售" : "Exited"],
                   ["saved", isZh ? `★ 收藏 (${savedProjects.length})` : `★ Saved (${savedProjects.length})`],
-                ] as const
-              ).map(([key, label]) => (
+                ];
+                return projectPills.map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
@@ -887,20 +899,31 @@ export function HomeClient({
                 >
                   {label}
                 </button>
-              ))}
+              ));
+              })()}
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              {(
-                [
+              {(() => {
+                const verifiedMakerCount = makers.filter(
+                  (m) => m.revenueSource !== "public_reported"
+                ).length;
+                const forSaleCount = makers.filter((m) =>
+                  m.products.some((p) => p.forSale && !p.hidden)
+                ).length;
+                const makerPills: [FilterMode, string][] = [
                   ["all", dict.home.filterAll],
                   ["curated", dict.home.filterCurated],
-                  ["verified", dict.home.filterVerified],
+                  ...(verifiedMakerCount > 0
+                    ? ([["verified", dict.home.filterVerified]] as [FilterMode, string][])
+                    : []),
                   ["exits", dict.home.filterExits],
                   ["hire", locale === "zh" ? "可接单 / 联创" : "Hire / Collab"],
-                  ["for_sale", locale === "zh" ? "项目待售" : "For Sale"],
-                ] as const
-              ).map(([key, label]) => (
+                  ...(forSaleCount > 0
+                    ? ([["for_sale", locale === "zh" ? "项目待售" : "For Sale"]] as [FilterMode, string][])
+                    : []),
+                ];
+                return makerPills.map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
@@ -914,7 +937,8 @@ export function HomeClient({
                 >
                   {label}
                 </button>
-              ))}
+              ));
+              })()}
             </div>
           )}
 
