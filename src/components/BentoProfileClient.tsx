@@ -15,6 +15,7 @@ import {
   GitCommitHorizontal,
   Globe,
   Image as ImageIcon,
+  LayoutDashboard,
   Loader2,
   Mail,
   MapPin,
@@ -711,6 +712,19 @@ export function BentoProfileClient({
                         : "Contact"}
               </span>
             </button>
+
+            <Link
+              href="/dashboard"
+              aria-label={isZh ? "进入工作台管理主页与认证" : "Open Dashboard Studio"}
+              title={isZh ? "进入工作台（编辑主页 / 认证 / 战绩墙）" : "Open Dashboard Studio"}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors hover:border-emerald-500/50",
+                cardClass
+              )}
+            >
+              <LayoutDashboard className="h-3.5 w-3.5 text-emerald-500" />
+              <span>{isZh ? "工作台" : "Dashboard"}</span>
+            </Link>
 
             <button
               type="button"

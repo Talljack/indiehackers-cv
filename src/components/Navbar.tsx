@@ -5,13 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Languages,
+  LayoutDashboard,
   LogIn,
   Menu,
   Moon,
   Search,
   Sparkles,
   Sun,
-  User,
   X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -187,29 +187,21 @@ export function Navbar() {
             </button>
           )}
 
-          {userEmail && (
-            <Link
-              href="/dashboard"
-              aria-label={locale === "zh" ? "打开工作台" : "Open Studio"}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-emerald-400 shadow-sm sm:hidden dark:bg-emerald-400 dark:text-zinc-950"
-            >
-              <User className="h-3.5 w-3.5" />
-            </Link>
-          )}
-
           <Link
             href="/dashboard"
-            className="hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-950 px-3 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 sm:inline-flex dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
+            aria-label={locale === "zh" ? "打开工作台" : "Open Dashboard"}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-950 px-2.5 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 sm:px-3 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
           >
             {userEmail ? (
               <>
-                <User className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
-                <span>{locale === "zh" ? "工作台" : "Studio"}</span>
+                <LayoutDashboard className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
+                <span>{locale === "zh" ? "工作台" : "Dashboard"}</span>
               </>
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
-                <span>{dict.nav.claimCta}</span>
+                <span className="hidden sm:inline">{dict.nav.claimCta}</span>
+                <span className="sm:hidden">{locale === "zh" ? "工作台" : "Studio"}</span>
               </>
             )}
           </Link>
@@ -288,8 +280,8 @@ export function Navbar() {
             >
               {userEmail ? (
                 <>
-                  <User className="h-3.5 w-3.5" />
-                  <span>{locale === "zh" ? "进入工作台" : "Studio"}</span>
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  <span>{locale === "zh" ? "进入工作台" : "Dashboard"}</span>
                 </>
               ) : (
                 <>
