@@ -10,7 +10,6 @@ import {
   Menu,
   Moon,
   Search,
-  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -192,18 +191,8 @@ export function Navbar() {
             aria-label={locale === "zh" ? "打开工作台" : "Open Dashboard"}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-950 px-2.5 text-xs font-bold text-white shadow-sm outline-none transition-all hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-emerald-500/60 sm:px-3 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.3)] dark:hover:bg-emerald-300"
           >
-            {userEmail ? (
-              <>
-                <LayoutDashboard className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
-                <span>{locale === "zh" ? "工作台" : "Dashboard"}</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
-                <span className="hidden sm:inline">{dict.nav.claimCta}</span>
-                <span className="sm:hidden">{locale === "zh" ? "工作台" : "Studio"}</span>
-              </>
-            )}
+            <LayoutDashboard className="h-3.5 w-3.5 text-emerald-400 dark:text-zinc-950" />
+            <span>{locale === "zh" ? "工作台" : "Dashboard"}</span>
           </Link>
 
           <button
@@ -278,17 +267,8 @@ export function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 text-xs font-bold text-white dark:bg-emerald-400 dark:text-zinc-950"
             >
-              {userEmail ? (
-                <>
-                  <LayoutDashboard className="h-3.5 w-3.5" />
-                  <span>{locale === "zh" ? "进入工作台" : "Dashboard"}</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{dict.nav.claimCta}</span>
-                </>
-              )}
+              <LayoutDashboard className="h-3.5 w-3.5" />
+              <span>{locale === "zh" ? "进入工作台" : "Dashboard"}</span>
             </Link>
           </div>
         </div>
