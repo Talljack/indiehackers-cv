@@ -46,9 +46,12 @@ function classifyReferrer(raw?: string): string {
       return "Search Engine";
     }
     if (host.includes("v2ex.com")) return "V2EX";
-    if (host.includes("okjike.com") || host.includes("xiaohongshu.com")) {
-      return "Jike / Xiaohongshu";
-    }
+    if (host.includes("okjike.com")) return "Jike / 即刻";
+    if (host.includes("xiaohongshu.com") || host.includes("xhslink.com")) return "Xiaohongshu / 小红书";
+    if (host.includes("linkedin.com")) return "LinkedIn";
+    if (host.includes("youtube.com") || host.includes("youtu.be")) return "YouTube";
+    if (host.includes("bilibili.com") || host.includes("b23.tv")) return "Bilibili / B站";
+    if (host.includes("apps.apple.com")) return "App Store";
     if (host.includes("news.ycombinator.com")) return "Hacker News";
     if (host.includes("reddit.com")) return "Reddit";
     if (host.includes("producthunt.com")) return "Product Hunt";

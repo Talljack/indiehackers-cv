@@ -72,9 +72,12 @@ export async function deletePrivateJson(path: string): Promise<boolean> {
 
 function getVaultKey(): Buffer {
   const secret =
-    process.env.ENCRYPTION_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    "indiehackers-cv-fallback-key";
+    process.env.ENCRYPTION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) {
+    throw new Error(
+      "Vault encryption requires ENCRYPTION_SECRET or SUPABASE_SERVICE_ROLE_KEY."
+    );
+  }
   return createHash("sha256").update(secret).digest();
 }
 

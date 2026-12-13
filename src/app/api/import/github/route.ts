@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireSignedInUser } from "@/lib/auth-guard";
 import { slugifyUsername } from "@/lib/utils";
 
 interface GhUser {
@@ -39,6 +40,9 @@ function normalizeUrl(raw?: string | null): string | undefined {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireSignedInUser("Please sign in to import from GitHub.");
+  if (!auth.ok) return auth.response;
+
   const { searchParams } = new URL(request.url);
   const rawUsername = (searchParams.get("username") || "").trim().replace(/^@/, "");
 

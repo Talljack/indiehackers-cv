@@ -5522,6 +5522,17 @@ export function DashboardClient() {
                 <ImageIcon className="h-3.5 w-3.5" />
                 <span>{dict.dashboard.openImage}</span>
               </a>
+              <a
+                href={`/api/og/${encodeURIComponent(profile.username || "maker")}?ratio=3x4&lang=${isZh ? "zh" : "en"}`}
+                download={`${profile.username || "maker"}-vertical-card.png`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={markShared}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isZh ? "3:4 小红书/即刻竖版" : "3:4 Vertical Card"}</span>
+              </a>
               <button
                 type="button"
                 onClick={postToX}

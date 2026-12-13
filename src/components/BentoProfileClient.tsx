@@ -405,7 +405,9 @@ export function BentoProfileClient({
   }
 
   const activeTheme: ProfileTheme =
-    themeOverride ?? (siteTheme === "light" ? "minimal" : "terminal");
+    themeOverride ??
+    profile.theme ??
+    (siteTheme === "light" ? "minimal" : "terminal");
   const isDark = activeTheme === "terminal";
   const isPaper = activeTheme === "paper";
 
@@ -842,6 +844,14 @@ export function BentoProfileClient({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="X / Twitter"
+                    onClick={() =>
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: "social:x",
+                        targetLabel: `𝕏 X (@${profile.xHandle})`,
+                      })
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-emerald-500/40",
                       cardClass
@@ -859,6 +869,14 @@ export function BentoProfileClient({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Product Hunt"
+                    onClick={() =>
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: "social:producthunt",
+                        targetLabel: `P Product Hunt (@${profile.producthuntHandle})`,
+                      })
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-orange-500/45",
                       cardClass
@@ -876,6 +894,14 @@ export function BentoProfileClient({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="LinkedIn"
+                    onClick={() =>
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: "social:linkedin",
+                        targetLabel: `in LinkedIn (${profile.linkedinHandle})`,
+                      })
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-sky-500/45",
                       cardClass
@@ -893,6 +919,14 @@ export function BentoProfileClient({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="GitHub"
+                    onClick={() =>
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: "social:github",
+                        targetLabel: `GH GitHub (${profile.githubHandle})`,
+                      })
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-emerald-500/40",
                       cardClass
@@ -911,6 +945,14 @@ export function BentoProfileClient({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="App Store"
+                    onClick={() =>
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: "social:appstore",
+                        targetLabel: "AS App Store",
+                      })
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-blue-500/45",
                       cardClass
@@ -929,6 +971,14 @@ export function BentoProfileClient({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={isZh ? "即刻" : "Jike"}
+                    onClick={() =>
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: "social:jike",
+                        targetLabel: isZh ? "即 即刻" : "Jike",
+                      })
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-yellow-500/45",
                       cardClass
@@ -947,6 +997,14 @@ export function BentoProfileClient({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={isZh ? "小红书" : "RedNote"}
+                    onClick={() =>
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: "social:xiaohongshu",
+                        targetLabel: isZh ? "红 小红书" : "RedNote",
+                      })
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-rose-500/45",
                       cardClass
@@ -971,6 +1029,14 @@ export function BentoProfileClient({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={isBili ? "B站" : "YouTube"}
+                        onClick={() =>
+                          trackProfileEvent({
+                            username: profile.username,
+                            eventType: "product_click",
+                            targetId: isBili ? "social:bilibili" : "social:youtube",
+                            targetLabel: isBili ? "B B站" : "▶ YouTube",
+                          })
+                        }
                         className={cn(
                           "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors",
                           isBili
@@ -1178,15 +1244,9 @@ export function BentoProfileClient({
               >
                 <span>
                   {isZh
-                    ? "收入暂未公开 · 作品与代码均已验证"
-                    : "Revenue private · Proof-of-Work live"}
+                    ? "持续构建与发布 · Proof-of-Work 公开履历"
+                    : "Building & shipping live · Proof-of-Work CV"}
                 </span>
-                <Link
-                  href="/dashboard"
-                  className="shrink-0 font-semibold text-emerald-400 hover:underline"
-                >
-                  {isZh ? "验真收入 →" : "Verify MRR →"}
-                </Link>
               </div>
             </div>
           )}
@@ -1399,8 +1459,34 @@ export function BentoProfileClient({
               {activeProducts.map((product) => (
                 <div
                   key={product.id}
+                  role={product.url ? "link" : undefined}
+                  tabIndex={product.url ? 0 : undefined}
+                  onClick={() => {
+                    if (!product.url) return;
+                    trackProfileEvent({
+                      username: profile.username,
+                      eventType: "product_click",
+                      targetId: product.id,
+                      targetLabel: product.name,
+                    });
+                    window.open(product.url, "_blank", "noopener,noreferrer");
+                  }}
+                  onKeyDown={(e) => {
+                    if (!product.url) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      trackProfileEvent({
+                        username: profile.username,
+                        eventType: "product_click",
+                        targetId: product.id,
+                        targetLabel: product.name,
+                      });
+                      window.open(product.url, "_blank", "noopener,noreferrer");
+                    }
+                  }}
                   className={cn(
-                    "bento-card flex flex-col justify-between rounded-2xl border p-4.5",
+                    "bento-card flex flex-col justify-between rounded-2xl border p-4.5 transition-all",
+                    product.url && "cursor-pointer",
                     isDark
                       ? "border-white/[0.08] bg-white/[0.025] hover:border-emerald-500/35"
                       : "border-zinc-200/80 bg-zinc-50/50 hover:border-zinc-300"
@@ -1430,14 +1516,15 @@ export function BentoProfileClient({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`Visit ${product.name}`}
-                                onClick={() =>
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   trackProfileEvent({
                                     username: profile.username,
                                     eventType: "product_click",
                                     targetId: product.id,
                                     targetLabel: product.name,
-                                  })
-                                }
+                                  });
+                                }}
                                 className="opacity-50 transition-opacity hover:opacity-100"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
@@ -2005,7 +2092,16 @@ export function BentoProfileClient({
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-zinc-200 hover:bg-white/10"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Download PNG</span>
+                <span>{isZh ? "16:9 横版" : "16:9 PNG"}</span>
+              </a>
+
+              <a
+                href={`/api/og/${encodeURIComponent(profile.username)}?ratio=3x4&lang=${isZh ? "zh" : "en"}`}
+                download={`${profile.username}-vertical-3x4.png`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isZh ? "3:4 小红书/即刻竖版" : "3:4 Vertical"}</span>
               </a>
 
               <button

@@ -14,6 +14,7 @@ import {
 import { ROADMAP_GUIDES } from "@/data/roadmap-guides-index";
 import { isAdminEmail } from "@/lib/admin";
 import { recordAgentInteraction } from "@/lib/agent-logs";
+import { readPrivateJson, writePrivateJson } from "@/lib/app-store";
 import { getServiceSupabase } from "@/lib/billing";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getMergedStories, getViewerPlan } from "@/lib/stories";
@@ -718,8 +719,19 @@ export async function POST(req: NextRequest) {
     "guest";
   const ipHash = createHash("sha256").update(clientIp).digest("hex").slice(0, 16);
   const usageKey = isGuest ? `guest:${ipHash}:${today}` : `${userId}:${today}`;
+  const quotaFile = `agent-quota/${usageKey.replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
   const activeLimit = isGuest ? GUEST_DAILY_LIMIT : FREE_DAILY_LIMIT;
-  const usedBefore = dailyUsage.get(usageKey) || 0;
+  let usedBefore = dailyUsage.get(usageKey) || 0;
+  if (!isPro) {
+    const persisted = await readPrivateJson<{ count?: number } | null>(
+      quotaFile,
+      null
+    ).catch(() => null);
+    if (persisted && typeof persisted.count === "number" && persisted.count > usedBefore) {
+      usedBefore = persisted.count;
+      dailyUsage.set(usageKey, usedBefore);
+    }
+  }
 
   if (isGuest && usedBefore >= GUEST_DAILY_LIMIT) {
     return NextResponse.json(
@@ -1140,6 +1152,9 @@ export async function POST(req: NextRequest) {
               : usedBefore + 1;
           if (!isAdmin && !isOffTopicStream && !usedFallback) {
             dailyUsage.set(usageKey, usedAfter);
+            if (!isPro) {
+              void writePrivateJson(quotaFile, { count: usedAfter, updatedAt: new Date().toISOString() });
+            }
           }
 
           enqueueLog({
@@ -1314,6 +1329,9 @@ export async function POST(req: NextRequest) {
     const usedAfter = isAdmin || usedFallback ? usedBefore : usedBefore + 1;
     if (!isAdmin && !usedFallback) {
       dailyUsage.set(usageKey, usedAfter);
+      if (!isPro) {
+        void writePrivateJson(quotaFile, { count: usedAfter, updatedAt: new Date().toISOString() });
+      }
     }
 
     enqueueLog({

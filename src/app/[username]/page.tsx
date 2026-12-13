@@ -30,8 +30,11 @@ export async function generateMetadata({
     };
   }
 
-  const title = `${profile.name} (${formatMrr(profile.totalMrr)}/mo)`;
-  const description = profile.tagline.en;
+  const showPublicMrr = !profile.shipModeEnabled && profile.totalMrr > 0;
+  const title = showPublicMrr
+    ? `${profile.name} (${formatMrr(profile.totalMrr)}/mo)`
+    : `${profile.name} · Indie Maker`;
+  const description = profile.tagline.zh || profile.tagline.en || `${profile.name}'s Indie Maker CV on indiehackers.cv`;
   const ogUrl = `/api/og/${encodeURIComponent(profile.username)}`;
 
   return {
