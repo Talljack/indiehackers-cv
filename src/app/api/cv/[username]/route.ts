@@ -40,11 +40,22 @@ export async function GET(
         publicRepos: profile.githubStats.publicRepos,
         totalStars: profile.githubStats.totalStars,
       },
+      activePlatforms: profile.activePlatforms ?? null,
       links: {
         x: profile.xHandle ? `https://x.com/${profile.xHandle}` : null,
         github: profile.githubHandle
           ? `https://github.com/${profile.githubHandle}`
           : null,
+        producthunt: profile.producthuntHandle
+          ? `https://www.producthunt.com/@${profile.producthuntHandle}`
+          : null,
+        linkedin: profile.linkedinHandle
+          ? `https://www.linkedin.com/in/${profile.linkedinHandle}`
+          : null,
+        appstore: profile.appstoreUrl ?? null,
+        jike: profile.jikeUrl ?? null,
+        xiaohongshu: profile.xiaohongshuUrl ?? null,
+        youtube: profile.youtubeUrl ?? null,
         website: profile.website ?? null,
       },
       techStack: profile.techStack,

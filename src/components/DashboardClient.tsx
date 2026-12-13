@@ -692,6 +692,11 @@ export function DashboardClient() {
           githubHandle:
             prev.githubHandle === "alex" ? metaGh || "" : prev.githubHandle,
           totalMrr: prev.username === "alex" ? 0 : prev.totalMrr,
+          products:
+            prev.products.length === 1 &&
+            prev.products[0].name === "My First Micro-SaaS"
+              ? []
+              : prev.products,
         }));
         if (metaGh) {
           setGithubInput(metaGh);
@@ -1280,12 +1285,59 @@ export function DashboardClient() {
         if (Array.isArray(imp.techStack)) {
           setStackInput(imp.techStack.join(", "));
         }
-        setGithubInput(imp.githubHandle || handle);
+        const resolvedGh = imp.githubHandle || handle;
+        setGithubInput(resolvedGh);
+
+        // Also sync real 26-week heatmap & streak in the same click
+        let syncedContribs: number | null = null;
+        let syncedStreak = 0;
+        let syncedStars: number = imp.githubStats?.totalStars ?? 0;
+        try {
+          const vRes = await fetch(
+            `/api/verify/github?username=${encodeURIComponent(resolvedGh)}`
+          );
+          if (vRes.ok) {
+            const vData = await vRes.json();
+            syncedContribs = Number(vData.estimatedContributions || 0);
+            syncedStreak = Number(vData.streakStats?.currentStreak || 0);
+            if (typeof vData.totalStars === "number") syncedStars = vData.totalStars;
+            setProfile((prev) => ({
+              ...prev,
+              githubStats: {
+                ...prev.githubStats,
+                publicRepos: vData.publicRepos ?? prev.githubStats.publicRepos,
+                totalStars: vData.totalStars ?? prev.githubStats.totalStars,
+                contributionsLastYear:
+                  vData.estimatedContributions ??
+                  prev.githubStats.contributionsLastYear,
+                currentStreak:
+                  vData.streakStats?.currentStreak ??
+                  prev.githubStats.currentStreak,
+                longestStreak:
+                  vData.streakStats?.longestStreak ??
+                  prev.githubStats.longestStreak,
+                activeDays:
+                  vData.streakStats?.activeDays ?? prev.githubStats.activeDays,
+              },
+            }));
+            setGithubPreviewVer((v) => v + 1);
+          }
+        } catch {
+          // non-blocking
+        }
+
+        const heatmapPart =
+          syncedContribs !== null
+            ? isZh
+              ? `，并同步 26 周热力图（近一年 ${syncedContribs.toLocaleString("en-US")} 次提交${syncedStreak > 0 ? ` · 连更 ${syncedStreak} 天` : ""}）`
+              : ` + synced 26w heatmap (${syncedContribs.toLocaleString("en-US")} contribs/yr${syncedStreak > 0 ? ` · ${syncedStreak}d streak` : ""})`
+            : "";
+
         setImportMsg({
           type: "ok",
           text: isZh
-            ? `已从 GitHub (@${imp.githubHandle}) 一键导入头像、简介、${imp.products?.length ?? 0} 个代表项目及 ${imp.githubStats?.totalStars ?? 0} 颗 Star！点击右上角「保存并发布」即可上线。`
-            : `Imported avatar, bio, ${imp.products?.length ?? 0} top repos, and ${imp.githubStats?.totalStars ?? 0} stars from @${imp.githubHandle}! Click Save & Publish to go live.`,
+            ? `已从 GitHub (@${resolvedGh}) 导入头像、简介、${imp.products?.length ?? 0} 个代表项目及 ${syncedStars} 颗 Star${heatmapPart}！点击右上角「保存」即可上线。`
+            : `Imported avatar, bio, ${imp.products?.length ?? 0} top repos, and ${syncedStars} stars from @${resolvedGh}${heatmapPart}! Click Save to go live.`,
         });
       }
     } catch {
@@ -4631,6 +4683,35 @@ export function DashboardClient() {
             )}
           </form>
 
+          {!activePlatforms.includes("github") ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] px-6 py-4">
+              <div className="flex items-center gap-2.5">
+                <GitCommitHorizontal className="h-4 w-4 text-zinc-500" />
+                <span className="text-xs font-semibold text-zinc-400">
+                  {isZh
+                    ? "当前未启用 GitHub 阵地（如需展示 26 周代码热力图，可随时开启）"
+                    : "GitHub platform is turned off (enable anytime to display your 26-week code heatmap)"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const next: MakerPlatform[] = [...activePlatformsRef.current, "github"];
+                  activePlatformsRef.current = next;
+                  setActivePlatforms(next);
+                  setShowGithubHeatmap(true);
+                  void handleSaveProfilePreferences({
+                    activePlatforms: next,
+                    showGithubHeatmap: true,
+                  });
+                }}
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>{isZh ? "启用 GitHub 阵地" : "Enable GitHub"}</span>
+              </button>
+            </div>
+          ) : (
           <form
             onSubmit={handleSyncGithub}
             className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6"
@@ -4723,6 +4804,7 @@ export function DashboardClient() {
               </div>
             )}
           </form>
+          )}
           </div>
         </div>
       )}
