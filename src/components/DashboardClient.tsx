@@ -3515,14 +3515,14 @@ export function DashboardClient() {
                           ? `认领名人堂主页：/${claimParam || profile.username}`
                           : `Claim Curated Profile: /${claimParam || profile.username}`
                         : isZh
-                          ? "主页所有权验证（域名 Meta / GitHub Bio）"
-                          : "Profile Ownership Verification"}
+                          ? "主页所有权验证（选填 · 点亮本人认证标）"
+                          : "Profile Ownership Verification (Optional)"}
                     </h2>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
                     {isZh
-                      ? "将下方验证码添加到个人网站的 <head> 或 GitHub 简介中，即可自动完成本人核验并接管该履历。"
-                      : "Add the verification token below to your personal website <head> or GitHub bio to prove ownership and claim this CV."}
+                      ? "仅在需要「本人已认证」徽章或认领已有主页时填写，不验证不影响正常使用。"
+                      : "Optional — only needed for a Verified Owner badge or claiming an existing curated page."}
                   </p>
                 </div>
                 <button
@@ -3590,39 +3590,108 @@ export function DashboardClient() {
                   : claimInfo.bioSnippet}
               </div>
 
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                {claimMethod === "meta_tag" && (
-                  <input
-                    type="url"
-                    value={claimTargetUrl}
-                    onChange={(e) => setClaimTargetUrl(e.target.value)}
-                    placeholder="https://yourdomain.com"
-                    className="h-10 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
-                  />
+              <ol className="mt-3 space-y-1 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 text-[11px] leading-relaxed text-zinc-400">
+                {claimMethod === "github_bio" ? (
+                  <>
+                    <li>
+                      <strong className="text-zinc-200">{isZh ? "第 1 步：" : "Step 1: "}</strong>
+                      {isZh
+                        ? "点右上角按钮复制验证码（或复制 indiehackers.cv/你的用户名）。"
+                        : "Copy the verification token above."}
+                    </li>
+                    <li>
+                      <strong className="text-zinc-200">{isZh ? "第 2 步：" : "Step 2: "}</strong>
+                      {isZh ? "打开 " : "Open "}
+                      <a
+                        href="https://github.com/settings/profile"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-emerald-400 underline hover:text-emerald-300"
+                      >
+                        github.com/settings/profile
+                      </a>
+                      {isZh
+                        ? "，贴进 Bio（简介）或 URL（个人网站）栏并保存（验证完可删掉）。"
+                        : ", paste into your Bio or URL field and save (safe to remove afterward)."}
+                    </li>
+                    <li>
+                      <strong className="text-zinc-200">{isZh ? "第 3 步：" : "Step 3: "}</strong>
+                      {isZh
+                        ? "在下方输入你的 GitHub 用户名，点击「立即验证所有权」。"
+                        : "Enter your GitHub username below and click Verify Ownership."}
+                    </li>
+                  </>
+                ) : claimMethod === "meta_tag" ? (
+                  <>
+                    <li>
+                      <strong className="text-zinc-200">{isZh ? "第 1 步：" : "Step 1: "}</strong>
+                      {isZh
+                        ? "复制上方 <meta> 标签，放到你官网首页 HTML 的 <head> 里并部署上线。"
+                        : "Paste the <meta> tag above into your homepage <head> and deploy."}
+                    </li>
+                    <li>
+                      <strong className="text-zinc-200">{isZh ? "第 2 步：" : "Step 2: "}</strong>
+                      {isZh
+                        ? "在下方输入你的网站首页地址（如 https://yourdomain.com），点击验证。"
+                        : "Enter your homepage URL below and click Verify Ownership."}
+                    </li>
+                  </>
+                ) : (
+                  <li>
+                    <strong className="text-zinc-200">{isZh ? "操作说明：" : "How to verify: "}</strong>
+                    {isZh
+                      ? "把上方链接或验证码放进你的 X (Twitter) 个人简介后点击验证即可。"
+                      : "Add the snippet above to your X (Twitter) bio and click Verify Ownership."}
+                  </li>
                 )}
-                {claimMethod === "github_bio" && (
-                  <input
-                    type="text"
-                    value={claimGithub}
-                    onChange={(e) => setClaimGithub(e.target.value)}
-                    placeholder="your-github-username"
-                    className="h-10 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
-                  />
+              </ol>
+
+              <div className="mt-3.5">
+                {claimMethod !== "x_bio" && (
+                  <label className="mb-1.5 block font-mono text-[11px] font-semibold text-zinc-300">
+                    {claimMethod === "meta_tag"
+                      ? isZh
+                        ? "你的官网首页地址"
+                        : "Your Website Homepage URL"
+                      : isZh
+                        ? "你的 GitHub 用户名（不要填网址，只需用户名）"
+                        : "Your GitHub Username (handle only)"}
+                  </label>
                 )}
-                <button
-                  type="submit"
-                  disabled={claimLoading}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
-                >
-                  {claimLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <ShieldCheck className="h-3.5 w-3.5" />
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  {claimMethod === "meta_tag" && (
+                    <input
+                      type="url"
+                      value={claimTargetUrl}
+                      onChange={(e) => setClaimTargetUrl(e.target.value)}
+                      placeholder="https://yourdomain.com"
+                      className="h-10 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    />
                   )}
-                  <span>
-                    {isZh ? "立即验证所有权" : "Verify Ownership"}
-                  </span>
-                </button>
+                  {claimMethod === "github_bio" && (
+                    <input
+                      type="text"
+                      value={claimGithub}
+                      onChange={(e) => setClaimGithub(e.target.value)}
+                      placeholder="例如：Talljack"
+                      className="h-10 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    />
+                  )}
+                  <button
+                    type="submit"
+                    disabled={claimLoading}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+                  >
+                    {claimLoading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {isZh ? "立即验证所有权" : "Verify Ownership"}
+                    </span>
+                  </button>
+                </div>
               </div>
 
               {claimMsg && (
