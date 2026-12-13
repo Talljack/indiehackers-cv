@@ -41,6 +41,9 @@ const BLOCKED_HOSTS = new Set([
   "nytimes.com",
   "techcrunch.com",
   "substack.com",
+  "huggingface.co",
+  "replicate.com",
+  "colab.research.google.com",
 ]);
 
 const CODE_HOST_RE = /^(github\.com|gitlab\.com|codeberg\.org|npmjs\.com|pypi\.org|crates\.io)$/i;
@@ -157,8 +160,9 @@ async function fetchHnQuery(
         );
       const isCodeRepo = CODE_HOST_RE.test(host);
 
-      // Skip pure open-source code repos unless the launch explicitly discusses revenue/paid monetization
-      if (isCodeRepo && !hasStrongMonetization && !hasProvenRevenue) continue;
+      // Skip pure open-source code repos AND Day-1 launches without explicit proven revenue
+      if (isCodeRepo && !hasProvenRevenue) continue;
+      if (!hasProvenRevenue) continue;
 
       // Strongly favor proven-profitable indie products over unpriced Day-1 launches or OSS repos
       let score =
@@ -196,63 +200,27 @@ async function fetchHnQuery(
 }
 
 async function fetchHnCandidates(): Promise<Candidate[]> {
-  const since60d = Math.floor(Date.now() / 1000) - 60 * 24 * 60 * 60;
-  const since14d = Math.floor(Date.now() / 1000) - 14 * 24 * 60 * 60;
-  const [mrrShow, profitShow, saasShow, pricingShow, stripeShow, customersShow, subShow, generalShow] =
-    await Promise.all([
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=MRR&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
-        "Show HN (MRR)",
-        55
-      ),
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=profitable&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
-        "Show HN (Profitable)",
-        50
-      ),
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=SaaS&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
-        "Show HN (SaaS)",
-        25
-      ),
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=pricing&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
-        "Show HN (Pricing)",
-        25
-      ),
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=Stripe&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
-        "Show HN (Stripe)",
-        25
-      ),
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=customers&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
-        "Show HN (Customers)",
-        35
-      ),
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=subscription&numericFilters=points>8,created_at_i>${since60d}&hitsPerPage=15`,
-        "Show HN (Subscription)",
-        20
-      ),
-      fetchHnQuery(
-        `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&numericFilters=points>20,created_at_i>${since14d}&hitsPerPage=20`,
-        "Show HN",
-        -25
-      ),
-    ]);
+  const since90d = Math.floor(Date.now() / 1000) - 90 * 24 * 60 * 60;
+  const [mrrShow, profitShow, revenueShow] = await Promise.all([
+    fetchHnQuery(
+      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=MRR&numericFilters=points>12,created_at_i>${since90d}&hitsPerPage=15`,
+      "Show HN (MRR)",
+      65
+    ),
+    fetchHnQuery(
+      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=profitable&numericFilters=points>12,created_at_i>${since90d}&hitsPerPage=15`,
+      "Show HN (Profitable)",
+      55
+    ),
+    fetchHnQuery(
+      `https://hn.algolia.com/api/v1/search_by_date?tags=show_hn&query=revenue&numericFilters=points>15,created_at_i>${since90d}&hitsPerPage=15`,
+      "Show HN (Revenue)",
+      50
+    ),
+  ]);
 
   const byId = new Map<string, Candidate>();
-  for (const c of [
-    ...mrrShow,
-    ...profitShow,
-    ...saasShow,
-    ...pricingShow,
-    ...stripeShow,
-    ...customersShow,
-    ...subShow,
-    ...generalShow,
-  ]) {
+  for (const c of [...mrrShow, ...profitShow, ...revenueShow]) {
     const prev = byId.get(c.sourceId);
     if (!prev || c.score > prev.score) {
       byId.set(c.sourceId, c);
@@ -357,7 +325,7 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
   const REVENUE_NUM_RE =
     /\$\s?\d[\d,.]*\s*(?:k|m)?\s*(?:\/\s?mo|\/month|mrr|arr|per month|a month|revenue)/i;
   const LISTICLE_RE =
-    /\b(?:top\s+\d+|\d+\s+(?:best|profitable|ideas|examples|tools|micro-saas|startups)|best\s+micro[- ]?saas|saas\s+ideas|startup\s+ideas|roundup|listicle|ideas\s+for\s+solopreneurs|this\s+week\s+in|weekly\s+(?:roundup|digest|recap)|newsletter)\b/i;
+    /\b(?:top\s+\d+|\d+\s+(?:best|profitable|ideas|examples|tools|micro-saas|startups|chrome extensions|founders)|best\s+micro[- ]?saas|saas\s+ideas|startup\s+ideas|roundup|listicle|ideas\s+for\s+solopreneurs|this\s+week\s+in|weekly\s+(?:roundup|digest|recap)|newsletter|revenue\s+report)\b/i;
 
   const list: Candidate[] = [];
   const seenUrls = new Set<string>();
@@ -567,7 +535,10 @@ QUALITY & COMMERCIAL FIT GATE:
   - 7-8: Real commercial SaaS / micro-SaaS with explicit public pricing page or active paid plans + clear repeatable acquisition/pricing strategy.
   - 1-6 (REJECT): Blog listicles / "best micro-SaaS ideas" roundups / multi-product summary articles (MUST be ONE specific indie founder & their own commercial product!), unpriced Day-1 launches with no disclosed pricing or paying users, YC/VC-funded startups relying on investor/founder pedigree instead of reproducible tactics, pure open-source repos/CLIs, or hobby scripts. MUST score <= 5 if it's a roundup article or lacks explicit pricing/paying customer proof!
 - REPRODUCIBILITY RULE: Every item in "growthPlaybook" and "beginnerTakeaways" MUST be a concrete tactic an ordinary solo indie hacker can copy (e.g., exact pricing tiering, specific SEO/comparison page structure, subreddit/directory launch hook, free-tool funnel). NEVER write uncopyable filler like "leverage YC pedigree / previous startup network".
-- HONESTY RULE: Never invent fake MRR or pricing! Extract exact integer "totalMrr" ONLY if disclosed; otherwise set "totalMrr": 0 and document the real pricing model & traction in "keyMetrics".
+- HONESTY & REVENUE MATH RULE: Never invent fake MRR or pricing!
+  - Extract exact integer "totalMrr" ONLY if monthly revenue (MRR / "/mo") is disclosed, OR if annual revenue (ARR / "/year") is disclosed convert it via Math.round(ARR / 12) (e.g. $60k ARR -> 5000; NEVER put ARR directly into totalMrr!).
+  - If the product was sold/acquired for a disclosed amount (e.g. "sold for $150,000"), set "category": "micro_saas_exit", "products[0].status": "acquired", and "products[0].exitPrice": "$150k" (exact disclosed figure).
+  - If neither revenue nor exit price is disclosed, set "totalMrr": 0 and score commercialRelevanceScore <= 5.
 - PRODUCT URL RULE: If the source URL is an interview/article page (indiehackers.com, starterstory.com, failory.com), set "website" and "products[0].url" to the founder's ACTUAL product homepage URL (e.g. "https://unicornplatform.com") whenever mentioned in the text or well-known; NEVER leave an interview article URL when the real product domain is known.
 - BILINGUAL & TERMINOLOGY RULE: Every "*Zh" field MUST be written in natural, idiomatic Chinese used by real indie developers (zero translationese!):
   - Keep standard industry terms in English: "AI Agent" (NEVER "AI 代理"), "SaaS", "MRR", "ARR", "SEO", "Pricing", "Show HN".
@@ -633,6 +604,7 @@ Return ONLY valid JSON with exact keys:
       "icon": "⚡",
       "url": "https://actual-product-homepage.com",
       "mrr": 0,
+      "exitPrice": "",
       "status": "active",
       "launchedYear": ${new Date().getFullYear()},
       "tagline": { "en": "Crisp EN tagline", "zh": "一句话中文卖点" },
@@ -653,7 +625,7 @@ Return ONLY valid JSON with exact keys:
     },
     body: JSON.stringify({
       model: "deepseek-chat",
-      temperature: 0.55,
+      temperature: 0.25,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "Output strictly valid JSON only." },
@@ -881,6 +853,20 @@ async function runDailyCurate(request: Request) {
         typeof ai.totalMrr === "number" && ai.totalMrr >= 0
           ? Math.round(ai.totalMrr)
           : 0;
+      const firstExitPrice =
+        Array.isArray(ai.products) && ai.products.length > 0
+          ? String((ai.products[0] as { exitPrice?: unknown })?.exitPrice || "")
+          : "";
+      const hasVerifiedExit =
+        safeCategory === "micro_saas_exit" && /\$\s?\d/.test(firstExitPrice);
+
+      // HARD profitability gate: never publish $0 Day-1 launches or unproven open-source toys
+      if (totalMrr < 500 && !hasVerifiedExit) {
+        rejectedLog.push(
+          `${candidate.title} (${cleanUrl}): MRR $${totalMrr} < $500 hard gate — skipped unverified/new project`
+        );
+        continue;
+      }
       const makerName = String(ai.makerName || candidate.author);
       const makerUsername =
         slugifyUsername(String(ai.makerUsername || makerName)) || "indiemaker";
@@ -975,12 +961,17 @@ async function runDailyCurate(request: Request) {
           }).catch(() => ({ sent: false }))
         : { sent: false };
 
-      // Also run daily AI toolkit & Agent Skills curation (non-blocking if it fails)
-      const toolkitResult = await runDailyToolkitCuration(3).catch(() => ({
-        ok: false,
-        added: [],
-        totalCurated: 0,
-      }));
+      // Run toolkit curation only 2x/week (Mon & Thu UTC) or when ?toolkit=1, max 1 high-signal tool per run
+      const dayOfWeek = new Date().getUTCDay();
+      const forceToolkit = new URL(request.url).searchParams.get("toolkit") === "1";
+      const shouldRunToolkit = forceToolkit || dayOfWeek === 1 || dayOfWeek === 4;
+      const toolkitResult = shouldRunToolkit
+        ? await runDailyToolkitCuration(1).catch(() => ({
+            ok: false,
+            added: [],
+            totalCurated: 0,
+          }))
+        : { ok: true, added: [], totalCurated: 0 };
 
       return NextResponse.json({
         ok: true,

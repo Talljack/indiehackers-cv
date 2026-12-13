@@ -1,0 +1,89 @@
+[
+  {
+    "ranAt": "2026-12-13T01:25:33.577Z",
+    "temperature": 0.55,
+    "passed": 39,
+    "total": 40,
+    "pct": 97.5,
+    "durationSec": 16.7,
+    "byBucket": {
+      "proven_mrr": {
+        "pass": 12,
+        "total": 12
+      },
+      "day1_zero_mrr": {
+        "pass": 8,
+        "total": 8
+      },
+      "oss_and_enterprise": {
+        "pass": 6,
+        "total": 6
+      },
+      "listicle_roundup": {
+        "pass": 6,
+        "total": 6
+      },
+      "arr_and_exit": {
+        "pass": 3,
+        "total": 4
+      },
+      "ambiguous_low_mrr": {
+        "pass": 4,
+        "total": 4
+      }
+    },
+    "failed": [
+      {
+        "id": "exit-01",
+        "bucket": "arr_and_exit",
+        "expectPass": true,
+        "actualPass": false,
+        "score": 8,
+        "totalMrr": 0,
+        "exitPrice": "",
+        "website": "https://sheet2site.com",
+        "stage": "llm",
+        "ms": 119,
+        "passed": false,
+        "failures": [
+          "gate_accuracy: expected=true actual=false (score=8, mrr=0, exit=\"\", bilingual=true)"
+        ]
+      }
+    ]
+  },
+  {
+    "ranAt": "2026-12-13T01:26:07.584Z",
+    "temperature": 0.25,
+    "passed": 40,
+    "total": 40,
+    "pct": 100,
+    "durationSec": 15.6,
+    "byBucket": {
+      "proven_mrr": {
+        "pass": 12,
+        "total": 12
+      },
+      "day1_zero_mrr": {
+        "pass": 8,
+        "total": 8
+      },
+      "oss_and_enterprise": {
+        "pass": 6,
+        "total": 6
+      },
+      "listicle_roundup": {
+        "pass": 6,
+        "total": 6
+      },
+      "arr_and_exit": {
+        "pass": 4,
+        "total": 4
+      },
+      "ambiguous_low_mrr": {
+        "pass": 4,
+        "total": 4
+      }
+    },
+    "failed": []
+  }
+]

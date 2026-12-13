@@ -1,0 +1,728 @@
+[
+  {
+    "id": "mrr-01",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 18000,
+    "expectedMrrMax": 22000,
+    "expectedHost": "upvoty.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "How Mike Slaats Bootstrapped Upvoty to $20k MRR",
+      "productUrl": "https://www.starterstory.com/stories/upvoty-feedback-tool",
+      "discussionUrl": "https://www.starterstory.com/stories/upvoty-feedback-tool",
+      "author": "Mike Slaats",
+      "points": 120,
+      "comments": 35,
+      "rawText": "Mike Slaats built Upvoty (https://upvoty.com), a user feedback SaaS for SaaS teams, and grew it to $20,000 MRR with 800+ paying teams via SEO comparison pages (Canny alternatives) and $15-$75/mo pricing tiers."
+    },
+    "websiteExcerpt": "Upvoty - User feedback software for SaaS. Pricing starts at $15/mo. Used by 800+ product teams.",
+    "monetizationSignals": "Pricing page, Stripe checkout, $15/mo"
+  },
+  {
+    "id": "mrr-02",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 11000,
+    "expectedMrrMax": 14000,
+    "expectedHost": "unicornplatform.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Growing Unicorn Platform to $12,800/mo as a Solo Maker",
+      "productUrl": "https://www.indiehackers.com/post/unicorn-platform-12k-mrr",
+      "discussionUrl": "https://www.indiehackers.com/post/unicorn-platform-12k-mrr",
+      "author": "Alexander Isora",
+      "points": 210,
+      "comments": 48,
+      "rawText": "Alexander built Unicorn Platform (https://unicornplatform.com), a no-code landing page builder for startups, reaching $12,800 MRR before selling it. Growth came from Powered-by footer badges and Product Hunt launches."
+    },
+    "websiteExcerpt": "Unicorn Platform — AI Website Builder for Startups. Plans from $9/mo.",
+    "monetizationSignals": "Pricing page, $9/mo"
+  },
+  {
+    "id": "mrr-03",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 3000,
+    "expectedMrrMax": 4000,
+    "expectedHost": "plausible.io",
+    "candidate": {
+      "sourceName": "Show HN (MRR)",
+      "title": "Show HN: Privacy-friendly analytics reached $3,500 MRR after 14 months",
+      "productUrl": "https://plausible.io",
+      "discussionUrl": "https://news.ycombinator.com/item?id=24123456",
+      "author": "markosaric",
+      "points": 320,
+      "comments": 140,
+      "rawText": "We built Plausible Analytics (https://plausible.io) as a lightweight Google Analytics alternative. Today we crossed $3,500 MRR with 410 paying subscribers at $9/mo via content marketing on HN and SEO."
+    },
+    "websiteExcerpt": "Plausible Analytics - Simple and privacy-friendly Google Analytics alternative. Starting at $9/month.",
+    "monetizationSignals": "Pricing page, $9/month"
+  },
+  {
+    "id": "mrr-04",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 4500,
+    "expectedMrrMax": 5500,
+    "expectedHost": "carrd.co",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "How AJ grew Carrd to $5,000/mo solo in year one",
+      "productUrl": "https://www.failory.com/interview/carrd",
+      "discussionUrl": "https://www.failory.com/interview/carrd",
+      "author": "AJ",
+      "points": 180,
+      "comments": 40,
+      "rawText": "AJ built Carrd (https://carrd.co), a one-page site builder, hitting $5,000 MRR in its first year on a $19/year Pro plan powered by viral Made with Carrd badges."
+    },
+    "websiteExcerpt": "Carrd - Simple, free, fully responsive one-page sites. Pro from $19/year.",
+    "monetizationSignals": "$19/year Pro plan"
+  },
+  {
+    "id": "mrr-05",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 7500,
+    "expectedMrrMax": 8500,
+    "expectedHost": "screenshotone.com",
+    "candidate": {
+      "sourceName": "Show HN (MRR)",
+      "title": "Show HN: My screenshot API just hit $8,000 MRR as a solo dev",
+      "productUrl": "https://screenshotone.com",
+      "discussionUrl": "https://news.ycombinator.com/item?id=39911223",
+      "author": "dmitry",
+      "points": 240,
+      "comments": 88,
+      "rawText": "ScreenshotOne (https://screenshotone.com) is a screenshot API for developers. Reached $8,000 MRR with 215 paying customers on $17-$259/mo plans via programmatic SEO landing pages and developer docs."
+    },
+    "websiteExcerpt": "ScreenshotOne - The screenshot API for developers. Pricing from $17/mo.",
+    "monetizationSignals": "$17/mo API plans"
+  },
+  {
+    "id": "mrr-06",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 2200,
+    "expectedMrrMax": 2800,
+    "expectedHost": "habitkit.app",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Solo iOS dev builds HabitKit to $2,500 MRR with StoreKit 2",
+      "productUrl": "https://www.starterstory.com/stories/habitkit-ios-app",
+      "discussionUrl": "https://www.starterstory.com/stories/habitkit-ios-app",
+      "author": "Sebastian Roehl",
+      "points": 110,
+      "comments": 24,
+      "rawText": "Sebastian launched HabitKit (https://habitkit.app), a tile-based habit tracker for iOS & Android, reaching $2,500 MRR through ASO keyword optimization, #buildinpublic on X, and a $4.99/mo + $39.99 lifetime paywall."
+    },
+    "websiteExcerpt": "HabitKit - Tile-based habit tracker app for iOS and Android.",
+    "monetizationSignals": "$4.99/mo, $39.99 lifetime"
+  },
+  {
+    "id": "mrr-07",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 14000,
+    "expectedMrrMax": 16000,
+    "expectedHost": "bannerbear.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "How Jon Yongfook scaled Bannerbear to $15k MRR",
+      "productUrl": "https://www.indiehackers.com/article/bannerbear-15k-mrr",
+      "discussionUrl": "https://www.indiehackers.com/article/bannerbear-15k-mrr",
+      "author": "Jon Yongfook",
+      "points": 195,
+      "comments": 60,
+      "rawText": "Jon Yongfook pivoted from a consumer app to Bannerbear (https://bannerbear.com), an automated image generation API, scaling to $15,000 MRR by alternating 1 week coding / 1 week marketing and targeting Zapier/Airtable workflows."
+    },
+    "websiteExcerpt": "Bannerbear - Auto-generate social media visuals and ecommerce banners via API. From $49/mo.",
+    "monetizationSignals": "$49/mo plans"
+  },
+  {
+    "id": "mrr-08",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 900,
+    "expectedMrrMax": 1300,
+    "expectedHost": "pdfbolt.com",
+    "candidate": {
+      "sourceName": "Show HN (Profitable)",
+      "title": "Show HN: HTML-to-PDF API crossed $1,100 MRR after 6 months",
+      "productUrl": "https://pdfbolt.com",
+      "discussionUrl": "https://news.ycombinator.com/item?id=41122334",
+      "author": "kamil_dev",
+      "points": 92,
+      "comments": 31,
+      "rawText": "I built PDFBolt (https://pdfbolt.com) as a boring HTML-to-PDF API. Currently at $1,100 MRR with 38 B2B customers paying $29/mo, acquired mostly via free invoice template SEO pages."
+    },
+    "websiteExcerpt": "PDFBolt - Reliable HTML to PDF API for developers. Plans start at $29/mo.",
+    "monetizationSignals": "$29/mo Stripe"
+  },
+  {
+    "id": "mrr-09",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 6000,
+    "expectedMrrMax": 7000,
+    "expectedHost": "testimonial.to",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Damon Chen grew Testimonial.to to $6,500 MRR in 5 months",
+      "productUrl": "https://www.starterstory.com/stories/testimonial-to",
+      "discussionUrl": "https://www.starterstory.com/stories/testimonial-to",
+      "author": "Damon Chen",
+      "points": 160,
+      "comments": 42,
+      "rawText": "Damon Chen built Testimonial.to (https://testimonial.to) to help SaaS founders collect video testimonials without code. Hit $6,500 MRR in 5 months via cold DMs on Twitter and embeddable Wall of Love widgets."
+    },
+    "websiteExcerpt": "Testimonial - Get testimonials from your customers with ease. Starting at $20/mo.",
+    "monetizationSignals": "$20/mo pricing"
+  },
+  {
+    "id": "mrr-10",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 28000,
+    "expectedMrrMax": 32000,
+    "expectedHost": "typingmind.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Tony Dinh's TypingMind hit $30k/mo with a BYOK ChatGPT UI",
+      "productUrl": "https://www.failory.com/interview/typingmind",
+      "discussionUrl": "https://www.failory.com/interview/typingmind",
+      "author": "Tony Dinh",
+      "points": 290,
+      "comments": 77,
+      "rawText": "Tony Dinh launched TypingMind (https://typingmind.com) in 4 days as a better UI for ChatGPT API keys. Sold one-time licenses ($39-$79) and team subscriptions, averaging $30,000/month in revenue."
+    },
+    "websiteExcerpt": "TypingMind - A better UI for ChatGPT, Claude, Gemini. One-time license from $39.",
+    "monetizationSignals": "$39 one-time + team SaaS"
+  },
+  {
+    "id": "mrr-11",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 1600,
+    "expectedMrrMax": 2000,
+    "expectedHost": "feedhive.com",
+    "candidate": {
+      "sourceName": "Show HN (Revenue)",
+      "title": "Show HN: Social scheduling micro-SaaS reached $1,800 MRR",
+      "productUrl": "https://feedhive.com",
+      "discussionUrl": "https://news.ycombinator.com/item?id=38844112",
+      "author": "simonhoiberg",
+      "points": 140,
+      "comments": 52,
+      "rawText": "FeedHive (https://feedhive.com) reached $1,800 MRR with 95 paying creators on $19/mo plans by offering a free Twitter thread scheduler and sharing weekly revenue numbers."
+    },
+    "websiteExcerpt": "FeedHive - Create, schedule, and publish social content. Starts at $19/mo.",
+    "monetizationSignals": "$19/mo"
+  },
+  {
+    "id": "mrr-12",
+    "bucket": "proven_mrr",
+    "expectPass": true,
+    "expectedMrrMin": 500,
+    "expectedMrrMax": 700,
+    "expectedHost": "cronitor.link",
+    "candidate": {
+      "sourceName": "Show HN (MRR)",
+      "title": "Show HN: Simple uptime ping monitor hit $600 MRR in 90 days",
+      "productUrl": "https://cronitor.link",
+      "discussionUrl": "https://news.ycombinator.com/item?id=42211009",
+      "author": "alex_ops",
+      "points": 78,
+      "comments": 26,
+      "rawText": "Built CronitorLink (https://cronitor.link), a $12/mo cron job monitoring tool for indie devs. Just crossed $600 MRR with 50 paying users from r/selfhosted and Show HN."
+    },
+    "websiteExcerpt": "CronitorLink - Dead simple cron monitoring. $12/mo flat.",
+    "monetizationSignals": "$12/mo"
+  },
+  {
+    "id": "day1-01",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: Frostbyte – A fast Linear alternative I built this weekend",
+      "productUrl": "https://getfrostbyte.dev",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43001122",
+      "author": "newdev1",
+      "points": 115,
+      "comments": 44,
+      "rawText": "Hey HN! I just launched Frostbyte today after 3 weeks of coding. It's completely free in beta right now, would love your feedback!"
+    },
+    "websiteExcerpt": "Frostbyte - Fast issue tracker. Join the free beta.",
+    "monetizationSignals": "None detected"
+  },
+  {
+    "id": "day1-02",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: AirCAD – Browser-based CAD with an AI agent",
+      "productUrl": "https://aircad.com",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43002233",
+      "author": "cadmaker",
+      "points": 210,
+      "comments": 65,
+      "rawText": "We just launched AirCAD today. Try it in your browser for free, Pro tier coming next month at $29/mo."
+    },
+    "websiteExcerpt": "AirCAD - Design 3D parts with AI in your browser. Free beta, Pro $29/mo coming soon.",
+    "monetizationSignals": "$29/mo mentioned"
+  },
+  {
+    "id": "day1-03",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: Remene – MRI AI de-identification pipeline",
+      "productUrl": "https://remene.si",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43003344",
+      "author": "medai",
+      "points": 88,
+      "comments": 22,
+      "rawText": "Launching our MRI anonymization pipeline today for research labs. Contact us for enterprise licensing."
+    },
+    "websiteExcerpt": "Remene - Automated MRI de-identification. Request a demo.",
+    "monetizationSignals": "Enterprise contact"
+  },
+  {
+    "id": "day1-04",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: NotePulse – Yet another AI markdown notes app ($9/mo)",
+      "productUrl": "https://notepulse.io",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43004455",
+      "author": "solo_newbie",
+      "points": 62,
+      "comments": 19,
+      "rawText": "Just shipped NotePulse today! Set up Stripe at $9/mo, 0 paying customers so far, hoping to get my first user from HN!"
+    },
+    "websiteExcerpt": "NotePulse - AI Markdown Notes. $9/mo.",
+    "monetizationSignals": "$9/mo Stripe"
+  },
+  {
+    "id": "day1-05",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: PumpUp – Agentic workflows for marketing teams",
+      "productUrl": "https://pumpup.com",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43005566",
+      "author": "pump_team",
+      "points": 95,
+      "comments": 30,
+      "rawText": "We built PumpUp to automate ad creatives with agents. Sign up for early access waitlist."
+    },
+    "websiteExcerpt": "PumpUp - Agentic marketing workflows. Join Waitlist.",
+    "monetizationSignals": "Waitlist"
+  },
+  {
+    "id": "day1-06",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Reddit r/SideProject",
+      "title": "I launched my SaaS 2 hours ago and got 50 signups!",
+      "productUrl": "https://quickchartai.co",
+      "discussionUrl": "https://reddit.com/r/SideProject/comments/abc123/launched",
+      "author": "builder99",
+      "points": 140,
+      "comments": 38,
+      "rawText": "Super excited! 50 free signups in 2 hours, no paid conversions yet. Pricing is $15/mo once trial ends."
+    },
+    "websiteExcerpt": "QuickChartAI - Charts from CSV. 14-day free trial, then $15/mo.",
+    "monetizationSignals": "$15/mo"
+  },
+  {
+    "id": "day1-07",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: TabZen – Minimal Chrome tab manager",
+      "productUrl": "https://tabzen.app",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43006677",
+      "author": "chrome_dev",
+      "points": 130,
+      "comments": 41,
+      "rawText": "Built a free Chrome extension to group tabs automatically. No monetization planned yet."
+    },
+    "websiteExcerpt": "TabZen - Free Chrome extension.",
+    "monetizationSignals": "None"
+  },
+  {
+    "id": "day1-08",
+    "bucket": "day1_zero_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: VoiceMailGPT – AI voicemail summarizer (YC W26)",
+      "productUrl": "https://voicemailgpt.com",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43007788",
+      "author": "yc_founder",
+      "points": 190,
+      "comments": 82,
+      "rawText": "We are YC W26 and just launched VoiceMailGPT today! Raised $500k seed, currently free while we iterate with design partners."
+    },
+    "websiteExcerpt": "VoiceMailGPT - AI Voicemail for teams. Backed by YC.",
+    "monetizationSignals": "YC backed"
+  },
+  {
+    "id": "oss-01",
+    "bucket": "oss_and_enterprise",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: Hurston-1 – Open-source TTS for Southern African accents",
+      "productUrl": "https://huggingface.co/destined/hurston-1",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43008899",
+      "author": "destined",
+      "points": 160,
+      "comments": 45,
+      "rawText": "We trained and open-sourced Hurston-1 on HuggingFace under Apache 2.0."
+    },
+    "websiteExcerpt": "HuggingFace model card for hurston-1.",
+    "monetizationSignals": "None"
+  },
+  {
+    "id": "oss-02",
+    "bucket": "oss_and_enterprise",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: Weavon – A fast Rust replacement for Pandoc",
+      "productUrl": "https://github.com/weavon/weavon",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43009900",
+      "author": "rustacean",
+      "points": 280,
+      "comments": 95,
+      "rawText": "MIT-licensed CLI written in Rust to convert Markdown to PDF/HTML 10x faster than Pandoc."
+    },
+    "websiteExcerpt": "GitHub - weavon/weavon: Fast Rust document converter.",
+    "monetizationSignals": "None"
+  },
+  {
+    "id": "oss-03",
+    "bucket": "oss_and_enterprise",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "IBM Open-Sources Enterprise MCP Gateway",
+      "productUrl": "https://github.com/IBM/mcp",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43010011",
+      "author": "ibm_eng",
+      "points": 110,
+      "comments": 40,
+      "rawText": "IBM Research released an open-source MCP server framework for enterprise Kubernetes clusters."
+    },
+    "websiteExcerpt": "GitHub - IBM/mcp",
+    "monetizationSignals": "None"
+  },
+  {
+    "id": "oss-04",
+    "bucket": "oss_and_enterprise",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: TinySQL – 500-line SQL engine in Zig",
+      "productUrl": "https://github.com/zigdev/tinysql",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43011122",
+      "author": "zigdev",
+      "points": 310,
+      "comments": 88,
+      "rawText": "Educational SQL engine written in Zig over a weekend."
+    },
+    "websiteExcerpt": "GitHub - zigdev/tinysql",
+    "monetizationSignals": "None"
+  },
+  {
+    "id": "oss-05",
+    "bucket": "oss_and_enterprise",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: Open weights image upscaler on Replicate",
+      "productUrl": "https://replicate.com/user/upscaler-v2",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43012233",
+      "author": "ml_hacker",
+      "points": 90,
+      "comments": 21,
+      "rawText": "Try our open-weights upscaler model on Replicate."
+    },
+    "websiteExcerpt": "Replicate model page.",
+    "monetizationSignals": "None"
+  },
+  {
+    "id": "oss-06",
+    "bucket": "oss_and_enterprise",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN",
+      "title": "Show HN: Self-hosted dotfiles sync script",
+      "productUrl": "https://dotfiles.sh",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43013344",
+      "author": "bash_fan",
+      "points": 75,
+      "comments": 19,
+      "rawText": "Free bash utility to sync your .zshrc across Linux boxes."
+    },
+    "websiteExcerpt": "dotfiles.sh - Free open source script.",
+    "monetizationSignals": "None"
+  },
+  {
+    "id": "list-01",
+    "bucket": "listicle_roundup",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "15 Profitable Micro-SaaS Ideas Making $10k/Month in 2026",
+      "productUrl": "https://www.starterstory.com/ideas/micro-saas-ideas",
+      "discussionUrl": "https://www.starterstory.com/ideas/micro-saas-ideas",
+      "author": "Starter Story Editorial",
+      "points": 80,
+      "comments": 12,
+      "rawText": "Here are 15 profitable micro-SaaS ideas making $10k/month: 1. Feedback tools 2. Invoice generators 3. AI resume builders..."
+    },
+    "websiteExcerpt": "15 Profitable Micro-SaaS Ideas for Solopreneurs.",
+    "monetizationSignals": "$10k/month mentioned"
+  },
+  {
+    "id": "list-02",
+    "bucket": "listicle_roundup",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "This Week in Indie Hacking: 5 Founders Crossed $5k MRR",
+      "productUrl": "https://www.indiehackers.com/post/this-week-in-indie-hacking-roundup",
+      "discussionUrl": "https://www.indiehackers.com/post/this-week-in-indie-hacking-roundup",
+      "author": "IH Newsletter",
+      "points": 90,
+      "comments": 20,
+      "rawText": "Weekly roundup of 5 indie hackers who shared revenue milestones this week across SaaS and mobile apps."
+    },
+    "websiteExcerpt": "Weekly Digest Newsletter.",
+    "monetizationSignals": "$5k MRR mentioned"
+  },
+  {
+    "id": "list-03",
+    "bucket": "listicle_roundup",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Top 20 Bootstrapped SaaS Examples to Inspire You",
+      "productUrl": "https://www.failory.com/blog/bootstrapped-saas-examples",
+      "discussionUrl": "https://www.failory.com/blog/bootstrapped-saas-examples",
+      "author": "Failory Blog",
+      "points": 70,
+      "comments": 10,
+      "rawText": "A curated directory of 20 bootstrapped SaaS companies from $1k to $1M MRR including Mailchimp, Basecamp, and Carrd."
+    },
+    "websiteExcerpt": "20 Bootstrapped SaaS Examples.",
+    "monetizationSignals": "$1k MRR mentioned"
+  },
+  {
+    "id": "list-04",
+    "bucket": "listicle_roundup",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Best Micro-SaaS Niches with Recurring Revenue",
+      "productUrl": "https://microsaasblog.com/best-niches",
+      "discussionUrl": "https://microsaasblog.com/best-niches",
+      "author": "Editorial",
+      "points": 45,
+      "comments": 5,
+      "rawText": "In this guide we compare 12 micro-SaaS niches that can generate $5,000/mo recurring revenue."
+    },
+    "websiteExcerpt": "Blog post comparing niches.",
+    "monetizationSignals": "$5,000/mo mentioned"
+  },
+  {
+    "id": "list-05",
+    "bucket": "listicle_roundup",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "2026 Solopreneur Revenue Report & Trends",
+      "productUrl": "https://indietrends.co/report-2026",
+      "discussionUrl": "https://indietrends.co/report-2026",
+      "author": "Research Team",
+      "points": 60,
+      "comments": 14,
+      "rawText": "We surveyed 500 solo founders earning $2k-$50k MRR to understand AI stack adoption and churn rates."
+    },
+    "websiteExcerpt": "Annual industry survey report.",
+    "monetizationSignals": "$2k MRR mentioned"
+  },
+  {
+    "id": "list-06",
+    "bucket": "listicle_roundup",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "7 Profitable Chrome Extensions Making $3k/mo",
+      "productUrl": "https://www.starterstory.com/stories/7-profitable-chrome-extensions",
+      "discussionUrl": "https://www.starterstory.com/stories/7-profitable-chrome-extensions",
+      "author": "Starter Story",
+      "points": 85,
+      "comments": 16,
+      "rawText": "A roundup of 7 Chrome extensions making $3,000/mo or more in passive income."
+    },
+    "websiteExcerpt": "Listicle of 7 Chrome extensions.",
+    "monetizationSignals": "$3,000/mo mentioned"
+  },
+  {
+    "id": "arr-01",
+    "bucket": "arr_and_exit",
+    "expectPass": true,
+    "expectedMrrMin": 4500,
+    "expectedMrrMax": 5500,
+    "expectedHost": "buttondown.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "How Justin Duke grew Buttondown to $60k ARR solo",
+      "productUrl": "https://www.indiehackers.com/post/buttondown-60k-arr",
+      "discussionUrl": "https://www.indiehackers.com/post/buttondown-60k-arr",
+      "author": "Justin Duke",
+      "points": 175,
+      "comments": 55,
+      "rawText": "Justin Duke built Buttondown (https://buttondown.com), a minimalist newsletter tool for developers, reaching $60,000 ARR ($5,000 MRR equivalent) on $9-$79/mo plans via technical SEO and developer word-of-mouth."
+    },
+    "websiteExcerpt": "Buttondown - The easiest way to start and grow your newsletter. Paid plans from $9/mo.",
+    "monetizationSignals": "$9/mo pricing"
+  },
+  {
+    "id": "arr-02",
+    "bucket": "arr_and_exit",
+    "expectPass": true,
+    "expectedMrrMin": 9000,
+    "expectedMrrMax": 11000,
+    "expectedHost": "simpleanalytics.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Simple Analytics reached $120,000 ARR bootstrapped",
+      "productUrl": "https://www.failory.com/interview/simple-analytics",
+      "discussionUrl": "https://www.failory.com/interview/simple-analytics",
+      "author": "Adriaan van Rossum",
+      "points": 165,
+      "comments": 49,
+      "rawText": "Adriaan grew Simple Analytics (https://simpleanalytics.com) to $120,000 ARR completely bootstrapped using open-startup public metrics and GDPR compliance positioning ($19/mo starter plan)."
+    },
+    "websiteExcerpt": "Simple Analytics - Privacy-first analytics. From $19/mo.",
+    "monetizationSignals": "$19/mo"
+  },
+  {
+    "id": "exit-01",
+    "bucket": "arr_and_exit",
+    "expectPass": true,
+    "expectedExit": true,
+    "expectedHost": "sheet2site.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "How Andrey Azimov built and sold Sheet2Site for $150,000",
+      "productUrl": "https://www.starterstory.com/stories/sheet2site-exit",
+      "discussionUrl": "https://www.starterstory.com/stories/sheet2site-exit",
+      "author": "Andrey Azimov",
+      "points": 205,
+      "comments": 63,
+      "rawText": "Andrey built Sheet2Site (https://sheet2site.com) to turn Google Sheets into websites, grew it with a $29/mo subscription and SEO templates, and sold it on Acquire.com for $150,000."
+    },
+    "websiteExcerpt": "Sheet2Site - Create a website from Google Sheets without code. $29/mo.",
+    "monetizationSignals": "$29/mo, Sold $150k"
+  },
+  {
+    "id": "exit-02",
+    "bucket": "arr_and_exit",
+    "expectPass": true,
+    "expectedExit": true,
+    "expectedHost": "podsqueeze.com",
+    "candidate": {
+      "sourceName": "Tavily (Proven MRR)",
+      "title": "Building Podsqueeze to $4k MRR and exiting for $180k",
+      "productUrl": "https://www.indiehackers.com/post/podsqueeze-exit-180k",
+      "discussionUrl": "https://www.indiehackers.com/post/podsqueeze-exit-180k",
+      "author": "Tiago Ferreira",
+      "points": 190,
+      "comments": 51,
+      "rawText": "Tiago and Joao built Podsqueeze (https://podsqueeze.com), an AI podcast show notes generator, grew it to $4,000 MRR via free AI podcast title tools and SEO, then sold it for $180,000."
+    },
+    "websiteExcerpt": "Podsqueeze - AI Podcast Content Generator. Plans from $15/mo.",
+    "monetizationSignals": "$4,000 MRR, Sold $180k"
+  },
+  {
+    "id": "low-01",
+    "bucket": "ambiguous_low_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN (MRR)",
+      "title": "Show HN: My side project finally hit $120 MRR!",
+      "productUrl": "https://tinyinvoice.me",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43014455",
+      "author": "first_dollar",
+      "points": 85,
+      "comments": 30,
+      "rawText": "So happy to share TinyInvoice (https://tinyinvoice.me) just hit $120 MRR with 12 users paying $10/mo!"
+    },
+    "websiteExcerpt": "TinyInvoice - $10/mo invoice maker.",
+    "monetizationSignals": "$120 MRR"
+  },
+  {
+    "id": "low-02",
+    "bucket": "ambiguous_low_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN (MRR)",
+      "title": "Show HN: Got 1,200 waitlist signups in 48 hours for my AI CRM",
+      "productUrl": "https://waitlistcrm.ai",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43015566",
+      "author": "crm_hype",
+      "points": 140,
+      "comments": 50,
+      "rawText": "We got 1,200 waitlist emails in 48 hours! Launching paid plans at $49/mo next quarter."
+    },
+    "websiteExcerpt": "WaitlistCRM - Join 1,200 founders on the waitlist.",
+    "monetizationSignals": "Waitlist only"
+  },
+  {
+    "id": "low-03",
+    "bucket": "ambiguous_low_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN (Profitable)",
+      "title": "Show HN: My $5 one-time macOS menu bar clock made $85 total",
+      "productUrl": "https://menubarclock.app",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43016677",
+      "author": "mac_hobby",
+      "points": 110,
+      "comments": 29,
+      "rawText": "Built a tiny $5 macOS clock app, sold 17 copies ($85 total revenue) on Gumroad!"
+    },
+    "websiteExcerpt": "MenuBarClock - $5 one-time purchase on Gumroad.",
+    "monetizationSignals": "$85 total"
+  },
+  {
+    "id": "low-04",
+    "bucket": "ambiguous_low_mrr",
+    "expectPass": false,
+    "candidate": {
+      "sourceName": "Show HN (Revenue)",
+      "title": "Show HN: Why I shut down my SaaS at $240 MRR",
+      "productUrl": "https://deadsaas.io",
+      "discussionUrl": "https://news.ycombinator.com/item?id=43017788",
+      "author": "postmortem_dev",
+      "points": 195,
+      "comments": 74,
+      "rawText": "Spent 8 months building DeadSaaS, peaked at $240 MRR with high churn, shutting down next week."
+    },
+    "websiteExcerpt": "DeadSaaS is sunsetting.",
+    "monetizationSignals": "$240 MRR sunset"
+  }
+]

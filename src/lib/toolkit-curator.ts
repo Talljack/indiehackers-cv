@@ -96,18 +96,21 @@ interface RawCandidate {
   hintCategory: ToolkitCategory;
 }
 
+const ENTERPRISE_ORG_RE =
+  /github\.com\/(ibm|intuit|salesforce|oracle|sap|slackapi|aws|microsoft|google|google-cloud|azure|meta|facebook)\//i;
+
 async function fetchToolkitCandidates(): Promise<RawCandidate[]> {
   const candidates: RawCandidate[] = [];
 
-  // Rotate query topics by day-of-year so daily runs stay fresh and diverse
+  // Rotate query topics by day-of-year so runs stay fresh and diverse
   const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
   const ghQueries: { q: string; cat: ToolkitCategory }[] = [
-    { q: "claude code skill OR agent-skills stars:>80", cat: "skills" },
-    { q: "mcp server developer tool stars:>150", cat: "skills" },
-    { q: "shadcn ui components react tailwind stars:>200", cat: "design" },
-    { q: "swiftui ios indie app library OR paywall stars:>100", cat: "ios" },
-    { q: "llm cost router OR ai gateway open source stars:>150", cat: "ai_cost" },
-    { q: "nextjs saas boilerplate stripe OR monitoring stars:>150", cat: "global" },
+    { q: "claude code skill OR agent-skills stars:>350", cat: "skills" },
+    { q: "mcp server developer tool stars:>500", cat: "skills" },
+    { q: "shadcn ui components react tailwind stars:>600", cat: "design" },
+    { q: "swiftui ios indie app library OR paywall stars:>350", cat: "ios" },
+    { q: "llm cost router OR ai gateway open source stars:>500", cat: "ai_cost" },
+    { q: "nextjs saas boilerplate stripe OR monitoring stars:>500", cat: "global" },
   ];
 
   // Pick 3 queries per run (always include skills/mcp + 2 rotating categories)
@@ -134,8 +137,12 @@ async function fetchToolkitCandidates(): Promise<RawCandidate[]> {
       const items = Array.isArray(data?.items) ? data.items : [];
       return items
         .filter(
-          (r: { html_url?: string; description?: string; archived?: boolean }) =>
-            r.html_url && r.description && !r.archived
+          (r: { html_url?: string; description?: string; archived?: boolean; stargazers_count?: number }) =>
+            r.html_url &&
+            r.description &&
+            !r.archived &&
+            !ENTERPRISE_ORG_RE.test(r.html_url) &&
+            (r.stargazers_count ?? 0) >= 350
         )
         .map(
           (r: {
@@ -191,7 +198,7 @@ async function fetchToolkitCandidates(): Promise<RawCandidate[]> {
   return candidates;
 }
 
-export async function runDailyToolkitCuration(maxAdd = 3): Promise<{
+export async function runDailyToolkitCuration(maxAdd = 1): Promise<{
   ok: boolean;
   added: LiveToolkitItem[];
   totalCurated: number;
@@ -362,7 +369,7 @@ export async function runDailyToolkitCuration(maxAdd = 3): Promise<{
       };
     }
 
-    const merged = [...added, ...existing.items].slice(0, 60);
+    const merged = [...added, ...existing.items].slice(0, 24);
     const saved = await saveCuratedToolkitItems({
       updatedAt: nowIso,
       items: merged,
