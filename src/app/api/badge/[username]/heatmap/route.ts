@@ -137,9 +137,10 @@ export async function GET(
   while (levels.length < 182) levels.unshift(0);
 
   const palette = ["#18181b", "#064e3b", "#047857", "#10b981", "#34d399"];
-  const cellSize = 11;
-  const gap = 3;
-  const startX = 24;
+  const cellSize = 22;
+  const gap = 5;
+  const gridWidth = 26 * cellSize + 25 * gap; // 697px
+  const startX = Math.round((760 - gridWidth) / 2); // 32px
   const startY = 82;
 
   const rects: string[] = [];
@@ -152,7 +153,7 @@ export async function GET(
     const fill = palette[lvl];
     const glow = lvl === 4 ? ' filter="url(#glow)"' : "";
     rects.push(
-      `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2.5" fill="${fill}"${glow}/>`
+      `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="5" fill="${fill}"${glow}/>`
     );
   }
 
@@ -162,37 +163,38 @@ export async function GET(
   const longestStr = escapeXml(`${longestStreak}d`);
   const activeStr = escapeXml(`${activeDays}d`);
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="206" viewBox="0 0 760 206" role="img" aria-label="${displayHandle} GitHub Proof-of-Work Heatmap">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="306" viewBox="0 0 760 306" role="img" aria-label="${displayHandle} GitHub Proof-of-Work Heatmap">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#09090d"/>
       <stop offset="100%" stop-color="#11131a"/>
     </linearGradient>
     <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="1.6" result="blur"/>
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <rect x="1" y="1" width="758" height="204" rx="18" fill="url(#bg)" stroke="#27272a" stroke-width="1.5"/>
+  <rect x="1" y="1" width="758" height="304" rx="18" fill="url(#bg)" stroke="#27272a" stroke-width="1.5"/>
 
-  <text x="24" y="34" fill="#fafafa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14" font-weight="700">${displayHandle} · Live GitHub Proof-of-Work</text>
-  <rect x="614" y="16" width="122" height="24" rx="12" fill="#064e3b" fill-opacity="0.45" stroke="#10b981" stroke-opacity="0.45"/>
-  <text x="675" y="32" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" font-weight="700">indiehackers.cv</text>
+  <text x="32" y="36" fill="#fafafa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14.5" font-weight="700">${displayHandle} · Live GitHub Proof-of-Work</text>
+  <rect x="606" y="18" width="122" height="24" rx="12" fill="#064e3b" fill-opacity="0.45" stroke="#10b981" stroke-opacity="0.45"/>
+  <text x="667" y="34" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" font-weight="700">indiehackers.cv</text>
 
-  <text x="24" y="60" fill="#34d399" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" font-weight="700">${totalStr} contributions (1y)</text>
-  <text x="255" y="60" fill="#a1a1aa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">🔥 Streak: <tspan fill="#fafafa" font-weight="700">${streakStr}</tspan></text>
-  <text x="415" y="60" fill="#a1a1aa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">🏆 Best: <tspan fill="#fafafa" font-weight="700">${longestStr}</tspan></text>
-  <text x="565" y="60" fill="#a1a1aa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">📅 Active: <tspan fill="#fafafa" font-weight="700">${activeStr}</tspan></text>
+  <text x="32" y="62" fill="#34d399" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" font-weight="700">${totalStr} contributions (1y)</text>
+  <text x="268" y="62" fill="#a1a1aa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">🔥 Streak: <tspan fill="#fafafa" font-weight="700">${streakStr}</tspan></text>
+  <text x="424" y="62" fill="#a1a1aa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">🏆 Best: <tspan fill="#fafafa" font-weight="700">${longestStr}</tspan></text>
+  <text x="572" y="62" fill="#a1a1aa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">📅 Active: <tspan fill="#fafafa" font-weight="700">${activeStr}</tspan></text>
 
   <g>${rects.join("")}</g>
 
-  <text x="24" y="192" fill="#71717a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10">Last 26 weeks · Real GitHub GraphQL contributions</text>
-  <text x="642" y="192" fill="#71717a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10">Less</text>
-  <rect x="672" y="183" width="9" height="9" rx="2" fill="#18181b"/>
-  <rect x="684" y="183" width="9" height="9" rx="2" fill="#064e3b"/>
-  <rect x="696" y="183" width="9" height="9" rx="2" fill="#047857"/>
-  <rect x="708" y="183" width="9" height="9" rx="2" fill="#10b981"/>
-  <rect x="720" y="183" width="9" height="9" rx="2" fill="#34d399"/>
+  <text x="32" y="288" fill="#71717a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5">Last 26 weeks · Real GitHub GraphQL contributions</text>
+  <text x="604" y="288" fill="#71717a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5">Less</text>
+  <rect x="636" y="279" width="10" height="10" rx="2.5" fill="#18181b"/>
+  <rect x="650" y="279" width="10" height="10" rx="2.5" fill="#064e3b"/>
+  <rect x="664" y="279" width="10" height="10" rx="2.5" fill="#047857"/>
+  <rect x="678" y="279" width="10" height="10" rx="2.5" fill="#10b981"/>
+  <rect x="692" y="279" width="10" height="10" rx="2.5" fill="#34d399"/>
+  <text x="708" y="288" fill="#71717a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5">More</text>
 </svg>`;
 
   return new Response(svg, {
