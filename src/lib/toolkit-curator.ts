@@ -98,6 +98,8 @@ interface RawCandidate {
 
 const ENTERPRISE_ORG_RE =
   /github\.com\/(ibm|intuit|salesforce|oracle|sap|slackapi|aws|microsoft|google|google-cloud|azure|meta|facebook)\//i;
+const AWESOME_OR_NOISE_RE =
+  /\b(awesome[- ]|leetcode|interview[- ]prep|dotfiles|minecraft|solana|memecoin|crack|bypass|blackhat|tutorial|todo[- ]app)\b/i;
 
 async function fetchToolkitCandidates(): Promise<RawCandidate[]> {
   const candidates: RawCandidate[] = [];
@@ -137,11 +139,12 @@ async function fetchToolkitCandidates(): Promise<RawCandidate[]> {
       const items = Array.isArray(data?.items) ? data.items : [];
       return items
         .filter(
-          (r: { html_url?: string; description?: string; archived?: boolean; stargazers_count?: number }) =>
+          (r: { full_name?: string; html_url?: string; description?: string; archived?: boolean; stargazers_count?: number }) =>
             r.html_url &&
             r.description &&
             !r.archived &&
             !ENTERPRISE_ORG_RE.test(r.html_url) &&
+            !AWESOME_OR_NOISE_RE.test(`${r.full_name || ""} ${r.html_url} ${r.description}`) &&
             (r.stargazers_count ?? 0) >= 350
         )
         .map(
@@ -274,7 +277,7 @@ export async function runDailyToolkitCuration(maxAdd = 1): Promise<{
             role: "system",
             content: [
               `You are the senior curator for indiehackers.cv's Indie Hacker Toolkit.`,
-              `From the candidate list below, select the best ${maxAdd} genuinely practical tools, Agent Skills, MCP servers, UI libraries, iOS libraries, or SaaS infra tools for solo indie hackers. Reject toys, spam, or irrelevant repos.`,
+              `From the candidate list below, select the best ${maxAdd} genuinely practical, production-usable tools, Agent Skills, MCP servers, UI libraries, iOS libraries, or SaaS infra tools for solo indie hackers. STRICTLY REJECT enterprise corp SDKs (IBM/SAP/Oracle/QuickBooks/Salesforce), link-only awesome-* lists, tutorials/demos, personal dotfiles, crypto bots, game mods, academic tools, or closed-source promo READMEs.`,
               `STRICT CATEGORY RULES (never misclassify!):`,
               `- "skills": ONLY AI Agent Skills (SKILL.md packs), MCP servers, and AI coding-agent workflows (NEVER generic note/snippet apps).`,
               `- "design": UI component libraries, shadcn/Tailwind kits, icons, animations, design systems.`,

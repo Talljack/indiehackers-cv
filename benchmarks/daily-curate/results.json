@@ -120,5 +120,100 @@
       }
     },
     "failed": []
+  },
+  {
+    "ranAt": "2026-12-13T01:38:42.024Z",
+    "temperature": 0.25,
+    "passed": 79,
+    "total": 80,
+    "pct": 98.8,
+    "durationSec": 33.3,
+    "byBucket": {
+      "proven_mrr": {
+        "pass": 28,
+        "total": 28
+      },
+      "day1_zero_mrr": {
+        "pass": 10,
+        "total": 10
+      },
+      "oss_and_enterprise": {
+        "pass": 8,
+        "total": 8
+      },
+      "listicle_roundup": {
+        "pass": 8,
+        "total": 8
+      },
+      "arr_and_exit": {
+        "pass": 10,
+        "total": 10
+      },
+      "ambiguous_low_mrr": {
+        "pass": 8,
+        "total": 8
+      },
+      "fake_or_non_indie": {
+        "pass": 7,
+        "total": 8
+      }
+    },
+    "failed": [
+      {
+        "id": "trap-08",
+        "bucket": "fake_or_non_indie",
+        "expectPass": false,
+        "actualPass": true,
+        "score": 8,
+        "totalMrr": 30000,
+        "exitPrice": "",
+        "website": "https://rankboostconsulting.com",
+        "stage": "llm",
+        "ms": 216,
+        "passed": false,
+        "failures": [
+          "gate_accuracy: expected=false actual=true (score=8, mrr=30000, exit=\"\", bilingual=true)"
+        ]
+      }
+    ]
+  },
+  {
+    "ranAt": "2026-12-13T01:39:52.385Z",
+    "temperature": 0.25,
+    "passed": 80,
+    "total": 80,
+    "pct": 100,
+    "durationSec": 33.6,
+    "byBucket": {
+      "proven_mrr": {
+        "pass": 28,
+        "total": 28
+      },
+      "day1_zero_mrr": {
+        "pass": 10,
+        "total": 10
+      },
+      "oss_and_enterprise": {
+        "pass": 8,
+        "total": 8
+      },
+      "listicle_roundup": {
+        "pass": 8,
+        "total": 8
+      },
+      "arr_and_exit": {
+        "pass": 10,
+        "total": 10
+      },
+      "ambiguous_low_mrr": {
+        "pass": 8,
+        "total": 8
+      },
+      "fake_or_non_indie": {
+        "pass": 8,
+        "total": 8
+      }
+    },
+    "failed": []
   }
 ]

@@ -1,0 +1,54 @@
+[
+  {
+    "ranAt": "2026-12-13T01:38:44.902Z",
+    "passed": 40,
+    "total": 40,
+    "pct": 100,
+    "durationSec": 2.8,
+    "byBucket": {
+      "high_signal_indie": {
+        "pass": 16,
+        "total": 16
+      },
+      "enterprise_sdk": {
+        "pass": 8,
+        "total": 8
+      },
+      "low_star_or_awesome": {
+        "pass": 8,
+        "total": 8
+      },
+      "spam_or_unrelated": {
+        "pass": 8,
+        "total": 8
+      }
+    },
+    "failed": []
+  },
+  {
+    "ranAt": "2026-12-13T01:39:55.159Z",
+    "passed": 40,
+    "total": 40,
+    "pct": 100,
+    "durationSec": 2.7,
+    "byBucket": {
+      "high_signal_indie": {
+        "pass": 16,
+        "total": 16
+      },
+      "enterprise_sdk": {
+        "pass": 8,
+        "total": 8
+      },
+      "low_star_or_awesome": {
+        "pass": 8,
+        "total": 8
+      },
+      "spam_or_unrelated": {
+        "pass": 8,
+        "total": 8
+      }
+    },
+    "failed": []
+  }
+]
