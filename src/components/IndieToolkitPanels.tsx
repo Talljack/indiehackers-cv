@@ -1006,7 +1006,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
               )}
             >
               <Flame className="h-3 w-3" />
-              <span>{isZh ? "大家点最多" : "Most Clicked"}</span>
+              <span>{isZh ? "最热" : "Popular"}</span>
             </button>
             <button
               type="button"
@@ -1019,7 +1019,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
               )}
             >
               <Star className="h-3 w-3" />
-              <span>{isZh ? "综合推荐" : "Recommended"}</span>
+              <span>{isZh ? "精选" : "Featured"}</span>
             </button>
             <button
               type="button"
@@ -1032,7 +1032,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
               )}
             >
               <Sparkles className="h-3 w-3" />
-              <span>{isZh ? "AI 新收录优先" : "AI New First"}</span>
+              <span>{isZh ? "最新" : "New"}</span>
             </button>
           </div>
         </div>
