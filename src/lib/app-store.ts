@@ -142,6 +142,10 @@ export interface VerifiedProfileMeta {
   autoSyncEnabled?: boolean;
   shipModeEnabled?: boolean;
   privateMode?: boolean;
+  linkedinHandle?: string;
+  producthuntHandle?: string;
+  showGithubHeatmap?: boolean;
+  showLaunchTrophies?: boolean;
   crossPromoEnabled?: boolean;
   crossPromoContact?: string;
   crossPromoPartners?: CrossPromoPartner[];

@@ -22,6 +22,7 @@ interface LiveCardPreviewProps {
   isZh: boolean;
   privateMode: boolean;
   shipModeEnabled: boolean;
+  showGithubHeatmap?: boolean;
   isDirty: boolean;
 }
 
@@ -30,6 +31,7 @@ export function LiveCardPreview({
   isZh,
   privateMode,
   shipModeEnabled,
+  showGithubHeatmap = true,
   isDirty,
 }: LiveCardPreviewProps) {
   const [copied, setCopied] = useState(false);
@@ -183,6 +185,32 @@ export function LiveCardPreview({
           </p>
         )}
 
+        {/* Social links row (X, Product Hunt, LinkedIn, GitHub) */}
+        {(profile.xHandle || profile.producthuntHandle || profile.linkedinHandle || profile.githubHandle) && (
+          <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px]">
+            {profile.xHandle && (
+              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, mutedClass)}>
+                𝕏 @{profile.xHandle}
+              </span>
+            )}
+            {profile.producthuntHandle && (
+              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-orange-400")}>
+                P @{profile.producthuntHandle}
+              </span>
+            )}
+            {profile.linkedinHandle && (
+              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-sky-400")}>
+                in/{profile.linkedinHandle}
+              </span>
+            )}
+            {profile.githubHandle && showGithubHeatmap && (
+              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, mutedClass)}>
+                GH/{profile.githubHandle}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Revenue or $0 Proof-of-Work strip */}
         <div
           className={cn(
@@ -197,7 +225,7 @@ export function LiveCardPreview({
                 <span>{isZh ? "交付活跃度" : "Proof of Work"}</span>
               </div>
               <span className="font-mono text-xs font-bold text-emerald-400">
-                {profile.githubStats.contributionsLastYear > 0
+                {showGithubHeatmap && profile.githubStats.contributionsLastYear > 0
                   ? `${profile.githubStats.contributionsLastYear.toLocaleString("en-US")} commits`
                   : `${visibleProducts.length} ${isZh ? "作品" : "shipped"}`}
               </span>

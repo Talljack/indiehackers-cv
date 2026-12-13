@@ -305,6 +305,8 @@ export function DashboardClient() {
   const [waitlistSaving, setWaitlistSaving] = useState(false);
   const [shipModeEnabled, setShipModeEnabled] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
+  const [showGithubHeatmap, setShowGithubHeatmap] = useState(true);
+  const [showLaunchTrophies, setShowLaunchTrophies] = useState(true);
   const [showClaimCard, setShowClaimCard] = useState(Boolean(claimParam));
   const [showSecondaryLang, setShowSecondaryLang] = useState(false);
   const [showRevenueVerify, setShowRevenueVerify] = useState(false);
@@ -347,6 +349,15 @@ export function DashboardClient() {
         if (d.preferences) {
           setShipModeEnabled(Boolean(d.preferences.shipModeEnabled));
           setPrivateMode(Boolean(d.preferences.privateMode));
+          setShowGithubHeatmap(d.preferences.showGithubHeatmap !== false);
+          setShowLaunchTrophies(d.preferences.showLaunchTrophies !== false);
+          if (d.preferences.linkedinHandle || d.preferences.producthuntHandle) {
+            setProfile((prev) => ({
+              ...prev,
+              linkedinHandle: d.preferences.linkedinHandle || prev.linkedinHandle,
+              producthuntHandle: d.preferences.producthuntHandle || prev.producthuntHandle,
+            }));
+          }
           setCrossPromoEnabled(Boolean(d.preferences.crossPromoEnabled));
           setCrossPromoContact(d.preferences.crossPromoContact || "");
           if (Array.isArray(d.preferences.crossPromoPartners)) {
@@ -360,6 +371,10 @@ export function DashboardClient() {
   const handleSaveProfilePreferences = async (patch: {
     shipModeEnabled?: boolean;
     privateMode?: boolean;
+    linkedinHandle?: string;
+    producthuntHandle?: string;
+    showGithubHeatmap?: boolean;
+    showLaunchTrophies?: boolean;
     crossPromoEnabled?: boolean;
     crossPromoContact?: string;
     crossPromoPartners?: {
@@ -1097,6 +1112,10 @@ export function DashboardClient() {
             ...updated,
             products: updated.products.map((p) => ({ ...p })),
           };
+          void handleSaveProfilePreferences({
+            linkedinHandle: (updated.linkedinHandle || "").trim(),
+            producthuntHandle: (updated.producthuntHandle || "").trim(),
+          });
           setProfile(syncedProfile);
           setSavedSnapshot(JSON.stringify(syncedProfile));
           savingProfileRef.current = false;
@@ -2956,6 +2975,47 @@ export function DashboardClient() {
 
           <div>
             <label className="block text-xs font-semibold text-zinc-400">
+              Product Hunt Handle
+            </label>
+            <input
+              type="text"
+              value={profile.producthuntHandle || ""}
+              onChange={(e) =>
+                setProfile({
+                  ...profile,
+                  producthuntHandle: e.target.value
+                    .replace(/^https?:\/\/(?:www\.)?producthunt\.com\/@?/i, "")
+                    .replace(/^@/, "")
+                    .replace(/\/.*$/, ""),
+                })
+              }
+              placeholder="yourhandle"
+              className={cn(inputClass, "font-mono")}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-zinc-400">
+              LinkedIn
+            </label>
+            <input
+              type="text"
+              value={profile.linkedinHandle || ""}
+              onChange={(e) =>
+                setProfile({
+                  ...profile,
+                  linkedinHandle: e.target.value
+                    .replace(/^https?:\/\/(?:www\.)?linkedin\.com\/in\//i, "")
+                    .replace(/\/.*$/, ""),
+                })
+              }
+              placeholder="in/your-name"
+              className={cn(inputClass, "font-mono")}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-zinc-400">
               Tech Stack (comma separated)
             </label>
             <input
@@ -2965,6 +3025,83 @@ export function DashboardClient() {
               placeholder="Next.js, Supabase, Stripe, Tailwind"
               className={cn(inputClass, "font-mono")}
             />
+          </div>
+
+          {/* Showcase Modules Chooser: let makers pick what matches their strengths */}
+          <div className="sm:col-span-2 rounded-2xl border border-white/10 bg-black/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-bold text-white">
+                  {isZh
+                    ? "主页展示模块（按你的发力点自由开关）"
+                    : "Showcase Modules (Pick What Highlights Your Strengths)"}
+                </span>
+                <p className="mt-0.5 text-[11px] text-zinc-500">
+                  {isZh
+                    ? "不用 GitHub 可关掉热力图，专注展示发布战绩、作品集与 X / Product Hunt / LinkedIn 名片。"
+                    : "Not on GitHub? Turn off the heatmap and spotlight Launch Trophies, products, or X / Product Hunt / LinkedIn."}
+                </p>
+              </div>
+              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                {isZh ? "即时生效" : "Instant"}
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(
+                [
+                  {
+                    key: "github",
+                    label: isZh ? "GitHub 26 周热力图" : "GitHub 26w Heatmap",
+                    active: showGithubHeatmap,
+                    onToggle: () => {
+                      const next = !showGithubHeatmap;
+                      setShowGithubHeatmap(next);
+                      void handleSaveProfilePreferences({ showGithubHeatmap: next });
+                    },
+                  },
+                  {
+                    key: "trophies",
+                    label: isZh ? "发布战绩墙 (PH/App Store/HN)" : "Launch Trophies Wall",
+                    active: showLaunchTrophies,
+                    onToggle: () => {
+                      const next = !showLaunchTrophies;
+                      setShowLaunchTrophies(next);
+                      void handleSaveProfilePreferences({ showLaunchTrophies: next });
+                    },
+                  },
+                  {
+                    key: "revenue",
+                    label: isZh ? "公开营收与 MRR 曲线" : "Public MRR Chart",
+                    active: !shipModeEnabled,
+                    onToggle: () => {
+                      const nextShipMode = !shipModeEnabled;
+                      setShipModeEnabled(nextShipMode);
+                      void handleSaveProfilePreferences({ shipModeEnabled: nextShipMode });
+                    },
+                  },
+                ] as const
+              ).map((mod) => (
+                <button
+                  key={mod.key}
+                  type="button"
+                  disabled={prefsSaving}
+                  onClick={mod.onToggle}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    mod.active
+                      ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-white/[0.03] text-zinc-500 hover:text-zinc-300"
+                  )}
+                >
+                  {mod.active ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <span className="h-3.5 w-3.5 rounded-full border border-zinc-600" />
+                  )}
+                  <span>{mod.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Milestones Timeline Editor */}
@@ -3802,6 +3939,7 @@ export function DashboardClient() {
             isZh={isZh}
             privateMode={privateMode}
             shipModeEnabled={shipModeEnabled}
+            showGithubHeatmap={showGithubHeatmap}
             isDirty={isDirty}
           />
         </div>

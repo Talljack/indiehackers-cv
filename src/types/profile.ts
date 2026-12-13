@@ -137,7 +137,11 @@ export interface MakerProfile {
   launchTrophies?: LaunchTrophy[];
   xHandle?: string;
   githubHandle?: string;
+  linkedinHandle?: string;
+  producthuntHandle?: string;
   website?: string;
+  showGithubHeatmap?: boolean;
+  showLaunchTrophies?: boolean;
   githubStats: {
     contributionsLastYear: number;
     publicRepos: number;

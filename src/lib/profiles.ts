@@ -265,6 +265,18 @@ export async function getMakerByUsername(
           if (typeof meta.privateMode === "boolean") {
             mapped.privateMode = meta.privateMode;
           }
+          if (meta.linkedinHandle) {
+            mapped.linkedinHandle = meta.linkedinHandle;
+          }
+          if (meta.producthuntHandle) {
+            mapped.producthuntHandle = meta.producthuntHandle;
+          }
+          if (typeof meta.showGithubHeatmap === "boolean") {
+            mapped.showGithubHeatmap = meta.showGithubHeatmap;
+          }
+          if (typeof meta.showLaunchTrophies === "boolean") {
+            mapped.showLaunchTrophies = meta.showLaunchTrophies;
+          }
           if (typeof meta.crossPromoEnabled === "boolean") {
             mapped.crossPromoEnabled = meta.crossPromoEnabled;
           }

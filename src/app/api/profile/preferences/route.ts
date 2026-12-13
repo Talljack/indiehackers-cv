@@ -22,6 +22,10 @@ const partnerSchema = z.object({
 const patchSchema = z.object({
   shipModeEnabled: z.boolean().optional(),
   privateMode: z.boolean().optional(),
+  linkedinHandle: z.string().trim().max(80).optional(),
+  producthuntHandle: z.string().trim().max(60).optional(),
+  showGithubHeatmap: z.boolean().optional(),
+  showLaunchTrophies: z.boolean().optional(),
   crossPromoEnabled: z.boolean().optional(),
   crossPromoContact: z.string().trim().max(120).optional(),
   crossPromoPartners: z.array(partnerSchema).max(6).optional(),
@@ -59,6 +63,10 @@ export async function GET() {
     preferences: {
       shipModeEnabled: Boolean(meta.shipModeEnabled),
       privateMode: Boolean(meta.privateMode),
+      linkedinHandle: meta.linkedinHandle || "",
+      producthuntHandle: meta.producthuntHandle || "",
+      showGithubHeatmap: meta.showGithubHeatmap !== false,
+      showLaunchTrophies: meta.showLaunchTrophies !== false,
       crossPromoEnabled: Boolean(meta.crossPromoEnabled),
       crossPromoContact: meta.crossPromoContact || "",
       crossPromoPartners: meta.crossPromoPartners || [],

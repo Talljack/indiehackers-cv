@@ -850,6 +850,36 @@ export function BentoProfileClient({
                     <span>@{profile.xHandle}</span>
                   </a>
                 )}
+                {profile.producthuntHandle && (
+                  <a
+                    href={`https://www.producthunt.com/@${profile.producthuntHandle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Product Hunt"
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-orange-500/45",
+                      cardClass
+                    )}
+                  >
+                    <span className="font-bold text-orange-400">P</span>
+                    <span>@{profile.producthuntHandle}</span>
+                  </a>
+                )}
+                {profile.linkedinHandle && (
+                  <a
+                    href={`https://www.linkedin.com/in/${profile.linkedinHandle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn"
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 font-mono text-xs transition-colors hover:border-sky-500/45",
+                      cardClass
+                    )}
+                  >
+                    <span className="font-bold text-sky-400">in</span>
+                    <span>{profile.linkedinHandle}</span>
+                  </a>
+                )}
                 {profile.githubHandle && (
                   <a
                     href={`https://github.com/${profile.githubHandle}`}
@@ -1070,7 +1100,8 @@ export function BentoProfileClient({
             </div>
           )}
 
-          {/* 3. Interactive GitHub Shipping Heatmap (Showcase 26-week Proof-of-Work) */}
+          {/* 3. Interactive GitHub Shipping Heatmap (Maker-controlled via Showcase Modules) */}
+          {profile.showGithubHeatmap !== false && (
           <div
             className={cn(
               "bento-card rounded-3xl border p-6 backdrop-blur-md md:col-span-7",
@@ -1186,11 +1217,13 @@ export function BentoProfileClient({
               </button>
             </div>
           </div>
+          )}
 
           {/* 4. Tech Stack & Founder Playbook Link */}
           <div
             className={cn(
-              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
+              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md",
+              profile.showGithubHeatmap !== false ? "md:col-span-5" : "md:col-span-12",
               cardClass
             )}
           >
@@ -1242,7 +1275,9 @@ export function BentoProfileClient({
           </div>
 
           {/* 4.5 Launch & Distribution Trophies Wall */}
-          {profile.launchTrophies && profile.launchTrophies.length > 0 && (
+          {profile.showLaunchTrophies !== false &&
+            profile.launchTrophies &&
+            profile.launchTrophies.length > 0 && (
             <LaunchTrophiesWall
               trophies={profile.launchTrophies}
               isZh={locale === "zh"}
