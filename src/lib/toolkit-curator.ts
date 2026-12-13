@@ -8,6 +8,9 @@ import { getServiceSupabase } from "@/lib/billing";
 export interface LiveToolkitItem extends ToolkitItem {
   isAiCurated?: boolean;
   addedAt?: string;
+  lastCheckedAt?: string;
+  lastPushedAt?: string;
+  failCount?: number;
   stars?: number;
   source?: string;
 }
@@ -201,16 +204,200 @@ async function fetchToolkitCandidates(): Promise<RawCandidate[]> {
   return candidates;
 }
 
+const STALE_REPO_DAYS = 540; // 18 months without commits -> auto-prune
+const RECHECK_INTERVAL_DAYS = 14; // re-verify every 2 weeks
+
+async function inspectToolkitItemHealth(item: LiveToolkitItem): Promise<{
+  keep: boolean;
+  reason?: string;
+  updated: LiveToolkitItem;
+}> {
+  const nowIso = new Date().toISOString();
+  const ghMatch = item.url.match(/^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)/i);
+
+  if (ghMatch) {
+    const owner = ghMatch[1];
+    const repo = ghMatch[2].replace(/\.git$/i, "");
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "indiehackers-cv-toolkit-curator",
+    };
+    const token = process.env.GITHUB_TOKEN?.trim();
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    try {
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+        headers,
+        signal: AbortSignal.timeout(4000),
+      });
+      if (res.status === 404 || res.status === 410) {
+        return { keep: false, reason: `GitHub repo gone (HTTP ${res.status})`, updated: item };
+      }
+      if (!res.ok) {
+        // Rate limit or transient 5xx: keep item untouched
+        return { keep: true, updated: item };
+      }
+      const data = (await res.json()) as {
+        archived?: boolean;
+        disabled?: boolean;
+        pushed_at?: string;
+        stargazers_count?: number;
+      };
+      if (data.archived || data.disabled) {
+        return { keep: false, reason: "GitHub repo archived/disabled", updated: item };
+      }
+      if (data.pushed_at) {
+        const ageDays = (Date.now() - Date.parse(data.pushed_at)) / 86_400_000;
+        if (Number.isFinite(ageDays) && ageDays > STALE_REPO_DAYS) {
+          return {
+            keep: false,
+            reason: `Abandoned repo (${Math.round(ageDays)}d since last push)`,
+            updated: item,
+          };
+        }
+      }
+      return {
+        keep: true,
+        updated: {
+          ...item,
+          stars: typeof data.stargazers_count === "number" ? data.stargazers_count : item.stars,
+          lastPushedAt: data.pushed_at || item.lastPushedAt,
+          lastCheckedAt: nowIso,
+          failCount: 0,
+        },
+      };
+    } catch {
+      return { keep: true, updated: item };
+    }
+  }
+
+  // Non-GitHub URL: lightweight HEAD check (fallback GET on 405), prune on 404/410 or 2 consecutive failures
+  try {
+    let res = await fetch(item.url, {
+      method: "HEAD",
+      redirect: "follow",
+      headers: { "User-Agent": "indiehackers-cv-toolkit-curator" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.status === 405) {
+      res = await fetch(item.url, {
+        method: "GET",
+        redirect: "follow",
+        headers: { "User-Agent": "indiehackers-cv-toolkit-curator" },
+        signal: AbortSignal.timeout(4000),
+      });
+    }
+    if (res.status === 404 || res.status === 410) {
+      return { keep: false, reason: `Dead URL (HTTP ${res.status})`, updated: item };
+    }
+    if (res.ok || res.status === 403 || res.status === 429) {
+      // 403/429 are often Cloudflare bot challenges on live sites; treat as alive
+      return {
+        keep: true,
+        updated: { ...item, lastCheckedAt: nowIso, failCount: 0 },
+      };
+    }
+    const nextFails = (item.failCount ?? 0) + 1;
+    if (nextFails >= 2) {
+      return { keep: false, reason: `Unreachable (${nextFails} consecutive failures)`, updated: item };
+    }
+    return {
+      keep: true,
+      updated: { ...item, lastCheckedAt: nowIso, failCount: nextFails },
+    };
+  } catch {
+    const nextFails = (item.failCount ?? 0) + 1;
+    if (nextFails >= 2) {
+      return { keep: false, reason: `Network dead (${nextFails} consecutive failures)`, updated: item };
+    }
+    return {
+      keep: true,
+      updated: { ...item, lastCheckedAt: nowIso, failCount: nextFails },
+    };
+  }
+}
+
+export async function maintainCuratedToolkit(
+  items: LiveToolkitItem[],
+  maxCheck = 6
+): Promise<{
+  items: LiveToolkitItem[];
+  pruned: { name: string; url: string; reason: string }[];
+  checkedCount: number;
+  changed: boolean;
+}> {
+  const cutoff = Date.now() - RECHECK_INTERVAL_DAYS * 86_400_000;
+  const dueIndices: number[] = [];
+
+  // Pick oldest-unchecked items first
+  const ranked = items
+    .map((it, idx) => ({
+      idx,
+      ts: it.lastCheckedAt ? Date.parse(it.lastCheckedAt) || 0 : 0,
+    }))
+    .filter((x) => x.ts < cutoff)
+    .sort((a, b) => a.ts - b.ts)
+    .slice(0, maxCheck);
+
+  for (const r of ranked) dueIndices.push(r.idx);
+  if (dueIndices.length === 0) {
+    return { items, pruned: [], checkedCount: 0, changed: false };
+  }
+
+  const dueSet = new Set(dueIndices);
+  const checks = await Promise.all(
+    dueIndices.map(async (idx) => ({
+      idx,
+      result: await inspectToolkitItemHealth(items[idx]),
+    }))
+  );
+  const checkMap = new Map(checks.map((c) => [c.idx, c.result]));
+
+  const nextItems: LiveToolkitItem[] = [];
+  const pruned: { name: string; url: string; reason: string }[] = [];
+
+  for (let i = 0; i < items.length; i++) {
+    if (!dueSet.has(i)) {
+      nextItems.push(items[i]);
+      continue;
+    }
+    const res = checkMap.get(i)!;
+    if (!res.keep) {
+      pruned.push({
+        name: items[i].name,
+        url: items[i].url,
+        reason: res.reason || "Expired",
+      });
+    } else {
+      nextItems.push(res.updated);
+    }
+  }
+
+  return {
+    items: nextItems,
+    pruned,
+    checkedCount: dueIndices.length,
+    changed: true,
+  };
+}
+
 export async function runDailyToolkitCuration(maxAdd = 1): Promise<{
   ok: boolean;
   added: LiveToolkitItem[];
+  pruned: { name: string; url: string; reason: string }[];
+  checkedCount: number;
   totalCurated: number;
   skippedReason?: string;
 }> {
   const existing = await getLiveCuratedToolkitItems();
+  const maintenance = await maintainCuratedToolkit(existing.items, 6);
+  const activeItems = maintenance.items;
+  const nowIsoStart = new Date().toISOString();
+
   const seenUrls = new Set<string>([
     ...TOOLKIT_ITEMS.map((t) => normalizeUrl(t.url)),
-    ...existing.items.map((t) => normalizeUrl(t.url)),
+    ...activeItems.map((t) => normalizeUrl(t.url)),
+    ...maintenance.pruned.map((t) => normalizeUrl(t.url)),
   ]);
 
   const rawCandidates = await fetchToolkitCandidates();
@@ -226,20 +413,30 @@ export async function runDailyToolkitCuration(maxAdd = 1): Promise<{
   }
 
   if (freshCandidates.length === 0) {
+    if (maintenance.changed) {
+      await saveCuratedToolkitItems({ updatedAt: nowIsoStart, items: activeItems });
+    }
     return {
       ok: true,
       added: [],
-      totalCurated: existing.items.length,
+      pruned: maintenance.pruned,
+      checkedCount: maintenance.checkedCount,
+      totalCurated: activeItems.length,
       skippedReason: "No new candidates found.",
     };
   }
 
   const apiKey = process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
+    if (maintenance.changed) {
+      await saveCuratedToolkitItems({ updatedAt: nowIsoStart, items: activeItems });
+    }
     return {
       ok: false,
       added: [],
-      totalCurated: existing.items.length,
+      pruned: maintenance.pruned,
+      checkedCount: maintenance.checkedCount,
+      totalCurated: activeItems.length,
       skippedReason: "DEEPSEEK_API_KEY not configured.",
     };
   }
@@ -299,10 +496,15 @@ export async function runDailyToolkitCuration(maxAdd = 1): Promise<{
     });
 
     if (!res.ok) {
+      if (maintenance.changed) {
+        await saveCuratedToolkitItems({ updatedAt: nowIsoStart, items: activeItems });
+      }
       return {
         ok: false,
         added: [],
-        totalCurated: existing.items.length,
+        pruned: maintenance.pruned,
+        checkedCount: maintenance.checkedCount,
+        totalCurated: activeItems.length,
         skippedReason: `AI HTTP ${res.status}`,
       };
     }
@@ -358,21 +560,28 @@ export async function runDailyToolkitCuration(maxAdd = 1): Promise<{
         },
         isAiCurated: true,
         addedAt: nowIso,
+        lastCheckedAt: nowIso,
+        failCount: 0,
         stars: orig.stars,
         source: orig.source,
       });
     }
 
     if (added.length === 0) {
+      if (maintenance.changed) {
+        await saveCuratedToolkitItems({ updatedAt: nowIso, items: activeItems });
+      }
       return {
         ok: true,
         added: [],
-        totalCurated: existing.items.length,
+        pruned: maintenance.pruned,
+        checkedCount: maintenance.checkedCount,
+        totalCurated: activeItems.length,
         skippedReason: "AI filtered out all candidates.",
       };
     }
 
-    const merged = [...added, ...existing.items].slice(0, 24);
+    const merged = [...added, ...activeItems].slice(0, 24);
     const saved = await saveCuratedToolkitItems({
       updatedAt: nowIso,
       items: merged,
@@ -381,14 +590,21 @@ export async function runDailyToolkitCuration(maxAdd = 1): Promise<{
     return {
       ok: saved,
       added,
+      pruned: maintenance.pruned,
+      checkedCount: maintenance.checkedCount,
       totalCurated: merged.length,
       skippedReason: saved ? undefined : "Failed to save to Supabase Storage.",
     };
   } catch (err) {
+    if (maintenance.changed) {
+      await saveCuratedToolkitItems({ updatedAt: nowIsoStart, items: activeItems });
+    }
     return {
       ok: false,
       added: [],
-      totalCurated: existing.items.length,
+      pruned: maintenance.pruned,
+      checkedCount: maintenance.checkedCount,
+      totalCurated: activeItems.length,
       skippedReason: err instanceof Error ? err.message : "Curator error",
     };
   }

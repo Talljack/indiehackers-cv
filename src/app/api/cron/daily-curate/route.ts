@@ -976,9 +976,11 @@ async function runDailyCurate(request: Request) {
         ? await runDailyToolkitCuration(1).catch(() => ({
             ok: false,
             added: [],
+            pruned: [],
+            checkedCount: 0,
             totalCurated: 0,
           }))
-        : { ok: true, added: [], totalCurated: 0 };
+        : { ok: true, added: [], pruned: [], checkedCount: 0, totalCurated: 0 };
 
       return NextResponse.json({
         ok: true,
@@ -995,6 +997,8 @@ async function runDailyCurate(request: Request) {
         rejectedCandidates: rejectedLog,
         adminEmailed: emailRes.sent,
         toolkitCuratedAdded: toolkitResult.added.length,
+        toolkitPrunedCount: toolkitResult.pruned.length,
+        toolkitCheckedCount: toolkitResult.checkedCount,
         ranAt: new Date().toISOString(),
       });
     } catch (err) {
@@ -1014,11 +1018,29 @@ async function runDailyCurate(request: Request) {
     }).catch(() => {});
   }
 
+  // Even if today's story was skipped, still run Mon/Thu toolkit maintenance & expiry cleanup
+  const dayOfWeekFallback = new Date().getUTCDay();
+  const forceToolkitFallback =
+    new URL(request.url).searchParams.get("toolkit") === "1";
+  const fallbackToolkit =
+    forceToolkitFallback || dayOfWeekFallback === 1 || dayOfWeekFallback === 4
+      ? await runDailyToolkitCuration(1).catch(() => ({
+          ok: false,
+          added: [],
+          pruned: [],
+          checkedCount: 0,
+          totalCurated: 0,
+        }))
+      : { ok: true, added: [], pruned: [], checkedCount: 0, totalCurated: 0 };
+
   return NextResponse.json({
     ok: false,
     skipped: true,
     adminEmailed: false,
-    reason: "No candidate passed commercial relevance quality gate (>= 6/10).",
+    toolkitCuratedAdded: fallbackToolkit.added.length,
+    toolkitPrunedCount: fallbackToolkit.pruned.length,
+    toolkitCheckedCount: fallbackToolkit.checkedCount,
+    reason: "No candidate passed profitability & real-URL quality gate.",
     rejectedCandidates: rejectedLog,
   });
 }
