@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   getVerifiedProfileMeta,
   mergeVerifiedProfileMeta,
+  setUsernamePrivateFlag,
 } from "@/lib/app-store";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -20,6 +21,7 @@ const partnerSchema = z.object({
 
 const patchSchema = z.object({
   shipModeEnabled: z.boolean().optional(),
+  privateMode: z.boolean().optional(),
   crossPromoEnabled: z.boolean().optional(),
   crossPromoContact: z.string().trim().max(120).optional(),
   crossPromoPartners: z.array(partnerSchema).max(6).optional(),
@@ -56,6 +58,7 @@ export async function GET() {
     crossPromoEligible,
     preferences: {
       shipModeEnabled: Boolean(meta.shipModeEnabled),
+      privateMode: Boolean(meta.privateMode),
       crossPromoEnabled: Boolean(meta.crossPromoEnabled),
       crossPromoContact: meta.crossPromoContact || "",
       crossPromoPartners: meta.crossPromoPartners || [],
@@ -122,6 +125,10 @@ export async function POST(req: NextRequest) {
       { error: "Failed to save preferences." },
       { status: 500 }
     );
+  }
+
+  if (typeof parsed.data.privateMode === "boolean") {
+    await setUsernamePrivateFlag(prof.username, parsed.data.privateMode);
   }
 
   return NextResponse.json({

@@ -141,6 +141,7 @@ export interface VerifiedProfileMeta {
   waitlistHeadline?: string;
   autoSyncEnabled?: boolean;
   shipModeEnabled?: boolean;
+  privateMode?: boolean;
   crossPromoEnabled?: boolean;
   crossPromoContact?: string;
   crossPromoPartners?: CrossPromoPartner[];
@@ -156,6 +157,25 @@ export async function getVerifiedProfileMeta(
     `verified-meta/${clean}.json`,
     null
   );
+}
+
+export async function getPrivateUsernames(): Promise<Set<string>> {
+  const arr = await readPrivateJson<string[]>("private-profiles.json", []);
+  return new Set(
+    (Array.isArray(arr) ? arr : []).map((u) => String(u).trim().toLowerCase())
+  );
+}
+
+export async function setUsernamePrivateFlag(
+  username: string,
+  isPrivate: boolean
+): Promise<boolean> {
+  const clean = username.trim().toLowerCase();
+  if (!clean) return false;
+  const set = await getPrivateUsernames();
+  if (isPrivate) set.add(clean);
+  else set.delete(clean);
+  return writePrivateJson("private-profiles.json", Array.from(set));
 }
 
 export async function mergeVerifiedProfileMeta(

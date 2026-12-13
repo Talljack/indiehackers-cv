@@ -125,6 +125,7 @@ export interface MakerProfile {
   streakWeeks?: number;
   autoSyncEnabled?: boolean;
   shipModeEnabled?: boolean;
+  privateMode?: boolean;
   crossPromoEnabled?: boolean;
   crossPromoContact?: string;
   crossPromoPartners?: {

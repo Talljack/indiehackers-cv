@@ -26,6 +26,7 @@ import {
   MousePointerClick,
   Plus,
   Save,
+  Settings,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -300,6 +301,8 @@ export function DashboardClient() {
   const [waitlistHeadline, setWaitlistHeadline] = useState("");
   const [waitlistSaving, setWaitlistSaving] = useState(false);
   const [shipModeEnabled, setShipModeEnabled] = useState(false);
+  const [privateMode, setPrivateMode] = useState(false);
+  const [showClaimCard, setShowClaimCard] = useState(Boolean(claimParam));
   const [crossPromoEligible, setCrossPromoEligible] = useState(false);
   const [crossPromoEnabled, setCrossPromoEnabled] = useState(false);
   const [crossPromoContact, setCrossPromoContact] = useState("");
@@ -336,6 +339,7 @@ export function DashboardClient() {
         setCrossPromoEligible(Boolean(d.crossPromoEligible));
         if (d.preferences) {
           setShipModeEnabled(Boolean(d.preferences.shipModeEnabled));
+          setPrivateMode(Boolean(d.preferences.privateMode));
           setCrossPromoEnabled(Boolean(d.preferences.crossPromoEnabled));
           setCrossPromoContact(d.preferences.crossPromoContact || "");
           if (Array.isArray(d.preferences.crossPromoPartners)) {
@@ -348,6 +352,7 @@ export function DashboardClient() {
 
   const handleSaveProfilePreferences = async (patch: {
     shipModeEnabled?: boolean;
+    privateMode?: boolean;
     crossPromoEnabled?: boolean;
     crossPromoContact?: string;
     crossPromoPartners?: {
@@ -1820,10 +1825,46 @@ export function DashboardClient() {
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            {dict.dashboard.title}
-          </h1>
-          <p className="mt-1 text-sm text-zinc-400">{dict.dashboard.subtitle}</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              {dict.dashboard.title}
+            </h1>
+            <Link
+              href={`/${profile.username}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-zinc-300 transition-colors hover:border-emerald-500/40 hover:text-white"
+            >
+              <span>indiehackers.cv/{profile.username}</span>
+              <ExternalLink className="h-3 w-3 text-emerald-400" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setActiveTab("settings")}
+              title={isZh ? "点击切换公开/私密模式" : "Toggle Public / Private mode"}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors",
+                privateMode
+                  ? "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              )}
+            >
+              {privateMode ? (
+                <>
+                  <Lock className="h-2.5 w-2.5" />
+                  <span>{isZh ? "仅自己可见" : "Private"}</span>
+                </>
+              ) : (
+                <>
+                  <Globe className="h-2.5 w-2.5" />
+                  <span>{isZh ? "公开名片" : "Public"}</span>
+                </>
+              )}
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
+            {isZh
+              ? "打理你的独立开发者名片、同步代码与发布战绩、查看访客数据。"
+              : "Manage your maker card, sync proof-of-work & launch trophies, and track visitors."}
+          </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
@@ -1879,12 +1920,44 @@ export function DashboardClient() {
             </button>
           )}
 
+          <button
+            type="button"
+            onClick={() => setActiveTab(activeTab === "settings" ? "profile" : "settings")}
+            aria-label={isZh ? "设置与隐私模式" : "Settings & Privacy"}
+            title={isZh ? "设置（私密模式 / 认领 / 导出 / 注销）" : "Settings & Privacy"}
+            className={cn(
+              "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors",
+              activeTab === "settings"
+                ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-300"
+                : "border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white"
+            )}
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab(activeTab === "curate" ? "profile" : "curate")}
+              aria-label={isZh ? "管理员后台" : "Admin Console"}
+              title={isZh ? "管理员：AI 采集与投稿审核" : "Admin Console"}
+              className={cn(
+                "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors",
+                activeTab === "curate"
+                  ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
+                  : "border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white"
+              )}
+            >
+              <ShieldCheck className="h-4 w-4" />
+            </button>
+          )}
+
           {supabaseReady &&
             (userEmail ? (
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="h-9 max-w-[180px] shrink-0 truncate rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-zinc-300 hover:bg-white/10"
+                className="h-9 max-w-[150px] shrink-0 truncate rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-zinc-300 hover:bg-white/10"
                 title={`${userEmail} · ${dict.dashboard.signOut}`}
               >
                 {userEmail.split("@")[0]} · {dict.dashboard.signOut}
@@ -1898,14 +1971,6 @@ export function DashboardClient() {
                 {isZh ? "登录 / 注册" : "Sign in"}
               </button>
             ))}
-
-          <Link
-            href={`/${profile.username}`}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-          >
-            <span>{dict.dashboard.previewLive}</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
 
           <button
             type="button"
@@ -1928,12 +1993,12 @@ export function DashboardClient() {
             {savedToast ? (
               <>
                 <Check className="h-3.5 w-3.5" />
-                <span>{dict.dashboard.saved}</span>
+                <span>{isZh ? "已保存" : "Saved"}</span>
               </>
             ) : (
               <>
                 <Save className="h-3.5 w-3.5" />
-                <span>{dict.dashboard.saveChanges}</span>
+                <span>{isZh ? "保存" : "Save"}</span>
               </>
             )}
           </button>
@@ -2102,58 +2167,63 @@ export function DashboardClient() {
         </div>
       )}
 
-      {/* Primary navigation: 5 clear sections (+ admin) */}
+      {/* Primary navigation: 3 focused core sections (Settings & Admin live in header icon buttons) */}
       {(() => {
-        const growthTabs: TabKey[] = ["share", "digest", "analytics", "inbox"];
+        const homeTabs: TabKey[] = ["profile", "products"];
+        const growthTabs: TabKey[] = ["analytics", "inbox", "digest", "share"];
         const newInquiries = inquiries.filter((i) => i.status === "new").length;
         const groups: { key: string; label: string; tab: TabKey; active: boolean; badge?: number }[] = [
-          { key: "profile", label: isZh ? "资料" : "Profile", tab: "profile", active: activeTab === "profile" },
           {
-            key: "products",
-            label: isZh ? `产品 (${visibleProductCount})` : `Products (${visibleProductCount})`,
-            tab: "products",
-            active: activeTab === "products",
+            key: "home",
+            label: isZh ? `我的主页 (${visibleProductCount} 作品)` : `My Page (${visibleProductCount})`,
+            tab: "profile",
+            active: homeTabs.includes(activeTab),
           },
-          { key: "verify", label: isZh ? "验证" : "Verify", tab: "verify", active: activeTab === "verify" },
+          {
+            key: "verify",
+            label: isZh ? "战绩认证" : "Proof & Trophies",
+            tab: "verify",
+            active: activeTab === "verify",
+          },
           {
             key: "growth",
-            label: isZh ? "增长" : "Growth",
-            tab: "share",
+            label: isZh ? "数据与战报" : "Analytics & Digest",
+            tab: "analytics",
             active: growthTabs.includes(activeTab),
             badge: newInquiries,
           },
-          { key: "settings", label: isZh ? "设置" : "Settings", tab: "settings", active: activeTab === "settings" },
-          ...(isAdmin
-            ? [{ key: "curate", label: isZh ? "管理" : "Admin", tab: "curate" as TabKey, active: activeTab === "curate" }]
-            : []),
+        ];
+        const homeSub: [TabKey, string][] = [
+          ["profile", isZh ? "名片资料" : "Card Profile"],
+          ["products", isZh ? `作品列表 (${visibleProductCount})` : `Products (${visibleProductCount})`],
         ];
         const growthSub: [TabKey, string, number?][] = [
-          ["share", isZh ? "分享与嵌入" : "Share & Embed"],
-          ["digest", isZh ? "周五战报" : "Friday Digest"],
           ["analytics", isZh ? "访客分析" : "Analytics"],
           ["inbox", isZh ? "商机收件箱" : "Inbox", newInquiries],
+          ["digest", isZh ? "周五战报" : "Friday Digest"],
+          ["share", isZh ? "分享与外嵌" : "Share & Embed"],
         ];
         const hints: Partial<Record<TabKey, string>> = isZh
           ? {
-              profile: "你的公开名片：短链、头像、一句话介绍和社交链接。",
-              products: "展示你做过的产品。可一键导入、拖动排序，不想公开的点眼睛图标隐藏。",
-              verify: "接入收入只读 Key 或认领已收录页面，获得 Verified 徽章，提升可信度。",
-              share: "复制主页链接、生成分享卡片，或把实时徽章嵌入你的网站 / README。",
-              digest: "每周五自动生成本周战报海报与文案（Pro）。",
-              analytics: "谁在看你的主页、点了哪些产品。",
+              profile: "编辑你的公开名片：短链、头像、一句话介绍和社交链接。",
+              products: "管理你做过的产品：支持 App Store / 官网 / GitHub 一键导入、排序或隐藏。",
+              verify: "同步 GitHub 26 周热力图、添加多平台发布战绩墙，或接入只读 Key 验真收入。",
+              analytics: "实时查看你的主页浏览量、产品外链点击和访客来源。",
               inbox: "访客通过主页发来的合作、收购、赞助意向。",
-              settings: "导出你的全部数据，或永久注销账号。",
+              digest: "每周生成本周开发进展战报海报与社媒文案。",
+              share: "复制主页链接、生成分享卡片，或把实时徽章嵌入你的网站 / GitHub README。",
+              settings: "私密模式、本人所有权认领、数据导出与账号管理。",
               curate: "管理员：AI 采集与审核投稿。",
             }
           : {
-              profile: "Your public card: handle, avatar, tagline and links.",
-              products: "Showcase what you shipped. Import, reorder, or hide with the eye icon.",
-              verify: "Connect a read-only revenue key or claim a curated page to get Verified.",
-              share: "Copy your link, generate share cards, or embed a live badge.",
-              digest: "Auto-generated Friday recap poster & copy (Pro).",
-              analytics: "Who viewed your page and what they clicked.",
+              profile: "Edit your public card: handle, avatar, tagline and links.",
+              products: "Manage shipped products: 1-click import, reorder, or hide with the eye icon.",
+              verify: "Sync your 26-week GitHub heatmap, add Launch Trophies, or verify revenue.",
+              analytics: "Track who viewed your page, clicked your products, and where they came from.",
               inbox: "Hire / acquire / sponsor requests sent from your page.",
-              settings: "Export all your data or permanently delete your account.",
+              digest: "Generate weekly shipping recap posters & social copy.",
+              share: "Copy your link, generate share cards, or embed live badges in your README.",
+              settings: "Privacy mode, ownership verification, data export & account settings.",
               curate: "Admin: AI curation & submission review.",
             };
         return (
@@ -2180,6 +2250,25 @@ export function DashboardClient() {
                 </button>
               ))}
             </div>
+            {homeTabs.includes(activeTab) && (
+              <div className="mt-3 flex flex-wrap gap-1">
+                {homeSub.map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveTab(key)}
+                    className={cn(
+                      "rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors",
+                      activeTab === key
+                        ? "bg-white/10 text-white"
+                        : "text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-200"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {growthTabs.includes(activeTab) && (
               <div className="mt-3 flex flex-wrap gap-1">
                 {growthSub.map(([key, label, count]) => (
@@ -2209,9 +2298,79 @@ export function DashboardClient() {
         );
       })()}
 
-      {/* Settings: account data export & deletion */}
+      {/* Settings: privacy mode, ownership claim shortcut, export & account deletion */}
       {activeTab === "settings" && (
         <div className="mt-6 space-y-4">
+          <div className="rounded-3xl border border-amber-500/25 bg-[#0B0B0F] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Lock className="h-4 w-4 text-amber-400" />
+                  <span>
+                    {isZh ? "私密模式（仅自己可见）" : "Private Mode (Only Visible to You)"}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+                  {isZh
+                    ? "开启后，你的主页会立即从首页公开广场隐藏，其他人访问你的短链也看不到资料；你仍可正常使用工作台、AI 诊断和数据分析。"
+                    : "When enabled, your page is hidden from the public directory and blocked for non-owners while you use the studio privately."}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={privateMode}
+                disabled={prefsSaving}
+                onClick={() => {
+                  const next = !privateMode;
+                  setPrivateMode(next);
+                  void handleSaveProfilePreferences({ privateMode: next });
+                }}
+                className={cn(
+                  "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors",
+                  privateMode
+                    ? "border-amber-400 bg-amber-400"
+                    : "border-white/15 bg-white/10"
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-block h-5 w-5 rounded-full bg-zinc-950 shadow transition-transform",
+                    privateMode ? "translate-x-6" : "translate-x-1"
+                  )}
+                />
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <BadgeCheck className="h-4 w-4 text-emerald-400" />
+                  <span>
+                    {isZh ? "主页所有权验证 / 认领名人堂主页" : "Ownership Verification & Claim"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {isZh
+                    ? "仅在需要「本人已认证」徽章或接管平台预收录页面时使用。"
+                    : "Only needed for a Verified Owner badge or claiming a pre-listed curated page."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowClaimCard(true);
+                  setActiveTab("verify");
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+              >
+                <span>{isZh ? "去验证所有权 →" : "Open Verification →"}</span>
+              </button>
+            </div>
+          </div>
+
           <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
             <div className="flex items-center gap-2 text-sm font-bold text-white">
               <UserCog className="h-4 w-4 text-emerald-400" />
@@ -3496,11 +3655,11 @@ export function DashboardClient() {
         </div>
       )}
 
-      {/* Tab 3: Stripe, GitHub & Ownership Claim Verification */}
+      {/* Tab 2: Proof & Trophies (Launch Trophies + GitHub Heatmap + Revenue Verification; Ownership Claim hidden unless opened from Settings or ?claim=) */}
       {activeTab === "verify" && (
         <div className="mt-6 space-y-5">
-          {/* Ownership Claim Verification Card */}
-          {claimInfo && (
+          {/* Ownership Claim Verification Card (shown only when claiming or opened from Settings) */}
+          {claimInfo && (showClaimCard || Boolean(claimParam)) && (
             <form
               onSubmit={handleVerifyClaim}
               className="rounded-3xl border border-emerald-500/25 bg-[#0B0B0F] p-6"
@@ -3709,6 +3868,8 @@ export function DashboardClient() {
             </form>
           )}
 
+          <LaunchTrophiesStudio isZh={isZh} />
+
           <div className="grid gap-5 md:grid-cols-2">
           <form
             onSubmit={handleVerifyStripe}
@@ -3899,7 +4060,6 @@ export function DashboardClient() {
             )}
           </form>
           </div>
-          <LaunchTrophiesStudio isZh={isZh} />
         </div>
       )}
 

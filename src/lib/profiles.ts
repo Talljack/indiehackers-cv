@@ -1,5 +1,5 @@
 import { CURATED_MAKERS, getCuratedMaker } from "@/data/curated-makers";
-import { getVerifiedProfileMeta } from "@/lib/app-store";
+import { getPrivateUsernames, getVerifiedProfileMeta } from "@/lib/app-store";
 import { getMergedStories } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { MakerProfile, MakerProduct, SponsorSlotItem } from "@/types/profile";
@@ -195,7 +195,10 @@ export async function getAllMakers(): Promise<MakerProfile[]> {
 
     if (error || !data) return CURATED_MAKERS;
 
-    const dbProfiles = (data as DbProfileRow[]).map(mapDbRowToProfile);
+    const privateSet = await getPrivateUsernames();
+    const dbProfiles = (data as DbProfileRow[])
+      .map(mapDbRowToProfile)
+      .filter((p) => !privateSet.has(p.username.toLowerCase()));
     const dbUsernames = new Set(dbProfiles.map((p) => p.username.toLowerCase()));
     const merged = [
       ...dbProfiles,
@@ -258,6 +261,9 @@ export async function getMakerByUsername(
           }
           if (typeof meta.shipModeEnabled === "boolean") {
             mapped.shipModeEnabled = meta.shipModeEnabled;
+          }
+          if (typeof meta.privateMode === "boolean") {
+            mapped.privateMode = meta.privateMode;
           }
           if (typeof meta.crossPromoEnabled === "boolean") {
             mapped.crossPromoEnabled = meta.crossPromoEnabled;
