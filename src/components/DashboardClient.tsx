@@ -311,6 +311,8 @@ export function DashboardClient() {
     "producthunt",
     "github",
   ]);
+  const activePlatformsRef = useRef<MakerPlatform[]>(activePlatforms);
+  activePlatformsRef.current = activePlatforms;
   const [showGithubHeatmap, setShowGithubHeatmap] = useState(true);
   const [showLaunchTrophies, setShowLaunchTrophies] = useState(true);
   const [showClaimCard, setShowClaimCard] = useState(Boolean(claimParam));
@@ -3041,9 +3043,12 @@ export function DashboardClient() {
                     key={plat.id}
                     type="button"
                     onClick={() => {
-                      const next = selected
-                        ? activePlatforms.filter((p) => p !== plat.id)
-                        : [...activePlatforms, plat.id];
+                      const prev = activePlatformsRef.current;
+                      const isSel = prev.includes(plat.id);
+                      const next = isSel
+                        ? prev.filter((p) => p !== plat.id)
+                        : [...prev, plat.id];
+                      activePlatformsRef.current = next;
                       const nextHeatmap = next.includes("github");
                       setActivePlatforms(next);
                       setShowGithubHeatmap(nextHeatmap);
