@@ -24,6 +24,10 @@ const patchSchema = z.object({
   privateMode: z.boolean().optional(),
   linkedinHandle: z.string().trim().max(80).optional(),
   producthuntHandle: z.string().trim().max(60).optional(),
+  activePlatforms: z
+    .array(z.enum(["github", "x", "producthunt", "linkedin"]))
+    .max(4)
+    .optional(),
   showGithubHeatmap: z.boolean().optional(),
   showLaunchTrophies: z.boolean().optional(),
   crossPromoEnabled: z.boolean().optional(),
@@ -65,6 +69,9 @@ export async function GET() {
       privateMode: Boolean(meta.privateMode),
       linkedinHandle: meta.linkedinHandle || "",
       producthuntHandle: meta.producthuntHandle || "",
+      activePlatforms: Array.isArray(meta.activePlatforms)
+        ? meta.activePlatforms
+        : undefined,
       showGithubHeatmap: meta.showGithubHeatmap !== false,
       showLaunchTrophies: meta.showLaunchTrophies !== false,
       crossPromoEnabled: Boolean(meta.crossPromoEnabled),

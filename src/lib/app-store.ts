@@ -105,7 +105,7 @@ export function decryptSecret(encoded: string): string | null {
   }
 }
 
-import type { LaunchTrophy } from "@/types/profile";
+import type { LaunchTrophy, MakerPlatform } from "@/types/profile";
 
 export interface CrossPromoPartner {
   username: string;
@@ -144,6 +144,7 @@ export interface VerifiedProfileMeta {
   privateMode?: boolean;
   linkedinHandle?: string;
   producthuntHandle?: string;
+  activePlatforms?: MakerPlatform[];
   showGithubHeatmap?: boolean;
   showLaunchTrophies?: boolean;
   crossPromoEnabled?: boolean;

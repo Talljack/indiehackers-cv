@@ -271,6 +271,9 @@ export async function getMakerByUsername(
           if (meta.producthuntHandle) {
             mapped.producthuntHandle = meta.producthuntHandle;
           }
+          if (Array.isArray(meta.activePlatforms)) {
+            mapped.activePlatforms = meta.activePlatforms;
+          }
           if (typeof meta.showGithubHeatmap === "boolean") {
             mapped.showGithubHeatmap = meta.showGithubHeatmap;
           }

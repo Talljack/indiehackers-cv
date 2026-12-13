@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import type {
   AvailabilityStatus,
+  MakerPlatform,
   MakerProduct,
   MakerProfile,
   ProductStatus,
@@ -305,6 +306,11 @@ export function DashboardClient() {
   const [waitlistSaving, setWaitlistSaving] = useState(false);
   const [shipModeEnabled, setShipModeEnabled] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
+  const [activePlatforms, setActivePlatforms] = useState<MakerPlatform[]>([
+    "x",
+    "producthunt",
+    "github",
+  ]);
   const [showGithubHeatmap, setShowGithubHeatmap] = useState(true);
   const [showLaunchTrophies, setShowLaunchTrophies] = useState(true);
   const [showClaimCard, setShowClaimCard] = useState(Boolean(claimParam));
@@ -349,6 +355,19 @@ export function DashboardClient() {
         if (d.preferences) {
           setShipModeEnabled(Boolean(d.preferences.shipModeEnabled));
           setPrivateMode(Boolean(d.preferences.privateMode));
+          if (Array.isArray(d.preferences.activePlatforms)) {
+            setActivePlatforms(d.preferences.activePlatforms as MakerPlatform[]);
+          } else {
+            const inferred: MakerPlatform[] = [];
+            if (profile.xHandle) inferred.push("x");
+            if (d.preferences.producthuntHandle || profile.producthuntHandle)
+              inferred.push("producthunt");
+            if (d.preferences.linkedinHandle || profile.linkedinHandle)
+              inferred.push("linkedin");
+            if (d.preferences.showGithubHeatmap !== false && profile.githubHandle)
+              inferred.push("github");
+            if (inferred.length > 0) setActivePlatforms(inferred);
+          }
           setShowGithubHeatmap(d.preferences.showGithubHeatmap !== false);
           setShowLaunchTrophies(d.preferences.showLaunchTrophies !== false);
           if (d.preferences.linkedinHandle || d.preferences.producthuntHandle) {
@@ -373,6 +392,7 @@ export function DashboardClient() {
     privateMode?: boolean;
     linkedinHandle?: string;
     producthuntHandle?: string;
+    activePlatforms?: MakerPlatform[];
     showGithubHeatmap?: boolean;
     showLaunchTrophies?: boolean;
     crossPromoEnabled?: boolean;
@@ -1115,6 +1135,7 @@ export function DashboardClient() {
           void handleSaveProfilePreferences({
             linkedinHandle: (updated.linkedinHandle || "").trim(),
             producthuntHandle: (updated.producthuntHandle || "").trim(),
+            activePlatforms,
           });
           setProfile(syncedProfile);
           setSavedSnapshot(JSON.stringify(syncedProfile));
@@ -1165,7 +1186,9 @@ export function DashboardClient() {
   };
 
   const handleImportGithub = async () => {
-    const handle = importGithubHandle.trim().replace(/^@/, "");
+    const handle = (importGithubHandle || profile.githubHandle || "")
+      .trim()
+      .replace(/^@/, "");
     if (!handle) return;
     setImportingGithub(true);
     setImportMsg(null);
@@ -2555,47 +2578,246 @@ export function DashboardClient() {
           <div className="min-w-0">
       {activeTab === "profile" && (
         <div className="grid gap-5 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 sm:grid-cols-2">
-          {/* 1-Click GitHub Full CV Auto-Import */}
-          <div className="sm:col-span-2 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.05] p-4">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          {/* Step 1: Composable Platform Selector (Pick 1 or multiple: X / Product Hunt / LinkedIn / GitHub) */}
+          <div className="sm:col-span-2 rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.06] via-cyan-500/[0.03] to-transparent p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <Download className="h-4 w-4 text-cyan-400" />
+                  <Sparkles className="h-4 w-4 text-emerald-400" />
                   <span>
                     {isZh
-                      ? "10 秒冷启动：从 GitHub 一键导入整份履历"
-                      : "10-Second Setup: 1-Click Import Full CV from GitHub"}
+                      ? "1. 选择你的主阵地（单选或多选组合）"
+                      : "1. Choose Your Active Platforms (Pick 1 or Combine)"}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-zinc-400">
                   {isZh
-                    ? "自动拉取你的真实头像、简介、技术栈、Top 4 开源项目和 Star 数，无需从零手填。"
-                    : "Auto-fills your avatar, bio, tech stack, top 4 public repos, and star metrics instantly."}
+                    ? "勾选你活跃的平台，工作台和右侧名片会按你的组合自动组装；不用的平台完全隐藏不干扰。"
+                    : "Select the platforms you actually use. Your dashboard and public card dynamically compose around your exact stack."}
                 </p>
               </div>
-              <div className="flex w-full gap-2 sm:w-auto">
-                <input
-                  type="text"
-                  value={importGithubHandle}
-                  onChange={(e) => setImportGithubHandle(e.target.value)}
-                  placeholder="github-username"
-                  className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/50 focus:outline-none sm:w-44"
-                />
-                <button
-                  type="button"
-                  onClick={handleImportGithub}
-                  disabled={importingGithub || !importGithubHandle.trim()}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 text-xs font-bold text-zinc-950 hover:bg-cyan-300 disabled:opacity-50"
-                >
-                  {importingGithub ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span>{isZh ? "一键导入" : "Import"}</span>
-                </button>
-              </div>
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                {isZh
+                  ? `已选 ${activePlatforms.length} / 4 个阵地`
+                  : `${activePlatforms.length} / 4 active`}
+              </span>
             </div>
+
+            <div className="mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {(
+                [
+                  {
+                    id: "x" as MakerPlatform,
+                    badge: "𝕏",
+                    badgeClass: "bg-white/10 text-white",
+                    name: "X (Twitter)",
+                    desc: isZh ? "Build in Public 社交" : "Build in Public",
+                    activeRing: "border-white/35 bg-white/[0.08]",
+                  },
+                  {
+                    id: "producthunt" as MakerPlatform,
+                    badge: "P",
+                    badgeClass: "bg-orange-500/20 text-orange-400",
+                    name: "Product Hunt",
+                    desc: isZh ? "产品发布 & 打榜" : "Launches & Maker",
+                    activeRing: "border-orange-500/45 bg-orange-500/[0.08]",
+                  },
+                  {
+                    id: "linkedin" as MakerPlatform,
+                    badge: "in",
+                    badgeClass: "bg-sky-500/20 text-sky-400",
+                    name: "LinkedIn",
+                    desc: isZh ? "职业履历 & B2B" : "Career & B2B",
+                    activeRing: "border-sky-500/45 bg-sky-500/[0.08]",
+                  },
+                  {
+                    id: "github" as MakerPlatform,
+                    badge: "GH",
+                    badgeClass: "bg-emerald-500/20 text-emerald-400",
+                    name: "GitHub",
+                    desc: isZh ? "代码热力图 & 仓库" : "26w Code Heatmap",
+                    activeRing: "border-emerald-500/45 bg-emerald-500/[0.08]",
+                  },
+                ] as const
+              ).map((plat) => {
+                const selected = activePlatforms.includes(plat.id);
+                return (
+                  <button
+                    key={plat.id}
+                    type="button"
+                    onClick={() => {
+                      const next = selected
+                        ? activePlatforms.filter((p) => p !== plat.id)
+                        : [...activePlatforms, plat.id];
+                      const nextHeatmap = next.includes("github");
+                      setActivePlatforms(next);
+                      setShowGithubHeatmap(nextHeatmap);
+                      void handleSaveProfilePreferences({
+                        activePlatforms: next,
+                        showGithubHeatmap: nextHeatmap,
+                      });
+                    }}
+                    className={cn(
+                      "flex flex-col items-start rounded-2xl border p-3 text-left transition-all",
+                      selected
+                        ? plat.activeRing
+                        : "border-white/[0.08] bg-black/40 opacity-65 hover:border-white/20 hover:opacity-100"
+                    )}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex h-7 w-7 items-center justify-center rounded-lg font-mono text-xs font-extrabold",
+                          plat.badgeClass
+                        )}
+                      >
+                        {plat.badge}
+                      </span>
+                      <span
+                        className={cn(
+                          "inline-flex h-4 w-4 items-center justify-center rounded-full border transition-colors",
+                          selected
+                            ? "border-emerald-400 bg-emerald-400 text-zinc-950"
+                            : "border-zinc-600"
+                        )}
+                      >
+                        {selected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                      </span>
+                    </div>
+                    <span className="mt-2 text-xs font-bold text-white">
+                      {plat.name}
+                    </span>
+                    <span className="mt-0.5 text-[10.5px] text-zinc-400">
+                      {plat.desc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Dynamic Platform Handle Inputs: ONLY render what the maker selected */}
+            {activePlatforms.length > 0 && (
+              <div className="mt-3.5 grid gap-3 border-t border-white/[0.08] pt-3.5 sm:grid-cols-2">
+                {activePlatforms.includes("x") && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300">
+                      𝕏 X (Twitter) Handle
+                    </label>
+                    <input
+                      type="text"
+                      value={profile.xHandle || ""}
+                      onChange={(e) =>
+                        setProfile({
+                          ...profile,
+                          xHandle: e.target.value
+                            .replace(/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\//i, "")
+                            .replace(/^@/, "")
+                            .replace(/\/.*$/, ""),
+                        })
+                      }
+                      placeholder="levelsio"
+                      className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {activePlatforms.includes("producthunt") && (
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-[11px] font-semibold text-orange-300">
+                        P Product Hunt Handle
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("verify")}
+                        className="text-[10.5px] font-semibold text-orange-400 hover:underline"
+                      >
+                        {isZh ? "+ 添加打榜战绩 →" : "+ Add launches →"}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={profile.producthuntHandle || ""}
+                      onChange={(e) =>
+                        setProfile({
+                          ...profile,
+                          producthuntHandle: e.target.value
+                            .replace(/^https?:\/\/(?:www\.)?producthunt\.com\/@?/i, "")
+                            .replace(/^@/, "")
+                            .replace(/\/.*$/, ""),
+                        })
+                      }
+                      placeholder="yourhandle"
+                      className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-orange-400/50 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {activePlatforms.includes("linkedin") && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-sky-300">
+                      in LinkedIn
+                    </label>
+                    <input
+                      type="text"
+                      value={profile.linkedinHandle || ""}
+                      onChange={(e) =>
+                        setProfile({
+                          ...profile,
+                          linkedinHandle: e.target.value
+                            .replace(/^https?:\/\/(?:www\.)?linkedin\.com\/in\//i, "")
+                            .replace(/\/.*$/, ""),
+                        })
+                      }
+                      placeholder="in/your-name"
+                      className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-sky-400/50 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {activePlatforms.includes("github") && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-emerald-300">
+                      GH GitHub ({isZh ? "支持一键拉取头像与开源仓库" : "1-click import supported"})
+                    </label>
+                    <div className="mt-1 flex gap-2">
+                      <input
+                        type="text"
+                        value={importGithubHandle || profile.githubHandle || ""}
+                        onChange={(e) => {
+                          const clean = e.target.value
+                            .replace(/^https?:\/\/(?:www\.)?github\.com\//i, "")
+                            .replace(/^@/, "")
+                            .replace(/\/.*$/, "");
+                          setImportGithubHandle(clean);
+                          setProfile({ ...profile, githubHandle: clean });
+                        }}
+                        placeholder="github-username"
+                        className="h-9 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleImportGithub}
+                        disabled={
+                          importingGithub ||
+                          !(importGithubHandle || profile.githubHandle || "").trim()
+                        }
+                        title={isZh ? "从 GitHub 导入头像、简介与 Top 仓库" : "Import avatar, bio & top repos"}
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-400/15 px-3 text-xs font-bold text-emerald-300 transition-colors hover:bg-emerald-400/25 disabled:opacity-40"
+                      >
+                        {importingGithub ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        <span>{isZh ? "一键导入" : "Import"}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {importMsg && (
               <p
                 className={cn(
@@ -2955,91 +3177,32 @@ export function DashboardClient() {
             />
           </div>
 
-          <div>
+          <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-zinc-400">
-              X (Twitter) Handle
-            </label>
-            <input
-              type="text"
-              value={profile.xHandle || ""}
-              onChange={(e) =>
-                setProfile({
-                  ...profile,
-                  xHandle: e.target.value.replace(/^@/, ""),
-                })
-              }
-              placeholder="levelsio"
-              className={cn(inputClass, "font-mono")}
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-zinc-400">
-              Product Hunt Handle
-            </label>
-            <input
-              type="text"
-              value={profile.producthuntHandle || ""}
-              onChange={(e) =>
-                setProfile({
-                  ...profile,
-                  producthuntHandle: e.target.value
-                    .replace(/^https?:\/\/(?:www\.)?producthunt\.com\/@?/i, "")
-                    .replace(/^@/, "")
-                    .replace(/\/.*$/, ""),
-                })
-              }
-              placeholder="yourhandle"
-              className={cn(inputClass, "font-mono")}
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-zinc-400">
-              LinkedIn
-            </label>
-            <input
-              type="text"
-              value={profile.linkedinHandle || ""}
-              onChange={(e) =>
-                setProfile({
-                  ...profile,
-                  linkedinHandle: e.target.value
-                    .replace(/^https?:\/\/(?:www\.)?linkedin\.com\/in\//i, "")
-                    .replace(/\/.*$/, ""),
-                })
-              }
-              placeholder="in/your-name"
-              className={cn(inputClass, "font-mono")}
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-zinc-400">
-              Tech Stack (comma separated)
+              {isZh ? "技能 / 技术栈标签（逗号分隔）" : "Skills / Tech Stack (comma separated)"}
             </label>
             <input
               type="text"
               value={stackInput}
               onChange={(e) => setStackInput(e.target.value)}
-              placeholder="Next.js, Supabase, Stripe, Tailwind"
+              placeholder="Next.js, Supabase, Stripe, Product Design, SEO"
               className={cn(inputClass, "font-mono")}
             />
           </div>
 
-          {/* Showcase Modules Chooser: let makers pick what matches their strengths */}
+          {/* Extra Showcase Modules Chooser */}
           <div className="sm:col-span-2 rounded-2xl border border-white/10 bg-black/30 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-bold text-white">
                   {isZh
-                    ? "主页展示模块（按你的发力点自由开关）"
-                    : "Showcase Modules (Pick What Highlights Your Strengths)"}
+                    ? "主页附加展示模块"
+                    : "Additional Showcase Modules"}
                 </span>
                 <p className="mt-0.5 text-[11px] text-zinc-500">
                   {isZh
-                    ? "不用 GitHub 可关掉热力图，专注展示发布战绩、作品集与 X / Product Hunt / LinkedIn 名片。"
-                    : "Not on GitHub? Turn off the heatmap and spotlight Launch Trophies, products, or X / Product Hunt / LinkedIn."}
+                    ? "按需决定是否在公开名片上展示发布战绩墙与营收曲线。"
+                    : "Toggle Launch Trophies and Public MRR Chart on your public card."}
                 </p>
               </div>
               <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
@@ -3049,16 +3212,20 @@ export function DashboardClient() {
             <div className="mt-3 flex flex-wrap gap-2">
               {(
                 [
-                  {
-                    key: "github",
-                    label: isZh ? "GitHub 26 周热力图" : "GitHub 26w Heatmap",
-                    active: showGithubHeatmap,
-                    onToggle: () => {
-                      const next = !showGithubHeatmap;
-                      setShowGithubHeatmap(next);
-                      void handleSaveProfilePreferences({ showGithubHeatmap: next });
-                    },
-                  },
+                  ...(activePlatforms.includes("github")
+                    ? [
+                        {
+                          key: "github",
+                          label: isZh ? "GitHub 26 周热力图" : "GitHub 26w Heatmap",
+                          active: showGithubHeatmap,
+                          onToggle: () => {
+                            const next = !showGithubHeatmap;
+                            setShowGithubHeatmap(next);
+                            void handleSaveProfilePreferences({ showGithubHeatmap: next });
+                          },
+                        },
+                      ]
+                    : []),
                   {
                     key: "trophies",
                     label: isZh ? "发布战绩墙 (PH/App Store/HN)" : "Launch Trophies Wall",
@@ -3079,7 +3246,7 @@ export function DashboardClient() {
                       void handleSaveProfilePreferences({ shipModeEnabled: nextShipMode });
                     },
                   },
-                ] as const
+                ]
               ).map((mod) => (
                 <button
                   key={mod.key}
@@ -3939,6 +4106,7 @@ export function DashboardClient() {
             isZh={isZh}
             privateMode={privateMode}
             shipModeEnabled={shipModeEnabled}
+            activePlatforms={activePlatforms}
             showGithubHeatmap={showGithubHeatmap}
             isDirty={isDirty}
           />

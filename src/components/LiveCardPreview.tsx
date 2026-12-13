@@ -13,7 +13,7 @@ import {
   MapPin,
   Sparkles,
 } from "lucide-react";
-import type { MakerProfile } from "@/types/profile";
+import type { MakerPlatform, MakerProfile } from "@/types/profile";
 import { ProductIcon } from "@/components/ProductIcon";
 import { cn, formatMrr } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ interface LiveCardPreviewProps {
   isZh: boolean;
   privateMode: boolean;
   shipModeEnabled: boolean;
+  activePlatforms?: MakerPlatform[];
   showGithubHeatmap?: boolean;
   isDirty: boolean;
 }
@@ -31,6 +32,7 @@ export function LiveCardPreview({
   isZh,
   privateMode,
   shipModeEnabled,
+  activePlatforms,
   showGithubHeatmap = true,
   isDirty,
 }: LiveCardPreviewProps) {
@@ -185,31 +187,43 @@ export function LiveCardPreview({
           </p>
         )}
 
-        {/* Social links row (X, Product Hunt, LinkedIn, GitHub) */}
-        {(profile.xHandle || profile.producthuntHandle || profile.linkedinHandle || profile.githubHandle) && (
-          <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px]">
-            {profile.xHandle && (
-              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, mutedClass)}>
-                𝕏 @{profile.xHandle}
-              </span>
-            )}
-            {profile.producthuntHandle && (
-              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-orange-400")}>
-                P @{profile.producthuntHandle}
-              </span>
-            )}
-            {profile.linkedinHandle && (
-              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-sky-400")}>
-                in/{profile.linkedinHandle}
-              </span>
-            )}
-            {profile.githubHandle && showGithubHeatmap && (
-              <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, mutedClass)}>
-                GH/{profile.githubHandle}
-              </span>
-            )}
-          </div>
-        )}
+        {/* Dynamic Platform Pills driven by activePlatforms */}
+        {(() => {
+          const active =
+            activePlatforms && activePlatforms.length > 0
+              ? activePlatforms
+              : ([
+                  profile.xHandle ? "x" : null,
+                  profile.producthuntHandle ? "producthunt" : null,
+                  profile.linkedinHandle ? "linkedin" : null,
+                  profile.githubHandle ? "github" : null,
+                ].filter(Boolean) as MakerPlatform[]);
+          if (active.length === 0) return null;
+          return (
+            <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px]">
+              {active.includes("x") && (
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, mutedClass)}>
+                  𝕏 @{profile.xHandle || "yourhandle"}
+                </span>
+              )}
+              {active.includes("producthunt") && (
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-orange-400")}>
+                  P @{profile.producthuntHandle || "maker"}
+                </span>
+              )}
+              {active.includes("linkedin") && (
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-sky-400")}>
+                  in/{profile.linkedinHandle || "your-name"}
+                </span>
+              )}
+              {active.includes("github") && (
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-emerald-400")}>
+                  GH/{profile.githubHandle || "username"}
+                </span>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Revenue or $0 Proof-of-Work strip */}
         <div
