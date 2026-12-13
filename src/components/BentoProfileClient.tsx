@@ -164,12 +164,20 @@ function InteractiveRevenueChart({
 
 function InteractiveGithubHeatmap({
   cells,
+  days,
   dark,
+  isZh,
 }: {
   cells: number[];
+  days?: { date: string; count: number; level: number }[];
   dark: boolean;
+  isZh: boolean;
 }) {
-  const [hovered, setHovered] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<{
+    level: number;
+    date?: string;
+    count?: number;
+  } | null>(null);
   const paletteLight = [
     "bg-zinc-100",
     "bg-emerald-200",
@@ -182,35 +190,54 @@ function InteractiveGithubHeatmap({
     "bg-emerald-950/90",
     "bg-emerald-800/90",
     "bg-emerald-500",
-    "bg-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.45)]",
+    "bg-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.5)]",
   ];
   const palette = dark ? paletteDark : paletteLight;
+  const hasExactDays = Array.isArray(days) && days.length > 0;
+  const items = hasExactDays
+    ? days.slice(-182)
+    : cells.map((level) => ({ level, date: undefined, count: undefined }));
 
   return (
     <div>
-      <div
-        className="mt-4 grid grid-flow-col grid-rows-7 gap-1.5"
-        aria-label="GitHub contribution heatmap"
-        onMouseLeave={() => setHovered(null)}
-      >
-        {cells.map((level, i) => (
-          <div
-            key={i}
-            onMouseEnter={() => setHovered(level)}
-            className={cn(
-              "aspect-square rounded-[3px] transition-transform duration-150 hover:scale-125",
-              palette[Math.min(4, Math.max(0, level))]
-            )}
-          />
-        ))}
+      <div className="mt-4 overflow-x-auto pb-1">
+        <div
+          className={cn(
+            "grid grid-flow-col grid-rows-7",
+            hasExactDays ? "min-w-[380px] gap-1" : "gap-1.5"
+          )}
+          aria-label="GitHub contribution heatmap"
+          onMouseLeave={() => setHovered(null)}
+        >
+          {items.map((item, i) => (
+            <div
+              key={item.date || i}
+              onMouseEnter={() => setHovered(item)}
+              className={cn(
+                "aspect-square rounded-[3px] transition-transform duration-150 hover:scale-125",
+                palette[Math.min(4, Math.max(0, item.level))]
+              )}
+            />
+          ))}
+        </div>
       </div>
-      <div className="mt-3 flex items-center justify-between font-mono text-[10px] opacity-55">
+      <div className="mt-3 flex items-center justify-between font-mono text-[10px] opacity-65">
         <span>
           {hovered === null
-            ? "Last 12 weeks shipping pulse"
-            : hovered === 0
-              ? "Rest day"
-              : `${hovered * 3}–${hovered * 5} commits shipped`}
+            ? hasExactDays
+              ? isZh
+                ? "近 26 周真实 GitHub 提交热力图（悬停看每日次数）"
+                : "Last 26 weeks real GitHub contributions (hover for exact count)"
+              : isZh
+                ? "近 12 周交付活跃度"
+                : "Last 12 weeks shipping pulse"
+            : hovered.date !== undefined
+              ? `${hovered.date} · ${hovered.count ?? 0} ${isZh ? "次提交" : "contributions"}`
+              : hovered.level === 0
+                ? isZh
+                  ? "休息日"
+                  : "Rest day"
+                : `${hovered.level * 3}–${hovered.level * 5} commits`}
         </span>
         <div className="flex items-center gap-1">
           <span>Less</span>
@@ -237,6 +264,7 @@ export function BentoProfileClient({
   const [profile, setProfile] = useState<MakerProfile | null>(initialProfile);
   const [copied, setCopied] = useState(false);
   const [copiedBadge, setCopiedBadge] = useState(false);
+  const [copiedHeatmap, setCopiedHeatmap] = useState(false);
   const [copiedWidget, setCopiedWidget] = useState(false);
   const [themeOverride, setThemeOverride] = useState<ProfileTheme | null>(null);
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
@@ -1027,54 +1055,127 @@ export function BentoProfileClient({
             </div>
           )}
 
-          {/* 3. Interactive GitHub Shipping Heatmap */}
+          {/* 3. Interactive GitHub Shipping Heatmap (Showcase 26-week Proof-of-Work) */}
           <div
             className={cn(
-              "bento-card rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
-              cardClass
+              "bento-card rounded-3xl border p-6 backdrop-blur-md md:col-span-7",
+              cardClass,
+              isDark && "border-emerald-500/20"
             )}
           >
-            <div className="flex items-center justify-between">
-              <span
-                className={cn(
-                  "font-mono text-[11px] font-semibold uppercase tracking-wider",
-                  mutedText
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "font-mono text-[11px] font-semibold uppercase tracking-wider",
+                    mutedText
+                  )}
+                >
+                  {dict.profile.githubActivity}
+                </span>
+                {profile.githubHeatmapIsReal && (
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-500 dark:text-emerald-300">
+                    GraphQL LIVE
+                  </span>
                 )}
-              >
-                {dict.profile.githubActivity}
-              </span>
-              <span className="font-mono text-xs font-semibold text-emerald-400">
+              </div>
+              <span className="font-mono text-sm font-bold text-emerald-500 dark:text-emerald-400">
                 {formatNumber(profile.githubStats.contributionsLastYear)}{" "}
                 {dict.profile.contributions}
               </span>
             </div>
 
+            {(typeof profile.githubStats.currentStreak === "number" ||
+              typeof profile.githubStats.longestStreak === "number") && (
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
+                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                    {isZh ? "🔥 当前连更" : "🔥 Current Streak"}
+                  </div>
+                  <div className="font-mono text-xs font-bold text-emerald-500 dark:text-emerald-300">
+                    {profile.githubStats.currentStreak ?? 0}d
+                  </div>
+                </div>
+                <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
+                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                    {isZh ? "🏆 最长连更" : "🏆 Best Streak"}
+                  </div>
+                  <div className="font-mono text-xs font-bold">
+                    {profile.githubStats.longestStreak ?? 0}d
+                  </div>
+                </div>
+                <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
+                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                    {isZh ? "📅 年活跃天" : "📅 Active Days"}
+                  </div>
+                  <div className="font-mono text-xs font-bold">
+                    {profile.githubStats.activeDays ?? 0}d
+                  </div>
+                </div>
+                <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
+                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                    {isZh ? "⚡ 单日峰值" : "⚡ Peak Day"}
+                  </div>
+                  <div className="font-mono text-xs font-bold">
+                    {profile.githubStats.bestDayCount ?? 0}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <InteractiveGithubHeatmap
               cells={profile.githubStats.heatmap}
+              days={profile.githubStats.days}
               dark={isDark}
+              isZh={isZh}
             />
 
             <div
               className={cn(
-                "mt-4 flex items-center gap-4 border-t border-current/10 pt-3 font-mono text-xs",
+                "mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-3 font-mono text-xs",
                 mutedText
               )}
             >
-              <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 text-amber-400" />
-                {formatNumber(profile.githubStats.totalStars)}{" "}
-                {dict.profile.stars}
-              </span>
-              <span>
-                {profile.githubStats.publicRepos} {dict.profile.repos}
-              </span>
+              <div className="flex items-center gap-4">
+                <span className="inline-flex items-center gap-1">
+                  <Star className="h-3.5 w-3.5 text-amber-400" />
+                  {formatNumber(profile.githubStats.totalStars)}{" "}
+                  {dict.profile.stars}
+                </span>
+                <span>
+                  {profile.githubStats.publicRepos} {dict.profile.repos}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const md = `[![GitHub Proof-of-Work](https://indiehackers.cv/api/badge/${encodeURIComponent(profile.username)}/heatmap)](https://indiehackers.cv/${encodeURIComponent(profile.username)})`;
+                  void navigator.clipboard.writeText(md);
+                  setCopiedHeatmap(true);
+                  setTimeout(() => setCopiedHeatmap(false), 1800);
+                }}
+                aria-label={isZh ? "复制 README 发光热力图 Markdown" : "Copy README Heatmap SVG Markdown"}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+              >
+                {copiedHeatmap ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    <span>{isZh ? "已复制 README 挂件" : "Copied SVG"}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    <span>{isZh ? "贴进 GitHub README" : "Embed in README"}</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
           {/* 4. Tech Stack & Founder Playbook Link */}
           <div
             className={cn(
-              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-7",
+              "bento-card flex flex-col justify-between rounded-3xl border p-6 backdrop-blur-md md:col-span-5",
               cardClass
             )}
           >

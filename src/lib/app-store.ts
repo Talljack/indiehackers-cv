@@ -112,12 +112,28 @@ export interface CrossPromoPartner {
   tagline?: string;
 }
 
+export interface GithubDayCell {
+  date: string;
+  count: number;
+  level: number;
+}
+
+export interface GithubContributionStats {
+  currentStreak: number;
+  longestStreak: number;
+  activeDays: number;
+  bestDayCount: number;
+  bestDayDate?: string;
+}
+
 export interface VerifiedProfileMeta {
   verifiedAt?: string;
   source?: string;
   mrrHistory?: { month: string; mrr: number }[];
   githubHeatmap?: number[];
+  githubDays?: GithubDayCell[];
   githubContributions?: number;
+  githubStreakStats?: GithubContributionStats;
   githubVerifiedAt?: string;
   waitlistEnabled?: boolean;
   waitlistHeadline?: string;

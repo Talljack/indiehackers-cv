@@ -233,6 +233,17 @@ export async function getMakerByUsername(
             mapped.githubStats.heatmap = meta.githubHeatmap;
             mapped.githubHeatmapIsReal = true;
           }
+          if (Array.isArray(meta.githubDays) && meta.githubDays.length > 0) {
+            mapped.githubStats.days = meta.githubDays;
+            mapped.githubHeatmapIsReal = true;
+          }
+          if (meta.githubStreakStats) {
+            mapped.githubStats.currentStreak = meta.githubStreakStats.currentStreak;
+            mapped.githubStats.longestStreak = meta.githubStreakStats.longestStreak;
+            mapped.githubStats.activeDays = meta.githubStreakStats.activeDays;
+            mapped.githubStats.bestDayCount = meta.githubStreakStats.bestDayCount;
+            mapped.githubStats.bestDayDate = meta.githubStreakStats.bestDayDate;
+          }
           if (typeof meta.githubContributions === "number" && meta.githubContributions > 0) {
             mapped.githubStats.contributionsLastYear = meta.githubContributions;
           }

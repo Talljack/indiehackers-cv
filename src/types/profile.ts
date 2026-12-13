@@ -123,6 +123,13 @@ export interface MakerProfile {
     totalStars: number;
     /** 12 weeks x 7 days intensity (0-4) */
     heatmap: number[];
+    /** Exact daily contributions (up to 26 weeks / 182 days) when synced via GraphQL */
+    days?: { date: string; count: number; level: number }[];
+    currentStreak?: number;
+    longestStreak?: number;
+    activeDays?: number;
+    bestDayCount?: number;
+    bestDayDate?: string;
   };
   techStack: string[];
   products: MakerProduct[];

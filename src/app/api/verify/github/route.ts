@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSignedInUser } from "@/lib/auth-guard";
 import { getServiceSupabase } from "@/lib/billing";
-import { mergeVerifiedProfileMeta } from "@/lib/app-store";
+import {
+  type GithubContributionStats,
+  type GithubDayCell,
+  mergeVerifiedProfileMeta,
+} from "@/lib/app-store";
 
 interface GithubUserResponse {
   login: string;
@@ -31,12 +35,57 @@ function countToLevel(count: number): number {
   return 4;
 }
 
+function computeStreakStats(
+  days: { date: string; count: number }[]
+): GithubContributionStats {
+  let longestStreak = 0;
+  let running = 0;
+  let activeDays = 0;
+  let bestDayCount = 0;
+  let bestDayDate: string | undefined;
+
+  for (const d of days) {
+    if (d.count > 0) {
+      activeDays += 1;
+      running += 1;
+      if (running > longestStreak) longestStreak = running;
+      if (d.count > bestDayCount) {
+        bestDayCount = d.count;
+        bestDayDate = d.date;
+      }
+    } else {
+      running = 0;
+    }
+  }
+
+  // Current streak: count backwards from today (allowing today = 0 if yesterday > 0)
+  let currentStreak = 0;
+  let idx = days.length - 1;
+  if (idx >= 0 && days[idx].count === 0) {
+    idx -= 1;
+  }
+  while (idx >= 0 && days[idx].count > 0) {
+    currentStreak += 1;
+    idx -= 1;
+  }
+
+  return {
+    currentStreak,
+    longestStreak,
+    activeDays,
+    bestDayCount,
+    bestDayDate,
+  };
+}
+
 async function fetchRealContributions(
   username: string,
   headers: Record<string, string>
 ): Promise<{
   contributionsLastYear: number;
   heatmap: number[];
+  days: GithubDayCell[];
+  streakStats: GithubContributionStats;
   exact: boolean;
 }> {
   // 1. Prefer official GitHub GraphQL contributionsCollection when GITHUB_TOKEN is available
@@ -57,6 +106,7 @@ async function fetchRealContributions(
                   totalContributions
                   weeks {
                     contributionDays {
+                      date
                       contributionCount
                     }
                   }
@@ -76,7 +126,12 @@ async function fetchRealContributions(
               contributionsCollection?: {
                 contributionCalendar?: {
                   totalContributions?: number;
-                  weeks?: { contributionDays?: { contributionCount?: number }[] }[];
+                  weeks?: {
+                    contributionDays?: {
+                      date?: string;
+                      contributionCount?: number;
+                    }[];
+                  }[];
                 };
               };
             };
@@ -85,16 +140,25 @@ async function fetchRealContributions(
         const cal =
           gqlData.data?.user?.contributionsCollection?.contributionCalendar;
         if (cal && Array.isArray(cal.weeks) && cal.weeks.length > 0) {
-          const allDays = cal.weeks.flatMap((w) =>
-            (w.contributionDays ?? []).map((d) =>
-              countToLevel(Number(d.contributionCount ?? 0))
-            )
+          const allDays: GithubDayCell[] = cal.weeks.flatMap((w) =>
+            (w.contributionDays ?? []).map((d) => {
+              const count = Number(d.contributionCount ?? 0);
+              return {
+                date: String(d.date || ""),
+                count,
+                level: countToLevel(count),
+              };
+            })
           );
-          const last84 = allDays.slice(-84);
+          const streakStats = computeStreakStats(allDays);
+          const last182 = allDays.slice(-182);
+          const last84 = allDays.slice(-84).map((d) => d.level);
           while (last84.length < 84) last84.unshift(0);
           return {
             contributionsLastYear: Number(cal.totalContributions ?? 0),
             heatmap: last84,
+            days: last182,
+            streakStats,
             exact: true,
           };
         }
@@ -134,9 +198,18 @@ async function fetchRealContributions(
     // keep zeroed honest array
   }
 
+  const now = Date.now();
+  const fallbackDays: GithubDayCell[] = dayCounts.map((count, i) => ({
+    date: new Date(now - (83 - i) * 86_400_000).toISOString().slice(0, 10),
+    count,
+    level: countToLevel(count),
+  }));
+
   return {
     contributionsLastYear: recentCommits,
     heatmap: dayCounts.map(countToLevel),
+    days: fallbackDays,
+    streakStats: computeStreakStats(fallbackDays),
     exact: false,
   };
 }
@@ -205,7 +278,9 @@ export async function GET(req: NextRequest) {
       if (prof?.username) {
         await mergeVerifiedProfileMeta(prof.username, {
           githubHeatmap: contrib.heatmap,
+          githubDays: contrib.days,
           githubContributions: contrib.contributionsLastYear,
+          githubStreakStats: contrib.streakStats,
           githubVerifiedAt: new Date().toISOString(),
         });
       }
@@ -221,6 +296,8 @@ export async function GET(req: NextRequest) {
       followers: user.followers,
       estimatedContributions: contrib.contributionsLastYear,
       heatmap: contrib.heatmap,
+      days: contrib.days,
+      streakStats: contrib.streakStats,
       exactContributions: contrib.exact,
     });
   } catch {
