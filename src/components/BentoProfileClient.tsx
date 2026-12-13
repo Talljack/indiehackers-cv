@@ -34,6 +34,7 @@ import { useSiteTheme } from "@/lib/theme/context";
 import { trackProfileEvent } from "@/lib/analytics";
 import { cn, formatMrr, formatNumber, slugifyUsername } from "@/lib/utils";
 import { ProductIcon } from "@/components/ProductIcon";
+import { LaunchTrophiesWall } from "@/components/LaunchTrophiesWall";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
 
@@ -1225,6 +1226,17 @@ export function BentoProfileClient({
               </Link>
             )}
           </div>
+
+          {/* 4.5 Launch & Distribution Trophies Wall */}
+          {profile.launchTrophies && profile.launchTrophies.length > 0 && (
+            <LaunchTrophiesWall
+              trophies={profile.launchTrophies}
+              isZh={locale === "zh"}
+              isDark={isDark}
+              cardClass={cardClass}
+              mutedText={mutedText}
+            />
+          )}
 
           {/* 5. Active Shipped Products */}
           <div

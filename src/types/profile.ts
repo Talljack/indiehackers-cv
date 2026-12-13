@@ -82,6 +82,25 @@ export interface FounderStory {
   }[];
 }
 
+export type LaunchTrophyPlatform =
+  | "appstore"
+  | "hackernews"
+  | "producthunt"
+  | "reddit"
+  | "v2ex"
+  | "x";
+
+export interface LaunchTrophy {
+  id: string;
+  platform: LaunchTrophyPlatform;
+  title: string;
+  url: string;
+  metricPrimary: string;
+  metricSecondary?: string;
+  verificationLevel: "api_verified" | "link_only";
+  verifiedAt: string;
+}
+
 export interface MakerProfile {
   username: string;
   name: string;
@@ -114,6 +133,7 @@ export interface MakerProfile {
     url: string;
     tagline?: string;
   }[];
+  launchTrophies?: LaunchTrophy[];
   xHandle?: string;
   githubHandle?: string;
   website?: string;

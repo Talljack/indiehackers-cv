@@ -105,6 +105,8 @@ export function decryptSecret(encoded: string): string | null {
   }
 }
 
+import type { LaunchTrophy } from "@/types/profile";
+
 export interface CrossPromoPartner {
   username: string;
   name: string;
@@ -142,6 +144,7 @@ export interface VerifiedProfileMeta {
   crossPromoEnabled?: boolean;
   crossPromoContact?: string;
   crossPromoPartners?: CrossPromoPartner[];
+  launchTrophies?: LaunchTrophy[];
 }
 
 export async function getVerifiedProfileMeta(

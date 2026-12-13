@@ -53,6 +53,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
 import { StoryCuratorStudio } from "@/components/StoryCuratorStudio";
 import { WeeklyDigestStudio } from "@/components/WeeklyDigestStudio";
+import { LaunchTrophiesStudio } from "@/components/LaunchTrophiesStudio";
 import { ProductIcon } from "@/components/ProductIcon";
 import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
@@ -3832,6 +3833,7 @@ export function DashboardClient() {
             )}
           </form>
           </div>
+          <LaunchTrophiesStudio isZh={isZh} />
         </div>
       )}
 

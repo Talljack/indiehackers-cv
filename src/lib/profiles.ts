@@ -268,6 +268,9 @@ export async function getMakerByUsername(
           if (Array.isArray(meta.crossPromoPartners)) {
             mapped.crossPromoPartners = meta.crossPromoPartners;
           }
+          if (Array.isArray(meta.launchTrophies)) {
+            mapped.launchTrophies = meta.launchTrophies;
+          }
         }
         return mapped;
       }
