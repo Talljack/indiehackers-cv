@@ -592,11 +592,11 @@ export function BentoProfileClient({
             <span>{dict.nav.explore}</span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {/* Theme preview switcher */}
             <div
               className={cn(
-                "mr-1.5 inline-flex rounded-xl border p-0.5 font-mono text-[11px] font-medium",
+                "mr-1.5 hidden rounded-xl border p-0.5 font-mono text-[11px] font-medium sm:inline-flex",
                 isDark
                   ? "border-white/10 bg-white/[0.04]"
                   : "border-zinc-200 bg-white"

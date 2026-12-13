@@ -796,7 +796,7 @@ export function HomeClient({
             </p>
           </div>
 
-          <div className="inline-flex shrink-0 self-start rounded-xl border border-zinc-200 bg-zinc-100 p-1 lg:self-end dark:border-white/10 dark:bg-white/[0.04]">
+          <div className="inline-flex max-w-full self-start overflow-x-auto rounded-xl border border-zinc-200 bg-zinc-100 p-1 lg:self-end dark:border-white/10 dark:bg-white/[0.04]">
             <button
               type="button"
               onClick={() => setDirectoryMode("projects")}
