@@ -4,23 +4,31 @@ import { isAdminEmail } from "@/lib/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import {
   getLiveCuratedToolkitItems,
+  getToolkitClickMap,
   runDailyToolkitCuration,
 } from "@/lib/toolkit-curator";
 
 export const maxDuration = 60;
 
 export async function GET() {
-  const live = await getLiveCuratedToolkitItems();
+  const [live, clickMap] = await Promise.all([
+    getLiveCuratedToolkitItems(),
+    getToolkitClickMap(),
+  ]);
+  const items = [...live.items, ...TOOLKIT_ITEMS].map((item) => ({
+    ...item,
+    clicks: Number(clickMap[item.id] || 0),
+  }));
   return NextResponse.json(
     {
       ok: true,
       updatedAt: live.updatedAt,
       curatedCount: live.items.length,
-      items: [...live.items, ...TOOLKIT_ITEMS],
+      items,
     },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
       },
     }
   );

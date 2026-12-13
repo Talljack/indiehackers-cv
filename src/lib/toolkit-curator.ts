@@ -4,6 +4,7 @@ import {
   type ToolkitItem,
 } from "@/data/indie-toolkit";
 import { getServiceSupabase } from "@/lib/billing";
+import { readPrivateJson, writePrivateJson } from "@/lib/app-store";
 
 export interface LiveToolkitItem extends ToolkitItem {
   isAiCurated?: boolean;
@@ -22,6 +23,20 @@ interface StoredToolkitPayload {
 
 const BUCKET = "toolkit";
 const FILE_PATH = "curated-toolkit.json";
+const CLICKS_FILE = "toolkit-clicks.json";
+
+export async function getToolkitClickMap(): Promise<Record<string, number>> {
+  const raw = await readPrivateJson<Record<string, number>>(CLICKS_FILE, {});
+  return raw && typeof raw === "object" ? raw : {};
+}
+
+export async function incrementToolkitClick(id: string): Promise<number> {
+  const clicks = await getToolkitClickMap();
+  const nextCount = (Number(clicks[id]) || 0) + 1;
+  clicks[id] = nextCount;
+  await writePrivateJson(CLICKS_FILE, clicks);
+  return nextCount;
+}
 const VALID_CATEGORIES = new Set<ToolkitCategory>([
   "skills",
   "design",

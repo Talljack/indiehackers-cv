@@ -566,6 +566,7 @@ export function IndieRoadmapPanel({
 
 type StackViewKey =
   | "starter"
+  | "popular"
   | "skills"
   | "mcp"
   | "design"
@@ -580,6 +581,7 @@ type SkillSubFilter = "all" | "design" | "engineering" | "growth";
 type LiveStackItem = (typeof TOOLKIT_ITEMS)[number] & {
   isAiCurated?: boolean;
   stars?: number;
+  clicks?: number;
   source?: string;
   addedAt?: string;
 };
@@ -614,11 +616,25 @@ const STARTER_PICKS: { id: string; roleZh: string; roleEn: string }[] = [
 export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   const [view, setView] = useState<StackViewKey>("starter");
   const [skillSub, setSkillSub] = useState<SkillSubFilter>("all");
-  const [sortBy, setSortBy] = useState<"top" | "newest">("top");
+  const [sortBy, setSortBy] = useState<"top" | "clicks" | "newest">("top");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedInstallId, setCopiedInstallId] = useState<string | null>(null);
   const [allItems, setAllItems] = useState<LiveStackItem[]>(TOOLKIT_ITEMS);
   const [curatedCount, setCuratedCount] = useState(0);
+
+  function trackClick(itemId: string) {
+    setAllItems((prev) =>
+      prev.map((it) =>
+        it.id === itemId ? { ...it, clicks: (it.clicks ?? 0) + 1 } : it
+      )
+    );
+    fetch("/api/toolkit/click", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: itemId }),
+      keepalive: true,
+    }).catch(() => {});
+  }
 
   useEffect(() => {
     fetch("/api/toolkit")
@@ -656,6 +672,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { key: "starter", label: isZh ? "新手必装" : "Starter Pack", icon: Star },
+    { key: "popular", label: isZh ? "大家都在用" : "Most Used", icon: Flame },
     { key: "skills", label: isZh ? `Agent Skills (${itemsByView.skills.length})` : `Skills (${itemsByView.skills.length})`, icon: Sparkles },
     { key: "mcp", label: isZh ? `必装 MCP (${itemsByView.mcp.length})` : `MCP (${itemsByView.mcp.length})`, icon: Plug },
     { key: "design", label: isZh ? `UI 与组件 (${itemsByView.design.length})` : `Design & UI (${itemsByView.design.length})`, icon: Palette },
@@ -678,7 +695,13 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
 
   const filteredItems = useMemo(() => {
     if (view === "starter" || view === "channels") return [];
-    let base = itemsByView[view];
+    let base: LiveStackItem[] =
+      view === "popular"
+        ? [...allItems].sort((a, b) => {
+            const diff = (b.clicks ?? 0) - (a.clicks ?? 0);
+            return diff !== 0 ? diff : getItemScore(b) - getItemScore(a);
+          })
+        : itemsByView[view];
 
     if (view === "skills" && skillSub !== "all") {
       base = base.filter((item) => getSkillSubType(item) === skillSub);
@@ -701,7 +724,11 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
         )
       : base;
 
-    return [...matched].sort((a, b) => {
+    const sorted = [...matched].sort((a, b) => {
+      if (view === "popular" || sortBy === "clicks") {
+        const diff = (b.clicks ?? 0) - (a.clicks ?? 0);
+        if (diff !== 0) return diff;
+      }
       if (sortBy === "newest") {
         const aNew = a.isAiCurated ? 1 : 0;
         const bNew = b.isAiCurated ? 1 : 0;
@@ -709,7 +736,9 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
       }
       return getItemScore(b) - getItemScore(a);
     });
-  }, [view, itemsByView, skillSub, searchQuery, sortBy]);
+
+    return view === "popular" ? sorted.slice(0, 20) : sorted;
+  }, [view, allItems, itemsByView, skillSub, searchQuery, sortBy]);
 
   const starterCards = useMemo(() => {
     const byId = new Map(allItems.map((i) => [i.id, i]));
@@ -720,7 +749,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   }, [allItems]);
 
   const overviewGroups: {
-    key: Exclude<StackViewKey, "starter" | "channels">;
+    key: Exclude<StackViewKey, "starter" | "popular" | "channels">;
     titleZh: string;
     titleEn: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -793,6 +822,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackClick(item.id)}
                   className="group flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-3.5 transition-colors hover:border-emerald-500/50 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
                 >
                   <div>
@@ -982,8 +1012,21 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                   : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
               )}
             >
+              <Star className="h-3 w-3" />
+              <span>{isZh ? "综合推荐" : "Recommended"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy("clicks")}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
+                sortBy === "clicks"
+                  ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+              )}
+            >
               <Flame className="h-3 w-3" />
-              <span>{isZh ? "Top 热度排行" : "Top Ranked"}</span>
+              <span>{isZh ? "大家点最多" : "Most Clicked"}</span>
             </button>
             <button
               type="button"
@@ -1178,6 +1221,12 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                             {metricText}
                           </span>
                         )}
+                        {(item.clicks ?? 0) > 0 && (
+                          <span className="inline-flex items-center gap-0.5 rounded-md bg-rose-500/10 px-1.5 py-0.5 font-semibold text-rose-600 dark:text-rose-400">
+                            <Flame className="h-2.5 w-2.5" />
+                            {isZh ? `${item.clicks} 次选用` : `${item.clicks} uses`}
+                          </span>
+                        )}
                         <span>· {isZh ? item.freeTier.zh : item.freeTier.en}</span>
                       </div>
                     </div>
@@ -1186,6 +1235,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackClick(item.id)}
                     aria-label={`Open ${item.name}`}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-500 dark:border-white/10 dark:text-zinc-400"
                   >
@@ -1206,6 +1256,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                       type="button"
                       onClick={() => {
                         navigator.clipboard?.writeText(item.installCmd!);
+                        trackClick(item.id);
                         setCopiedInstallId(item.id);
                         setTimeout(() => setCopiedInstallId(null), 1600);
                       }}
