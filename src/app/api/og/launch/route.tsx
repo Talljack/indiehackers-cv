@@ -90,6 +90,35 @@ function CheckSvg({ color, size = 20 }: { color: string; size?: number }) {
   );
 }
 
+async function loadCjkFont(text: string): Promise<ArrayBuffer | null> {
+  if (!/[^\x00-\x7F]/.test(text)) return null;
+  const uniqueChars = Array.from(new Set(text)).join("").slice(0, 260);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const cssUrl = `https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@700&text=${encodeURIComponent(uniqueChars)}`;
+    const cssRes = await fetch(cssUrl, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1",
+      },
+    });
+    if (!cssRes.ok) return null;
+    const css = await cssRes.text();
+    const match = css.match(
+      /src:\s*url\(([^)]+)\)\s*format\(['"](?:truetype|opentype)['"]\)/
+    );
+    if (!match?.[1]) return null;
+    const fontRes = await fetch(match[1], { signal: controller.signal });
+    return fontRes.ok ? await fontRes.arrayBuffer() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const name = (sp.get("name") || "ShipKit Pro").slice(0, 48);
@@ -121,6 +150,21 @@ export async function GET(request: NextRequest) {
   const layout = (sp.get("layout") || "hero") as "hero" | "milestone" | "cards";
   const pad = isVertical ? "72px 68px" : isSquare ? "68px 68px" : "56px 68px";
 
+  const cjkFontData = await loadCjkFont(
+    [name, tagline, url, badge, metric, ...bullets].join("")
+  );
+  const fontFamily = cjkFontData ? '"Noto Sans SC", sans-serif' : "sans-serif";
+  const fontOptions = cjkFontData
+    ? [
+        {
+          name: "Noto Sans SC",
+          data: cjkFontData,
+          style: "normal" as const,
+          weight: 700 as const,
+        },
+      ]
+    : undefined;
+
   return new ImageResponse(
     (
       <div
@@ -133,7 +177,7 @@ export async function GET(request: NextRequest) {
           padding: pad,
           background: t.bg,
           color: t.text,
-          fontFamily: "sans-serif",
+          fontFamily,
         }}
       >
         {/* Top bar */}
@@ -456,6 +500,7 @@ export async function GET(request: NextRequest) {
     {
       width: dims.width,
       height: dims.height,
+      fonts: fontOptions,
     }
   );
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminEmail } from "@/lib/admin";
+import { runDailyDirectoryCuration } from "@/lib/directory-curator";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { runDailyToolkitCuration } from "@/lib/toolkit-curator";
 
@@ -36,9 +37,14 @@ export async function GET(request: Request) {
     : 1;
 
   try {
-    const result = await runDailyToolkitCuration(maxAdd);
+    const [toolkit, directories] = await Promise.all([
+      runDailyToolkitCuration(maxAdd),
+      runDailyDirectoryCuration(1),
+    ]);
     return NextResponse.json({
-      ...result,
+      ok: toolkit.ok || directories.ok,
+      toolkit,
+      directories,
       ranAt: new Date().toISOString(),
     });
   } catch (err) {

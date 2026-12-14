@@ -62,12 +62,21 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
   const [tab, setTab] = useState<LaunchTab>(
     tabParam && validTabs.includes(tabParam) ? tabParam : "roadmap"
   );
+  const [liveDirectories, setLiveDirectories] = useState(LAUNCH_DIRECTORIES);
   const [dirStats, setDirStats] = useState<
     Record<string, { approvedCount: number; brokenCount: number; avgDays: number | null }>
   >({});
   const [votedDirs, setVotedDirs] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    fetch("/api/launch/directories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.items) && d.items.length > 0) {
+          setLiveDirectories(d.items);
+        }
+      })
+      .catch(() => {});
     fetch("/api/launch/directory-stats")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -106,17 +115,17 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
   const [userSignedIn, setUserSignedIn] = useState(false);
 
   // Shared product metadata across all 3 tabs
-  const [productName, setProductName] = useState("My Micro-SaaS");
-  const [productUrl, setProductUrl] = useState("https://indiehackers.cv");
+  const [productName, setProductName] = useState("My Product");
+  const [productUrl, setProductUrl] = useState("https://yourproduct.com");
   const [tagline, setTagline] = useState(
-    "Verified Proof-of-Work CV & Launch Kit for solo indie founders."
+    "One-sentence value prop explaining what problem your product solves."
   );
   const [targetAudience, setTargetAudience] = useState(
-    "Indie hackers, solo founders, and micro-SaaS builders"
+    "Indie hackers, solo founders, and small teams"
   );
-  const [pricingText, setPricingText] = useState("Free forever + $9/mo Pro");
+  const [pricingText, setPricingText] = useState("Free tier + $19/mo Pro");
   const [story, setStory] = useState("");
-  const [makerName, setMakerName] = useState("Founder");
+  const [makerName, setMakerName] = useState("Maker");
 
   // Directory tracker state
   const [regionFilter, setRegionFilter] = useState<"all" | DirectoryRegion>(
@@ -279,29 +288,31 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
 
   const filteredDirs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return LAUNCH_DIRECTORIES.filter((d) => {
+    return liveDirectories.filter((d) => {
       if (regionFilter !== "all" && d.region !== regionFilter) return false;
       if (dofollowOnly && d.linkType !== "DoFollow") return false;
       if (freeOnly && d.pricing === "Paid") return false;
       if (!q) return true;
       return `${d.name} ${d.tipEn} ${d.tipZh}`.toLowerCase().includes(q);
     }).sort((a, b) => b.dr - a.dr);
-  }, [regionFilter, dofollowOnly, freeOnly, search]);
+  }, [liveDirectories, regionFilter, dofollowOnly, freeOnly, search]);
 
   const stats = useMemo(() => {
     let submitted = 0;
     let live = 0;
     let dofollowCount = 0;
-    for (const d of LAUNCH_DIRECTORIES) {
+    for (const d of liveDirectories) {
       const st = statusMap[d.id] || "todo";
       if (st === "submitted") submitted++;
       if (st === "live") live++;
       if (d.linkType === "DoFollow") dofollowCount++;
     }
     const done = submitted + live;
-    const pct = Math.round((done / LAUNCH_DIRECTORIES.length) * 100);
+    const pct = liveDirectories.length
+      ? Math.round((done / liveDirectories.length) * 100)
+      : 0;
     return { submitted, live, done, pct, dofollowCount };
-  }, [statusMap]);
+  }, [liveDirectories, statusMap]);
 
   const handleExportCsv = () => {
     if (!isPro) {
@@ -314,7 +325,7 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
     }
     const rows = [
       ["Name", "Region", "DR", "LinkType", "Pricing", "Status", "SubmitURL"],
-      ...LAUNCH_DIRECTORIES.map((d) => [
+      ...liveDirectories.map((d) => [
         d.name,
         d.region,
         String(d.dr),
@@ -498,7 +509,7 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
                 {isZh ? "导航站打卡进度" : "DIRECTORY PROGRESS"}
               </div>
               <div className="mt-0.5 font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
-                {stats.done} / {LAUNCH_DIRECTORIES.length}{" "}
+                {stats.done} / {liveDirectories.length}{" "}
                 <span className="text-xs font-normal text-zinc-500">
                   ({stats.pct}%)
                 </span>
@@ -544,8 +555,8 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
               "directories",
               Layers,
               isZh
-                ? `分发导航库 (${stats.done}/${LAUNCH_DIRECTORIES.length})`
-                : `Launch Directory (${stats.done}/${LAUNCH_DIRECTORIES.length})`,
+                ? `分发导航库 (${stats.done}/${liveDirectories.length})`
+                : `Launch Directory (${stats.done}/${liveDirectories.length})`,
             ],
             [
               "copy",
