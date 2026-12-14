@@ -58,6 +58,19 @@ const patchSchema = z.object({
   crossPromoEnabled: z.boolean().optional(),
   crossPromoContact: z.string().trim().max(120).optional(),
   crossPromoPartners: z.array(partnerSchema).max(6).optional(),
+  productCovers: z
+    .record(
+      z.string().max(120),
+      z
+        .string()
+        .trim()
+        .max(600)
+        .refine(
+          (v) => v === "" || /^https:\/\//i.test(v),
+          "Cover image must be an https:// URL"
+        )
+    )
+    .optional(),
 });
 
 export async function GET() {
@@ -106,6 +119,7 @@ export async function GET() {
       crossPromoEnabled: Boolean(meta.crossPromoEnabled),
       crossPromoContact: meta.crossPromoContact || "",
       crossPromoPartners: meta.crossPromoPartners || [],
+      productCovers: meta.productCovers || {},
     },
   });
 }

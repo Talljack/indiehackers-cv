@@ -24,6 +24,8 @@ interface ITunesResult {
   artworkUrl512?: string;
   artworkUrl100?: string;
   artworkUrl60?: string;
+  screenshotUrls?: string[];
+  ipadScreenshotUrls?: string[];
 }
 
 function pickEmojiForGenre(genre = "", text = ""): string {
@@ -114,6 +116,12 @@ function buildAppStoreProduct(
 
   const displayName = formatBilingualAppName(enApp?.trackName, zhApp?.trackName);
   const icon = resolveHighResAppStoreIcon(primary);
+  const coverImage =
+    zhApp?.screenshotUrls?.[0] ||
+    enApp?.screenshotUrls?.[0] ||
+    primary.screenshotUrls?.[0] ||
+    primary.ipadScreenshotUrls?.[0] ||
+    undefined;
 
   return {
     id: `ios-${appId}`,
@@ -124,6 +132,7 @@ function buildAppStoreProduct(
       zh: zhTagline,
     },
     url: `https://apps.apple.com/app/id${appId}`,
+    coverImage: coverImage && /^https:\/\//i.test(coverImage) ? coverImage : undefined,
     icon,
     accentColor: "#10B981",
     status: "active" as const,
@@ -314,6 +323,7 @@ async function importFromWebsite(normalizedUrl: string) {
   let title = host.split(".")[0];
   let description = `Indie product live at ${host}`;
   let iconUrl: string | null = null;
+  let coverImage: string | undefined;
 
   const safeSite = isSafePublicUrl(normalizedUrl);
   if (!safeSite) {
@@ -358,6 +368,30 @@ async function importFromWebsite(normalizedUrl: string) {
       }
 
       iconUrl = extractBestWebsiteIcon(html, finalUrl);
+
+      const rawOgImage =
+        html.match(
+          /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i
+        )?.[1] ||
+        html.match(
+          /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i
+        )?.[1] ||
+        html.match(
+          /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i
+        )?.[1] ||
+        html.match(
+          /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i
+        )?.[1];
+      if (rawOgImage && !rawOgImage.startsWith("data:")) {
+        try {
+          const resolvedImg = new URL(rawOgImage.trim(), finalUrl).toString();
+          if (/^https:\/\//i.test(resolvedImg)) {
+            coverImage = resolvedImg;
+          }
+        } catch {
+          // ignore malformed og:image
+        }
+      }
     }
   } catch {
     // keep clean hostname fallback
@@ -369,6 +403,7 @@ async function importFromWebsite(normalizedUrl: string) {
     name: title,
     tagline: { en: description, zh: description },
     url: normalizedUrl,
+    coverImage,
     icon:
       iconUrl ||
       (host.includes(".") ? googleFaviconUrl(host) : pickEmojiForGenre("", `${title} ${description}`)),
@@ -461,6 +496,7 @@ async function importFromGithub(owner: string, repo: string) {
     name,
     tagline: { en: desc, zh: desc },
     url: liveHomepage || data.html_url || `https://github.com/${owner}/${repo}`,
+    coverImage: `https://opengraph.githubassets.com/1/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
     icon,
     accentColor: "#06B6D4",
     status: "active" as const,

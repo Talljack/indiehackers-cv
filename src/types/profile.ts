@@ -37,6 +37,7 @@ export interface MakerProduct {
   name: string;
   tagline: LocalizedText;
   url?: string;
+  coverImage?: string; // real App Store screenshot or website og:image
   icon: string; // emoji or short monogram
   accentColor: string;
   status: ProductStatus;

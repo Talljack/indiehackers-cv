@@ -304,6 +304,18 @@ export async function getMakerByUsername(
           if (Array.isArray(meta.launchTrophies)) {
             mapped.launchTrophies = meta.launchTrophies;
           }
+          if (meta.productCovers && typeof meta.productCovers === "object") {
+            const covers = meta.productCovers;
+            mapped.products = mapped.products.map((p) => {
+              const cover =
+                covers[p.id] ||
+                (p.slug ? covers[p.slug] : undefined) ||
+                covers[p.name];
+              return cover && /^https:\/\//i.test(cover)
+                ? { ...p, coverImage: cover }
+                : p;
+            });
+          }
         }
         return mapped;
       }

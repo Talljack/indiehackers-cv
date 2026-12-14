@@ -158,6 +158,7 @@ export interface VerifiedProfileMeta {
   crossPromoContact?: string;
   crossPromoPartners?: CrossPromoPartner[];
   launchTrophies?: LaunchTrophy[];
+  productCovers?: Record<string, string>;
 }
 
 export async function getVerifiedProfileMeta(

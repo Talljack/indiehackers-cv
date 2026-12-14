@@ -271,6 +271,7 @@ export function BentoProfileClient({
   const [themeOverride, setThemeOverride] = useState<ProfileTheme | null>(null);
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (initialProfile) return;
@@ -1320,7 +1321,7 @@ export function BentoProfileClient({
                     }
                   }}
                   className={cn(
-                    "bento-card flex flex-col justify-between rounded-2xl border p-4.5 transition-all",
+                    "group bento-card flex flex-col justify-between rounded-2xl border p-4.5 transition-all",
                     product.url && "cursor-pointer",
                     isDark
                       ? "border-white/[0.08] bg-white/[0.025] hover:border-emerald-500/35"
@@ -1328,6 +1329,32 @@ export function BentoProfileClient({
                   )}
                 >
                   <div>
+                    {product.coverImage &&
+                      /^https:\/\//i.test(product.coverImage) &&
+                      !brokenCovers[product.id] && (
+                        <div
+                          className={cn(
+                            "mb-3.5 h-36 w-full overflow-hidden rounded-xl border sm:h-40",
+                            isDark
+                              ? "border-white/[0.08] bg-black/40"
+                              : "border-zinc-200/80 bg-zinc-100"
+                          )}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={product.coverImage}
+                            alt={`${product.name} screenshot`}
+                            loading="lazy"
+                            onError={() =>
+                              setBrokenCovers((prev) => ({
+                                ...prev,
+                                [product.id]: true,
+                              }))
+                            }
+                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
+                        </div>
+                      )}
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <ProductIcon

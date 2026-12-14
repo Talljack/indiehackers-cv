@@ -388,6 +388,23 @@ export function DashboardClient() {
           if (Array.isArray(d.preferences.crossPromoPartners)) {
             setCrossPromoPartners(d.preferences.crossPromoPartners);
           }
+          if (
+            d.preferences.productCovers &&
+            typeof d.preferences.productCovers === "object"
+          ) {
+            const covers = d.preferences.productCovers as Record<string, string>;
+            setProfile((prev) => ({
+              ...prev,
+              products: prev.products.map((p) => {
+                const c =
+                  p.coverImage ||
+                  covers[p.id] ||
+                  (p.slug ? covers[p.slug] : undefined) ||
+                  covers[p.name];
+                return c && /^https:\/\//i.test(c) ? { ...p, coverImage: c } : p;
+              }),
+            }));
+          }
         }
       })
       .catch(() => {});
@@ -413,6 +430,7 @@ export function DashboardClient() {
       url: string;
       tagline?: string;
     }[];
+    productCovers?: Record<string, string>;
   }) => {
     setPrefsSaving(true);
     setPrefsMsg(null);
@@ -1120,6 +1138,15 @@ export function DashboardClient() {
             ...updated,
             products: updated.products.map((p) => ({ ...p })),
           };
+          const productCovers: Record<string, string> = {};
+          for (const p of syncedProfile.products) {
+            const cover = (p.coverImage || "").trim();
+            if (cover && /^https:\/\//i.test(cover)) {
+              productCovers[p.id] = cover;
+              if (p.slug) productCovers[p.slug] = cover;
+              productCovers[p.name] = cover;
+            }
+          }
           void handleSaveProfilePreferences({
             linkedinHandle: (updated.linkedinHandle || "").trim(),
             producthuntHandle: (updated.producthuntHandle || "").trim(),
@@ -1128,6 +1155,7 @@ export function DashboardClient() {
             xiaohongshuUrl: (updated.xiaohongshuUrl || "").trim(),
             youtubeUrl: (updated.youtubeUrl || "").trim(),
             activePlatforms,
+            productCovers,
           });
           setProfile(syncedProfile);
           setSavedSnapshot(JSON.stringify(syncedProfile));
@@ -4047,6 +4075,32 @@ export function DashboardClient() {
                     placeholder="https://yourproduct.com"
                     className="h-9 w-full rounded-xl border border-white/10 bg-black/40 px-3 font-mono text-xs text-zinc-300"
                   />
+                </div>
+                <div className="sm:col-span-12 flex items-center gap-3">
+                  <input
+                    type="url"
+                    value={product.coverImage || ""}
+                    onChange={(e) =>
+                      updateProduct(product.id, { coverImage: e.target.value })
+                    }
+                    placeholder={
+                      isZh
+                        ? "产品截图 / 封面图 URL（导入 App Store 或官网自动抓取，支持自定义 https:// 图片）"
+                        : "Product screenshot / cover image URL (auto-fetched on import, or paste https://)"
+                    }
+                    className="h-9 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 font-mono text-xs text-zinc-300 placeholder:text-zinc-500"
+                  />
+                  {product.coverImage && /^https:\/\//i.test(product.coverImage) && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={product.coverImage}
+                      alt={`${product.name} preview`}
+                      className="h-9 w-16 shrink-0 rounded-lg border border-white/15 object-cover object-top"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                  )}
                 </div>
 
                 {/* Graveyard Post-mortem Lesson */}
