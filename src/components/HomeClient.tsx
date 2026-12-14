@@ -499,12 +499,6 @@ export function HomeClient({
                     >
                       <span>{locale === "zh" ? "✨ 问独立开发 Agent" : "✨ Ask Indie Agent"}</span>
                     </button>
-                    <Link
-                      href="/for-sale"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-amber-500/40 hover:text-amber-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-amber-300"
-                    >
-                      <span>{locale === "zh" ? "🏷️ 待售项目广场" : "🏷️ For-Sale Deals"}</span>
-                    </Link>
                   </div>
                 </div>
               )}

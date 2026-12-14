@@ -76,7 +76,7 @@ const DEFAULT_TASK_ACTIONS: Record<string, TaskQuickAction> = {
   "sc-1": { tab: "stack", labelZh: "看 24/7 监控与风控", labelEn: "Ops & Risk Guide" },
   "sc-2": { href: "/dashboard", labelZh: "同步 Stripe 验真 CV", labelEn: "Verify MRR CV" },
   "sc-3": { tab: "poster", labelZh: "做里程碑战报图", labelEn: "Make Milestone Card" },
-  "sc-4": { href: "/for-sale", labelZh: "逛 Micro-SaaS 交易", labelEn: "Browse For-Sale" },
+  "sc-4": { href: "/stories", labelZh: "看增长复盘案例", labelEn: "Read Growth Stories" },
 };
 
 export function IndieRoadmapPanel({

@@ -5,7 +5,7 @@ import { AuthPanel } from "@/components/AuthPanel";
 import { BrandMark } from "@/components/BrandMark";
 
 export const metadata: Metadata = {
-  title: "Sign In — indiehackers.cv",
+  title: "Sign In",
   description:
     "Sign in with Google, GitHub, or 6-digit email verification code to publish and manage your indiehackers.cv Proof-of-Work Bento CV.",
 };

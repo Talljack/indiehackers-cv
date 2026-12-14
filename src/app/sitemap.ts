@@ -32,12 +32,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/for-sale`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.85,
-    },
-    {
       url: `${baseUrl}/submit`,
       lastModified: now,
       changeFrequency: "monthly",
@@ -69,20 +63,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  const forSaleRoutes: MetadataRoute.Sitemap = allMakers.flatMap((m) =>
-    m.products
-      .filter((p) => p.forSale && !p.hidden)
-      .map((p) => {
-        const slug = p.slug || slugifyUsername(p.name) || "product";
-        return {
-          url: `${baseUrl}/${encodeURIComponent(m.username)}/${encodeURIComponent(slug)}/sale`,
-          lastModified: now,
-          changeFrequency: "weekly" as const,
-          priority: 0.8,
-        };
-      })
-  );
-
   const storyRoutes: MetadataRoute.Sitemap = mergedStories.map(({ story }) => ({
     url: `${baseUrl}/stories/${story.slug}`,
     lastModified: now,
@@ -102,6 +82,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...guideRoutes,
     ...storyRoutes,
     ...profileRoutes,
-    ...forSaleRoutes,
   ];
 }

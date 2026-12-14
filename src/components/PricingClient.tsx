@@ -161,7 +161,7 @@ export function PricingClient() {
         "One-time $39 Early Bird — all Pro features forever, zero recurring fees",
         "Unlimited Indie Agent + all future toolkit & digest templates",
         "Exclusive Early Maker #1–100 gold badge on your CV",
-        "Includes 1 free Featured / Sale Data Room boost",
+        "Includes 1 free Homepage Featured Slot boost",
         "Direct founder feedback & feature request priority",
       ];
 
@@ -208,7 +208,7 @@ export function PricingClient() {
           </span>
         </div>
 
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-5xl dark:text-white">
+        <h1 className="mt-4 text-balance text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-5xl dark:text-white">
           {isZh
             ? "核心履历永久免费，成长后再升级"
             : "Free forever to ship. Upgrade as you grow."}
@@ -443,11 +443,11 @@ export function PricingClient() {
             {isZh ? "按需单次付费 · 无订阅压力" : "ONE-TIME GROWTH BOOSTERS"}
           </span>
           <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
-            {isZh ? "新品冷启动 / 项目出售加速包" : "Launch, Promote, or Exit Faster"}
+            {isZh ? "新品冷启动与曝光加速包" : "Launch & Promote Faster"}
           </h2>
         </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
           <Link
             href="/sponsor"
             className="group flex flex-col justify-between rounded-3xl border border-amber-500/35 bg-white p-6 transition-all hover:border-amber-400 dark:bg-[#0B0B0F]"
@@ -503,33 +503,6 @@ export function PricingClient() {
               <ArrowUpRight className="h-3.5 w-3.5" />
             </span>
           </Link>
-
-          <div className="flex flex-col justify-between rounded-3xl border border-cyan-500/35 bg-white p-6 dark:bg-[#0B0B0F]">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-bold uppercase text-cyan-500">
-                  EXIT ACCELERATOR
-                </span>
-                <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
-                  $29<span className="text-xs font-normal text-zinc-500"> / listing</span>
-                </span>
-              </div>
-              <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
-                {isZh ? "Micro-SaaS 待售尽调页置顶加速" : "Micro-SaaS Sale Data Room Boost"}
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                {isZh
-                  ? "金色 Featured Deal 徽章 + /for-sale 广场置顶 30 天 + 0% 成交佣金。"
-                  : "Gold Featured Deal badge, 30-day top placement on /for-sale & 0% commission."}
-              </p>
-            </div>
-            <Link
-              href="/dashboard"
-              className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-cyan-500 hover:underline"
-            >
-              <span>{isZh ? "去工作台选择待售项目加速 →" : "Select Product in Studio →"}</span>
-            </Link>
-          </div>
         </div>
       </div>
 

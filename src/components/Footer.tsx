@@ -81,11 +81,6 @@ export function Footer() {
                   {isZh ? "Launch Kit · 60+ 导航站清单" : "Launch Kit · 60+ Directories"}
                 </Link>
               </li>
-              <li>
-                <Link href="/for-sale" className="hover:text-zinc-950 dark:hover:text-white">
-                  {isZh ? "Micro-SaaS 待售尽调室" : "Micro-SaaS For Sale"}
-                </Link>
-              </li>
             </ul>
           </div>
 

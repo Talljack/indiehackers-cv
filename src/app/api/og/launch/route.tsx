@@ -1,8 +1,6 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 
-export const runtime = "edge";
-
 const THEMES = {
   obsidian: {
     bg: "#07080B",
@@ -131,7 +129,7 @@ export async function GET(request: NextRequest) {
   const pad = isVertical ? "56px 56px 48px" : isSquare ? "52px 52px 46px" : "44px 52px 38px";
 
   const hasZh = /[\u4e00-\u9fff]/.test(`${name}${tagline}${badge}${bullets.join("")}`);
-  const staticLabels = hasZh ? "核心亮点立即体验独立开发新品发布里程碑" : "";
+  const staticLabels = hasZh ? "核心亮点立即体验独立开发新品发布里程碑→" : "→";
 
   const cjkFontData = await loadCjkFont(
     [name, tagline, url, badge, metric, ...bullets, staticLabels].join("")
@@ -378,7 +376,7 @@ export async function GET(request: NextRequest) {
                 <div
                   key={idx}
                   style={{
-                    flex: isVertical ? undefined : 1,
+                    ...(isVertical ? {} : { flex: 1 }),
                     display: "flex",
                     flexDirection: isVertical ? "row" : "column",
                     alignItems: isVertical ? "center" : "flex-start",
