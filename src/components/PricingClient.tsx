@@ -119,15 +119,15 @@ export function PricingClient() {
     ? [
         "永久免费 indiehackers.cv/你的名字 短链 + Minimal 经典主题",
         "24 课全站正文免费读 + Lv.1–Lv.2 实操模板 + 前 20 个高权重导航站",
-        "独立开发 Agent 每日 10 次问答 + 每日 2 次 6 平台 AI 首发文案 / 外链检测",
-        "Stripe 手动一次性 MRR 验真 + GitHub 热力图 + 早鸟 Waitlist 收集",
+        "独立开发 Agent 每日 10 次问答 + 每日 2 次 6 平台 AI 首发文案",
+        "Stripe 手动一次性 MRR 验真 + GitHub 活跃热力图",
         "3 篇旗舰创始人深度拆解 + 7 天访客来源归因统计",
       ]
     : [
         "Free forever indiehackers.cv/you vanity URL + Minimal theme",
         "All 24 roadmap lessons + Lv.1–Lv.2 templates + top 20 launch directories",
-        "Indie Agent 10/day + 2/day AI launch copy packs & DoFollow checks",
-        "Manual one-time Stripe MRR verify + GitHub heatmap + MVP Waitlist",
+        "Indie Agent 10/day + 2/day 6-platform AI launch copy packs",
+        "Manual one-time Stripe MRR verify + GitHub activity heatmap",
         "3 flagship founder playbooks + 7-day referrer traffic attribution",
       ];
 
@@ -136,32 +136,32 @@ export function PricingClient() {
         "解锁全部 Pro 专属 CV 皮肤（Obsidian Dark / Warm Paper）+ 去除水印 + 自定义域名",
         "解锁全部 24+ 创始人深度拆解 & 每日 AI 新增盈利项目打法",
         "解锁 24 课 Lv.3–Lv.6 全套代码/SOP 模板 + 全部 60+ 导航站 & CSV 导出",
-        "独立开发 Agent（含 Tavily 实时联网）+ 6 平台 AI 文案 + 外链巡检全部无限次",
-        "Stripe AES-256 加密自动周同步 + 每周五自动战报机（邮件 & Telegram 直推）",
-        "6 大支付平台收入验真（Stripe / Creem / Paddle 等）+ 优先曝光位",
+        "独立开发 Agent（含 Tavily 实时联网）+ 6 平台 AI 文案全部无限次",
+        "6 大支付平台收入验真（Stripe / RevenueCat / Creem / Paddle 等）",
+        "完整 30 天访客与产品点击转化归因分析",
       ]
     : [
         "Unlock Pro CV themes (Obsidian Dark / Warm Paper) + white-label + custom domain",
         "Unlock all 24+ deep founder growth playbooks & daily curated teardowns",
         "Unlock Lv.3–Lv.6 copy-paste code/SOP templates + all 60+ directories & CSV",
-        "Unlimited Indie Agent (+ Tavily live web research), AI launch copy & backlink checks",
-        "AES-256 encrypted weekly Stripe auto-sync + Friday Auto-Digest (Email & Telegram)",
-        "6 payment verifiers (Stripe, Creem, Paddle & more) + priority directory placement",
+        "Unlimited Indie Agent (+ Tavily live web research) & 6-platform AI launch copy",
+        "6 payment verifiers (Stripe, RevenueCat, Creem, Paddle & more)",
+        "Full 30-day profile traffic & product click attribution analytics",
       ];
 
   const lifetimeFeatures = isZh
     ? [
         "早鸟一次付清 $39，终身享有全部 Pro 权益（零续费）",
-        "无限次独立开发 Agent + 未来所有新工具箱与战报模板",
+        "无限次独立开发 Agent + 未来所有新工具箱与名片皮肤",
         "专属「Early Maker #1–100」金色认证徽章",
-        "免费赠送 1 次项目置顶 / 待售尽调页加速曝光",
+        "包含自定义域名 + 去除所有底部品牌水印",
         "直接进入创始人 Build in Public 优先级反馈通道",
       ]
     : [
         "One-time $39 Early Bird — all Pro features forever, zero recurring fees",
-        "Unlimited Indie Agent + all future toolkit & digest templates",
+        "Unlimited Indie Agent + all future toolkit & CV themes",
         "Exclusive Early Maker #1–100 gold badge on your CV",
-        "Includes 1 free Homepage Featured Slot boost",
+        "Custom domain + white-label watermark removal included",
         "Direct founder feedback & feature request priority",
       ];
 
@@ -447,35 +447,7 @@ export function PricingClient() {
           </h2>
         </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          <Link
-            href="/sponsor"
-            className="group flex flex-col justify-between rounded-3xl border border-amber-500/35 bg-white p-6 transition-all hover:border-amber-400 dark:bg-[#0B0B0F]"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-bold uppercase text-amber-500">
-                  FEATURED SLOT
-                </span>
-                <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
-                  $19<span className="text-xs font-normal text-zinc-500">/wk</span>
-                </span>
-              </div>
-              <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
-                {isZh ? "首页黄金精选推广位" : "Homepage Featured Indie Slot"}
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                {isZh
-                  ? "自助选排期，Stripe 付款后自动上架首页黄金位 + 永久 DoFollow 外链。"
-                  : "Self-serve booking with instant activation on the homepage & permanent DoFollow SEO backlink."}
-              </p>
-            </div>
-            <span className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-amber-500 group-hover:underline">
-              <span>{isZh ? "前往预订排期" : "Book Slot"}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
-
+        <div className="mx-auto mt-6 max-w-2xl">
           <Link
             href="/launch"
             className="group flex flex-col justify-between rounded-3xl border border-emerald-500/35 bg-white p-6 transition-all hover:border-emerald-400 dark:bg-[#0B0B0F]"

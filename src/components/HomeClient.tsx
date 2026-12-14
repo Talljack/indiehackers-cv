@@ -31,9 +31,9 @@ import { SpotlightCard } from "@/components/SpotlightCard";
 import { NewsletterCard } from "@/components/NewsletterCard";
 import { ProductIcon } from "@/components/ProductIcon";
 
-type DirectoryMode = "projects" | "shippers" | "leaderboard" | "makers";
+type DirectoryMode = "projects" | "leaderboard" | "makers";
 type ProjectMrrFilter = "all" | "verified" | "1k_5k" | "5k_20k" | "20k_plus" | "exits" | "ai" | "saved";
-type FilterMode = "all" | "verified" | "curated" | "exits" | "hire" | "for_sale";
+type FilterMode = "all" | "verified" | "curated" | "exits" | "hire";
 type SortMode = "mrr" | "commits" | "products";
 type ViewMode = "grid" | "table";
 
@@ -109,24 +109,6 @@ export function HomeClient({
   const [sortBy, setSortBy] = useState<SortMode>("mrr");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [savedProjects, setSavedProjects] = useState<string[]>([]);
-  const [shipFeed, setShipFeed] = useState<
-    {
-      id: string;
-      username: string;
-      name: string;
-      weekLabel: string;
-      mrrCurrent: number;
-      mrrDelta: number;
-      commitsCount: number;
-      activeRepos: string[];
-      verified: boolean;
-      highlight: string;
-      streakWeeks: number;
-      kudosCount: number;
-      createdAt: string;
-    }[]
-  >([]);
-  const [kudosVoted, setKudosVoted] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let localSaved: string[] = [];
@@ -155,16 +137,6 @@ export function HomeClient({
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (directoryMode !== "shippers" || shipFeed.length > 0) return;
-    fetch("/api/ship-feed")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.posts)) setShipFeed(d.posts);
-      })
-      .catch(() => {});
-  }, [directoryMode, shipFeed.length]);
-
   const toggleSaveProject = (projectKey: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setSavedProjects((prev) => {
@@ -183,35 +155,6 @@ export function HomeClient({
       }).catch(() => {});
       return next;
     });
-  };
-
-  const handleGiveKudos = async (postId: string) => {
-    if (kudosVoted[postId]) return;
-    setKudosVoted((prev) => ({ ...prev, [postId]: true }));
-    setShipFeed((prev) =>
-      prev.map((p) =>
-        p.id === postId ? { ...p, kudosCount: (p.kudosCount || 0) + 1 } : p
-      )
-    );
-    try {
-      const res = await fetch("/api/ship-feed", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "kudos", postId }),
-      });
-      if (res.ok) {
-        const d = await res.json();
-        if (typeof d.kudosCount === "number") {
-          setShipFeed((prev) =>
-            prev.map((p) =>
-              p.id === postId ? { ...p, kudosCount: d.kudosCount } : p
-            )
-          );
-        }
-      }
-    } catch {
-      // ignore
-    }
   };
 
   const sanitizedClaim = slugifyUsername(claimInput);
@@ -257,13 +200,6 @@ export function HomeClient({
         filter === "hire" &&
         m.status !== "open_to_work" &&
         m.status !== "seeking_cofounder"
-      ) {
-        return false;
-      }
-      if (
-        filter === "for_sale" &&
-        m.status !== "open_to_acquire" &&
-        !m.products.some((p) => p.forSale)
       ) {
         return false;
       }
@@ -806,19 +742,6 @@ export function HomeClient({
             </button>
             <button
               type="button"
-              onClick={() => setDirectoryMode("shippers")}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors",
-                directoryMode === "shippers"
-                  ? "bg-white text-zinc-950 shadow-xs dark:bg-emerald-400 dark:text-zinc-950"
-                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-              )}
-            >
-              <Flame className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-              <span>{isZh ? "本周动态" : "Ship Log"}</span>
-            </button>
-            <button
-              type="button"
               onClick={() => {
                 setDirectoryMode("leaderboard");
                 setViewMode("table");
@@ -902,9 +825,6 @@ export function HomeClient({
                 const verifiedMakerCount = makers.filter(
                   (m) => m.revenueSource !== "public_reported"
                 ).length;
-                const forSaleCount = makers.filter((m) =>
-                  m.products.some((p) => p.forSale && !p.hidden)
-                ).length;
                 const makerPills: [FilterMode, string][] = [
                   ["all", dict.home.filterAll],
                   ["curated", dict.home.filterCurated],
@@ -913,9 +833,6 @@ export function HomeClient({
                     : []),
                   ["exits", dict.home.filterExits],
                   ["hire", locale === "zh" ? "可接单 / 联创" : "Hire / Collab"],
-                  ...(forSaleCount > 0
-                    ? ([["for_sale", locale === "zh" ? "项目待售" : "For Sale"]] as [FilterMode, string][])
-                    : []),
                 ];
                 return makerPills.map(([key, label]) => (
                 <button
@@ -977,143 +894,8 @@ export function HomeClient({
           </div>
         </div>
 
-        {directoryMode === "shippers" ? (
-          <div className="mt-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs">
-              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
-                <Flame className="h-4 w-4 shrink-0 text-amber-500" />
-                <span>
-                  {isZh
-                    ? "每周五发布真实代码提交与 MRR 战报，连续交付点亮 🔥 Streak 勋章并获首页曝光。"
-                    : "Ship every Friday with real commits & MRR deltas to earn a 🔥 Streak badge and featured visibility."}
-                </span>
-              </div>
-              <Link
-                href="/dashboard"
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
-              >
-                <span>{isZh ? "去交本周作业 →" : "Post Weekly Ship →"}</span>
-              </Link>
-            </div>
-
-            {shipFeed.length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {shipFeed.map((post) => (
-                  <div
-                    key={post.id}
-                    className="flex flex-col justify-between rounded-3xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <Link
-                          href={`/${post.username}`}
-                          className="font-bold text-zinc-950 hover:text-emerald-600 dark:text-white dark:hover:text-emerald-300"
-                        >
-                          {post.name}{" "}
-                          <span className="font-mono text-xs font-normal text-zinc-500">
-                            @{post.username}
-                          </span>
-                        </Link>
-                        <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                          🔥 {post.streakWeeks}w
-                        </span>
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
-                          {formatMrr(post.mrrCurrent)}/mo
-                          {post.mrrDelta > 0
-                            ? ` (+$${post.mrrDelta.toLocaleString()})`
-                            : ""}
-                        </span>
-                        <span className="text-zinc-500">
-                          {post.commitsCount} commits · {post.weekLabel}
-                        </span>
-                      </div>
-                      <p className="mt-3 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-                        {post.highlight}
-                      </p>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-white/[0.08]">
-                      <Link
-                        href={`/${post.username}`}
-                        className="font-mono text-[11px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
-                      >
-                        {isZh ? "查看 CV →" : "View CV →"}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleGiveKudos(post.id)}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold transition-colors",
-                          kudosVoted[post.id]
-                            ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                            : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-amber-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
-                        )}
-                      >
-                        <span>🔥</span>
-                        <span>{post.kudosCount || 0}</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-3xl border border-dashed border-zinc-200 bg-white px-6 py-12 text-center dark:border-white/10 dark:bg-[#0B0B0F]">
-                <p className="text-sm font-bold text-zinc-900 dark:text-white">
-                  {isZh
-                    ? "本周广场等你打响第一枪！"
-                    : "Be the first maker on this week's Ship Feed!"}
-                </p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {isZh
-                    ? "去「工作台 → 周五战报」一键拉取 GitHub 提交并生成本周海报，自动登上首页连更榜。"
-                    : "Open Studio → Friday Digest to pull real GitHub commits and publish your first weekly ship."}
-                </p>
-              </div>
-            )}
-          </div>
-        ) : directoryMode === "projects" ? (
+        {directoryMode === "projects" ? (
           <>
-            {/* Native Above-the-Fold Sponsor Highlight Strip */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 px-4 py-2.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
-              {sponsorSlots.length > 0 ? (
-                <a
-                  href={sponsorSlots[0].url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-xs hover:opacity-90"
-                >
-                  <span className="shrink-0 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
-                    {sponsorSlots[0].badgeText || "SPONSOR"}
-                  </span>
-                  <span className="truncate font-bold text-zinc-950 dark:text-white">
-                    {sponsorSlots[0].productName}
-                  </span>
-                  <span className="hidden truncate text-zinc-500 sm:inline">
-                    — {sponsorSlots[0].tagline}
-                  </span>
-                  <ExternalLink className="h-3 w-3 shrink-0 text-emerald-500" />
-                </a>
-              ) : (
-                <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                  <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
-                    FEATURED SLOT
-                  </span>
-                  <span>
-                    {isZh
-                      ? "首页第一排原生精选位 + 周刊顶部推荐（仅 $19/周）"
-                      : "Prime above-the-fold slot + Weekly Newsletter feature ($19/wk)"}
-                  </span>
-                </div>
-              )}
-              <Link
-                href="/sponsor"
-                className="shrink-0 font-mono text-[11px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
-              >
-                {isZh ? "预订精选位 →" : "Book Slot →"}
-              </Link>
-            </div>
-
             {/* Profitable Projects Grid */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProjects
@@ -1725,133 +1507,6 @@ export function HomeClient({
       {/* Weekly Case Study Newsletter Capture (Owned Traffic Engine) */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
         <NewsletterCard source="homepage" />
-      </section>
-
-      {/* Featured Indie Sponsor Showcase (B2Indie Monetization Slot) */}
-      <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
-        <div className="rounded-3xl border border-zinc-200/90 bg-white/80 p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-                {locale === "zh"
-                  ? "FEATURED INDIE SLOTS · 独立产品精选位"
-                  : "FEATURED INDIE SLOTS · COMMUNITY SPONSORS"}
-              </span>
-              <h3 className="mt-1 text-base font-bold text-zinc-950 dark:text-white">
-                {locale === "zh"
-                  ? "把你的独立 SaaS 展示给全球 Builder 与早期付费用户"
-                  : "Put your indie SaaS in front of builders, buyers & early adopters"}
-              </h3>
-            </div>
-            <Link
-              href="/sponsor"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-1.5 font-mono text-xs font-bold text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
-            >
-              <span>
-                {locale === "zh"
-                  ? "自助预订推广位 · $19/周"
-                  : "Book a Slot · $19/wk"}
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {sponsorSlots.map((slot) => (
-              <a
-                key={slot.id}
-                href={slot.url}
-                target="_blank"
-                rel="noopener"
-                onClick={() => {
-                  fetch("/api/sponsors", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ slotId: slot.id }),
-                  }).catch(() => {});
-                }}
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-amber-500/35 bg-amber-500/[0.05] p-4 transition-all hover:border-amber-400"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-lg">
-                    {slot.icon}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-bold text-zinc-950 dark:text-white">
-                        {slot.productName}
-                      </span>
-                      <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
-                        {slot.badgeText}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-zinc-600 dark:text-zinc-400">
-                      {slot.tagline}
-                    </p>
-                  </div>
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
-            ))}
-
-            <Link
-              href="/launch"
-              className="group flex items-center justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 transition-all hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-white/[0.025] dark:hover:border-emerald-500/35"
-            >
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-lg">
-                  🚀
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-zinc-950 dark:text-white">
-                      {locale === "zh"
-                        ? "Launch Kit · 60+ 高权重发布目录 + AI 首发文案"
-                        : "Launch Kit · 60+ High-DR Directories & 6-Platform Copy"}
-                    </span>
-                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                      NEW
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-                    {locale === "zh"
-                      ? "免费进度表追踪海外/AI/中文 60+ 渠道 + 1270×760 Product Hunt 海报，支持 $39 一键代提交"
-                      : "Free 60+ directory tracker + 1270×760 PH gallery poster + optional $39 Done-For-You submission."}
-                  </p>
-                </div>
-              </div>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-400" />
-            </Link>
-
-            {sponsorSlots.length < 2 && (
-              <Link
-                href="/sponsor"
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-dashed border-amber-500/35 bg-amber-500/[0.04] p-4 transition-all hover:border-amber-400/60 hover:bg-amber-500/[0.08]"
-              >
-                <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-lg">
-                    📣
-                  </span>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-zinc-950 dark:text-white">
-                        {locale === "zh"
-                          ? "虚位以待 · $19/周 自助上架你的新品或待售项目"
-                          : "Open Sponsor Slot · $19/wk Self-Serve Launch Spotlight"}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-                      {locale === "zh"
-                        ? "付款后自动上架首页黄金位 + 永久 DoFollow SEO 外链，支持 Stripe 实时结算。"
-                        : "Auto-published on homepage + permanent DoFollow SEO backlink right after Stripe checkout."}
-                    </p>
-                  </div>
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </Link>
-            )}
-          </div>
-        </div>
       </section>
 
       {/* Maker Voices / Early Adopter Social Proof */}

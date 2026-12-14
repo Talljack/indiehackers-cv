@@ -54,7 +54,7 @@ function amountToUsd(amount: number, currency: string): number {
   return (amount / divisor) * fx;
 }
 
-export async function fetchLiveStripeMetrics(apiKey: string) {
+async function fetchLiveStripeMetrics(apiKey: string) {
   const stripe = new Stripe(apiKey);
   let mrrUsd = 0;
   let activeSubscriptions = 0;

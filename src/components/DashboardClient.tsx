@@ -54,7 +54,6 @@ import {
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
 import { StoryCuratorStudio } from "@/components/StoryCuratorStudio";
-import { WeeklyDigestStudio } from "@/components/WeeklyDigestStudio";
 import { LaunchTrophiesStudio } from "@/components/LaunchTrophiesStudio";
 import { LiveCardPreview } from "@/components/LiveCardPreview";
 import { ProductIcon } from "@/components/ProductIcon";
@@ -335,20 +334,6 @@ export function DashboardClient() {
 
   useEffect(() => {
     if (!userEmail) return;
-    fetch("/api/waitlist")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        if (Array.isArray(d.entries)) setWaitlistEntries(d.entries);
-        if (typeof d.waitlistEnabled === "boolean") {
-          setWaitlistEnabled(d.waitlistEnabled);
-        }
-        if (typeof d.waitlistHeadline === "string") {
-          setWaitlistHeadline(d.waitlistHeadline);
-        }
-      })
-      .catch(() => {});
-
     fetch("/api/profile/preferences")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -727,31 +712,6 @@ export function DashboardClient() {
   }, [userEmail]);
 
   // Load business inquiries when signed in
-  useEffect(() => {
-    if (!userEmail) {
-      setInquiries([]);
-      return;
-    }
-    let active = true;
-    setInquiriesLoading(true);
-    fetch("/api/inquiries")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && Array.isArray(data?.inquiries)) {
-          setInquiries(data.inquiries as InquiryRecord[]);
-        }
-      })
-      .catch(() => {
-        // ignore
-      })
-      .finally(() => {
-        if (active) setInquiriesLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [userEmail, activeTab]);
-
   // Load claim token & check if username is a curated Hall-of-Fame profile
   useEffect(() => {
     const targetUsername = claimParam || profile.username;
@@ -2377,8 +2337,6 @@ export function DashboardClient() {
         ];
         const growthSub: [TabKey, string, number?][] = [
           ["analytics", isZh ? "访客洞察" : "Insights"],
-          ["inbox", isZh ? "合作意向" : "Inquiries", newInquiries],
-          ["digest", isZh ? "周报工坊" : "Weekly Recap"],
           ["share", isZh ? "海报与徽章" : "Posters & Badges"],
         ];
         const hints: Partial<Record<TabKey, string>> = isZh
@@ -4091,144 +4049,6 @@ export function DashboardClient() {
                   />
                 </div>
 
-                {/* Project For Sale / Data Room Switch (for Active products) */}
-                {product.status === "active" && (
-                  <div className="sm:col-span-12 space-y-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-3.5 py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-200">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(product.forSale)}
-                          onChange={(e) =>
-                            updateProduct(product.id, {
-                              forSale: e.target.checked,
-                              slug:
-                                product.slug ||
-                                slugifyUsername(product.name) ||
-                                product.id,
-                            })
-                          }
-                          className="h-4 w-4 accent-amber-400"
-                        />
-                        <Tag className="h-3.5 w-3.5 text-amber-400" />
-                        <span>
-                          {isZh
-                            ? "挂牌待售（开启专属 Micro-SaaS 尽调页）"
-                            : "List Project For Sale (Enable Verified Data Room)"}
-                        </span>
-                      </label>
-                      {product.forSale && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/${profile.username}/${encodeURIComponent(product.slug || slugifyUsername(product.name) || product.id)}/sale`}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 font-mono text-[11px] font-bold text-amber-300 hover:bg-amber-400/25"
-                          >
-                            <span>
-                              {isZh ? "打开尽调页" : "Open Data Room"}
-                            </span>
-                            <ExternalLink className="h-3 w-3" />
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const res = await fetch("/api/checkout", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({
-                                  plan: "sale_boost",
-                                  username: profile.username,
-                                  productId: product.id,
-                                  productName: product.name,
-                                }),
-                              });
-                              const data = await res.json();
-                              if (data.checkoutUrl) {
-                                window.location.href = data.checkoutUrl;
-                              } else {
-                                setSaveMsg({
-                                  type: "ok",
-                                  text:
-                                    data.message ||
-                                    "Sale Boost ($29) checkout ready.",
-                                });
-                              }
-                            }}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-amber-400 px-2.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
-                          >
-                            <Crown className="h-3 w-3" />
-                            <span>
-                              {isZh ? "置顶加速 · $29" : "Boost · $29"}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    {product.forSale && (
-                      <div className="grid gap-2.5 sm:grid-cols-4">
-                        <input
-                          type="text"
-                          value={product.askingPrice || ""}
-                          onChange={(e) =>
-                            updateProduct(product.id, {
-                              askingPrice: e.target.value,
-                            })
-                          }
-                          placeholder={
-                            isZh
-                              ? "期望报价，如 $35k (3.2x ARR)"
-                              : "Asking price, e.g. $35k"
-                          }
-                          className="h-8 rounded-xl border border-amber-500/30 bg-black/50 px-3 font-mono text-xs text-amber-200 placeholder:text-zinc-500 focus:outline-none sm:col-span-2"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          value={product.profitMargin ?? ""}
-                          onChange={(e) =>
-                            updateProduct(product.id, {
-                              profitMargin: e.target.value
-                                ? Number(e.target.value)
-                                : undefined,
-                            })
-                          }
-                          placeholder={isZh ? "净利润率 % (如 88)" : "Profit Margin % (88)"}
-                          className="h-8 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          value={product.monthlyVisitors ?? ""}
-                          onChange={(e) =>
-                            updateProduct(product.id, {
-                              monthlyVisitors: e.target.value
-                                ? Number(e.target.value)
-                                : undefined,
-                            })
-                          }
-                          placeholder={isZh ? "月独立访客 (如 12000)" : "Monthly Visitors"}
-                          className="h-8 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={product.handoverNotes || ""}
-                          onChange={(e) =>
-                            updateProduct(product.id, {
-                              handoverNotes: e.target.value,
-                            })
-                          }
-                          placeholder={
-                            isZh
-                              ? "交接资产说明（域名、GitHub 源码、Stripe 账户、14 天交接支持...）"
-                              : "Handover assets (domain, repo, Stripe/Creem transfer, 14-day support...)"
-                          }
-                          className="h-8 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none sm:col-span-4"
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 {/* Graveyard Post-mortem Lesson */}
                 {product.status === "graveyard" && (
                   <div className="sm:col-span-12">
@@ -4809,221 +4629,9 @@ export function DashboardClient() {
         </div>
       )}
 
-      {/* Tab 3.2: Friday Auto-Digest Machine */}
-      {activeTab === "digest" && (
-        <WeeklyDigestStudio
-          profile={profile}
-          isZh={isZh}
-          userEmail={userEmail}
-          onUpdateProfile={(patch) =>
-            setProfile((prev) => ({ ...prev, ...patch }))
-          }
-        />
-      )}
-
       {/* Tab 3.3: AI Founder Story & Project Curator (Admin Only) */}
       {activeTab === "curate" && isAdmin && (
         <StoryCuratorStudio isZh={isZh} userEmail={userEmail} />
-      )}
-
-      {/* Tab 3.5: Business Inquiries Inbox */}
-      {activeTab === "inbox" && (
-        <div className="mt-6 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
-                <Inbox className="h-5 w-5 text-emerald-400" />
-                <h2>
-                  {isZh
-                    ? "商机与合作收件箱（接单 / 收购 / 赞助）"
-                    : "Business Leads & Inquiries Inbox"}
-                </h2>
-              </div>
-              <p className="mt-1 text-xs text-zinc-400">
-                {isZh
-                  ? "访客在你的公开 CV 页点击邮件或「收购询价」发送的商机，会直接汇集到这里。"
-                  : "Direct Hire, Acquire, Sponsor, and Collaboration leads sent from your public Bento CV."}
-              </p>
-            </div>
-            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[11px] text-zinc-300">
-              {inquiries.length} {isZh ? "条线索" : "leads"}
-            </span>
-          </div>
-
-          {!userEmail ? (
-            <div className="mt-6 rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4 text-xs text-amber-200">
-              {isZh
-                ? "请先登录并发布你的 CV，即可在此实时接收合作与收购线索。"
-                : "Sign in and publish your CV to receive and manage incoming business leads here."}
-            </div>
-          ) : inquiriesLoading ? (
-            <div className="mt-8 flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-              <span>{isZh ? "正在加载线索..." : "Loading leads..."}</span>
-            </div>
-          ) : inquiries.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-black/30 p-8 text-center">
-              <Mail className="mx-auto h-7 w-7 text-zinc-600" />
-              <p className="mt-2.5 text-sm font-semibold text-zinc-300">
-                {isZh ? "暂时还没有收到商机留言" : "No inquiries received yet"}
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">
-                {isZh
-                  ? "把状态设为「接单 / 待售 / 招赞助」，并把你的 indiehackers.cv 链接挂到 X 简介里即可开始获客。"
-                  : "Set your status to Open to Work / Acquire / Sponsors and link your CV in your X bio."}
-              </p>
-            </div>
-          ) : (
-            <div className="mt-5 space-y-3">
-              {inquiries.map((inq) => {
-                const intentStyle =
-                  inq.intent === "acquire"
-                    ? "border-amber-500/35 bg-amber-500/15 text-amber-300"
-                    : inq.intent === "hire"
-                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                      : inq.intent === "sponsor"
-                        ? "border-purple-500/35 bg-purple-500/15 text-purple-300"
-                        : "border-cyan-500/35 bg-cyan-500/15 text-cyan-300";
-                const intentLabel =
-                  inq.intent === "acquire"
-                    ? isZh
-                      ? "项目收购"
-                      : "Acquire"
-                    : inq.intent === "hire"
-                      ? isZh
-                        ? "外包/招聘"
-                        : "Hire"
-                      : inq.intent === "sponsor"
-                        ? isZh
-                          ? "品牌赞助"
-                          : "Sponsor"
-                        : isZh
-                          ? "联创合作"
-                          : "Collab";
-                return (
-                  <div
-                    key={inq.id}
-                    className={cn(
-                      "rounded-2xl border p-4 transition-colors",
-                      inq.status === "archived"
-                        ? "border-white/[0.05] bg-black/20 opacity-60"
-                        : "border-white/10 bg-black/40"
-                    )}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={cn(
-                            "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase",
-                            intentStyle
-                          )}
-                        >
-                          {intentLabel}
-                        </span>
-                        <span className="text-sm font-bold text-white">
-                          {inq.sender_name}
-                        </span>
-                        <span className="font-mono text-xs text-zinc-400">
-                          {inq.sender_email}
-                        </span>
-                        {inq.budget && (
-                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
-                            {inq.budget}
-                          </span>
-                        )}
-                        {inq.product_name && (
-                          <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-                            {inq.product_name}
-                          </span>
-                        )}
-                        {inq.nda_accepted && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                            <ShieldCheck className="h-3 w-3" />
-                            NDA Signed
-                          </span>
-                        )}
-                        {inq.funding_type && (
-                          <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
-                            {inq.funding_type}
-                          </span>
-                        )}
-                        {inq.buyer_social && (
-                          <a
-                            href={
-                              inq.buyer_social.startsWith("http")
-                                ? inq.buyer_social
-                                : `https://${inq.buyer_social}`
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-300 hover:bg-cyan-500/20"
-                          >
-                            <span>Buyer Profile</span>
-                            <ExternalLink className="h-2.5 w-2.5" />
-                          </a>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <a
-                          href={`mailto:${inq.sender_email}?subject=${encodeURIComponent(
-                            `Re: indiehackers.cv/${profile.username} (${intentLabel})`
-                          )}`}
-                          onClick={() =>
-                            handleUpdateInquiryStatus(inq.id, "replied")
-                          }
-                          aria-label={isZh ? "邮件回复" : "Reply by email"}
-                          title={isZh ? "邮件回复" : "Reply by email"}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                        >
-                          <Mail className="h-3.5 w-3.5" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleUpdateInquiryStatus(
-                              inq.id,
-                              inq.status === "archived" ? "new" : "archived"
-                            )
-                          }
-                          aria-label={
-                            inq.status === "archived"
-                              ? isZh
-                                ? "取消归档"
-                                : "Unarchive"
-                              : isZh
-                                ? "归档"
-                                : "Archive"
-                          }
-                          title={
-                            inq.status === "archived"
-                              ? isZh
-                                ? "取消归档"
-                                : "Unarchive"
-                              : isZh
-                                ? "归档"
-                                : "Archive"
-                          }
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white"
-                        >
-                          <Archive className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    <p className="mt-2.5 whitespace-pre-wrap text-xs leading-relaxed text-zinc-300">
-                      {inq.message}
-                    </p>
-                    <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-zinc-500">
-                      <span>
-                        {new Date(inq.created_at).toLocaleString()}
-                      </span>
-                      <span className="uppercase">{inq.status}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       )}
 
       {/* Tab 4: Lightweight Profile Analytics */}
@@ -5220,63 +4828,6 @@ export function DashboardClient() {
                       {isZh
                         ? "把主页链接或 SVG 勋章挂到 X / GitHub / 官网后，这里会自动归因统计每个渠道带来的真实浏览量。"
                         : "Share your CV link, GitHub badge, or widget to see channel-by-channel traffic attribution here."}
-                    </p>
-                  )}
-                </div>
-
-                {/* Early-Access Waitlist Manager */}
-                <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-6">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                      {isZh
-                        ? `早鸟 Waitlist 名单（${waitlistEntries.length}）`
-                        : `Early-Access Waitlist (${waitlistEntries.length})`}
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300">
-                        <input
-                          type="checkbox"
-                          checked={waitlistEnabled}
-                          disabled={waitlistSaving}
-                          onChange={(e) => {
-                            const next = e.target.checked;
-                            setWaitlistEnabled(next);
-                            handleSaveWaitlistSettings(next, waitlistHeadline);
-                          }}
-                          className="h-3.5 w-3.5 accent-emerald-400"
-                        />
-                        <span>{isZh ? "主页展示" : "Show on CV"}</span>
-                      </label>
-                      {waitlistEntries.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleExportWaitlistCsv}
-                          className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-300 hover:bg-white/10"
-                        >
-                          CSV
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {waitlistEntries.length > 0 ? (
-                    <div className="mt-3 max-h-40 space-y-1.5 overflow-y-auto pr-1">
-                      {waitlistEntries.slice(0, 20).map((entry) => (
-                        <div
-                          key={entry.email}
-                          className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 font-mono text-[11px]"
-                        >
-                          <span className="truncate text-zinc-200">{entry.email}</span>
-                          <span className="shrink-0 text-zinc-500">
-                            {entry.createdAt.slice(0, 10)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-3 text-xs leading-relaxed text-zinc-500">
-                      {isZh
-                        ? "开启后，你的公开 CV 页会自动挂载早鸟邮箱收集框，特别适合正在打造 MVP 的 $0 MRR 阶段积累首批种子用户。"
-                        : "When enabled, your public CV includes an early-access waitlist form — ideal for $0 MRR builders gathering first seed users."}
                     </p>
                   )}
                 </div>

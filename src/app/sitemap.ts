@@ -2,7 +2,6 @@ import type { MetadataRoute } from "next";
 import { ROADMAP_GUIDES } from "@/data/roadmap-guides-index";
 import { getAllMakers } from "@/lib/profiles";
 import { getMergedStories } from "@/lib/stories";
-import { slugifyUsername } from "@/lib/utils";
 
 export const revalidate = 3600;
 
@@ -42,12 +41,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/sponsor`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
     },
   ];
 

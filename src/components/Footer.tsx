@@ -72,11 +72,6 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/sponsor" className="hover:text-zinc-950 dark:hover:text-white">
-                  {isZh ? "首页精选推广位 ($19/周)" : "Book Sponsor Slot ($19/wk)"}
-                </Link>
-              </li>
-              <li>
                 <Link href="/launch" className="hover:text-zinc-950 dark:hover:text-white">
                   {isZh ? "Launch Kit · 60+ 导航站清单" : "Launch Kit · 60+ Directories"}
                 </Link>

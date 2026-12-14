@@ -108,13 +108,10 @@ export const config = {
     "/api/bookmarks",
     "/api/checkout",
     "/api/claim/:path*",
-    "/api/digest/:path*",
     "/api/import/:path*",
-    "/api/inquiries",
     "/api/launch/:path*",
     "/api/stories/curate",
     "/api/username/:path*",
     "/api/verify/:path*",
-    "/api/waitlist",
   ],
 };
