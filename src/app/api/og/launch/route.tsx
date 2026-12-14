@@ -5,64 +5,60 @@ export const runtime = "edge";
 
 const THEMES = {
   obsidian: {
-    bg: "linear-gradient(135deg, #050507 0%, #0A1814 55%, #070B12 100%)",
+    bg: "#07080B",
+    glow: "radial-gradient(circle at 82% 10%, rgba(16,185,129,0.28), transparent 46%), radial-gradient(circle at 12% 88%, rgba(56,189,248,0.16), transparent 48%)",
     accent: "#34D399",
-    accentSoft: "rgba(52,211,153,0.14)",
+    accentDark: "#062016",
+    accentSoft: "rgba(16,185,129,0.14)",
     accentBorder: "rgba(52,211,153,0.42)",
-    text: "#FFFFFF",
+    text: "#FAFAFA",
     muted: "#A1A1AA",
-    cardBg: "rgba(255,255,255,0.04)",
-    cardBorder: "rgba(255,255,255,0.12)",
+    cardBg: "#111218",
+    cardBgAlt: "#0D1614",
+    cardBorder: "rgba(255,255,255,0.11)",
+    ctaText: "#050507",
   },
   amber: {
-    bg: "linear-gradient(135deg, #0B0805 0%, #1C1308 55%, #09090D 100%)",
+    bg: "#0B0805",
+    glow: "radial-gradient(circle at 84% 12%, rgba(245,158,11,0.28), transparent 46%), radial-gradient(circle at 12% 88%, rgba(251,146,60,0.14), transparent 48%)",
     accent: "#FBBF24",
-    accentSoft: "rgba(251,191,36,0.15)",
+    accentDark: "#241604",
+    accentSoft: "rgba(251,191,36,0.14)",
     accentBorder: "rgba(251,191,36,0.45)",
-    text: "#FFFFFF",
-    muted: "#D4D4D8",
-    cardBg: "rgba(255,255,255,0.04)",
-    cardBorder: "rgba(251,191,36,0.22)",
+    text: "#FFFBEB",
+    muted: "#D6D3D1",
+    cardBg: "#17120D",
+    cardBgAlt: "#1D150A",
+    cardBorder: "rgba(251,191,36,0.18)",
+    ctaText: "#0B0805",
   },
   cobalt: {
-    bg: "linear-gradient(135deg, #050711 0%, #0D1633 55%, #070B14 100%)",
+    bg: "#060812",
+    glow: "radial-gradient(circle at 84% 10%, rgba(56,189,248,0.28), transparent 46%), radial-gradient(circle at 14% 88%, rgba(99,102,241,0.18), transparent 48%)",
     accent: "#38BDF8",
+    accentDark: "#061926",
     accentSoft: "rgba(56,189,248,0.14)",
     accentBorder: "rgba(56,189,248,0.42)",
-    text: "#FFFFFF",
+    text: "#F8FAFC",
     muted: "#94A3B8",
-    cardBg: "rgba(255,255,255,0.04)",
-    cardBorder: "rgba(255,255,255,0.12)",
+    cardBg: "#0E1324",
+    cardBgAlt: "#0B1929",
+    cardBorder: "rgba(148,163,184,0.16)",
+    ctaText: "#060812",
   },
   light: {
-    bg: "linear-gradient(135deg, #FFFFFF 0%, #F4FBF8 60%, #EEF6FF 100%)",
+    bg: "#F8FAF9",
+    glow: "radial-gradient(circle at 85% 10%, rgba(16,185,129,0.16), transparent 46%), radial-gradient(circle at 12% 90%, rgba(56,189,248,0.12), transparent 46%)",
     accent: "#059669",
+    accentDark: "#ECFDF5",
     accentSoft: "rgba(5,150,105,0.10)",
-    accentBorder: "rgba(5,150,105,0.35)",
+    accentBorder: "rgba(5,150,105,0.32)",
     text: "#09090B",
     muted: "#52525B",
-    cardBg: "rgba(9,9,11,0.03)",
+    cardBg: "#FFFFFF",
+    cardBgAlt: "#F0FDF7",
     cardBorder: "rgba(9,9,11,0.10)",
-  },
-  rose: {
-    bg: "linear-gradient(135deg, #0D050A 0%, #260B1A 55%, #0B0712 100%)",
-    accent: "#FB7185",
-    accentSoft: "rgba(251,113,133,0.15)",
-    accentBorder: "rgba(251,113,133,0.42)",
-    text: "#FFFFFF",
-    muted: "#D4D4D8",
-    cardBg: "rgba(255,255,255,0.04)",
-    cardBorder: "rgba(251,113,133,0.22)",
-  },
-  terminal: {
-    bg: "linear-gradient(135deg, #030705 0%, #061A0F 60%, #040806 100%)",
-    accent: "#4ADE80",
-    accentSoft: "rgba(74,222,128,0.14)",
-    accentBorder: "rgba(74,222,128,0.45)",
-    text: "#ECFDF5",
-    muted: "#86EFAC",
-    cardBg: "rgba(74,222,128,0.05)",
-    cardBorder: "rgba(74,222,128,0.22)",
+    ctaText: "#FFFFFF",
   },
 } as const;
 
@@ -72,23 +68,6 @@ const PRESETS = {
   xhs: { width: 1080, height: 1350 },
   square: { width: 1080, height: 1080 },
 } as const;
-
-function CheckSvg({ color, size = 20 }: { color: string; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
 
 async function loadCjkFont(text: string): Promise<ArrayBuffer | null> {
   if (!/[^\x00-\x7F]/.test(text)) return null;
@@ -121,15 +100,16 @@ async function loadCjkFont(text: string): Promise<ArrayBuffer | null> {
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
-  const name = (sp.get("name") || "ShipKit Pro").slice(0, 48);
+  const name = (sp.get("name") || "My Product").slice(0, 40);
   const tagline = (
     sp.get("tagline") ||
-    "Launch faster with verified proof-of-work and zero fluff."
-  ).slice(0, 140);
-  const url = (sp.get("url") || "indiehackers.cv")
+    "One-sentence value prop explaining what problem your product solves."
+  ).slice(0, 120);
+  const url = (sp.get("url") || "yourproduct.com")
     .replace(/^https?:\/\//, "")
-    .slice(0, 48);
-  const badge = (sp.get("badge") || "LIVE ON PRODUCT HUNT").slice(0, 36);
+    .replace(/\/$/, "")
+    .slice(0, 44);
+  const badge = (sp.get("badge") || "NEW LAUNCH").slice(0, 32);
   const metric = (sp.get("metric") || "v1.0 Built Solo").slice(0, 32);
   const bulletsRaw =
     sp.get("bullets") || "Zero setup|Built by solo maker|Free tier available";
@@ -148,10 +128,13 @@ export async function GET(request: NextRequest) {
   const isSquare = dims.height === dims.width;
 
   const layout = (sp.get("layout") || "hero") as "hero" | "milestone" | "cards";
-  const pad = isVertical ? "72px 68px" : isSquare ? "68px 68px" : "56px 68px";
+  const pad = isVertical ? "56px 56px 48px" : isSquare ? "52px 52px 46px" : "44px 52px 38px";
+
+  const hasZh = /[\u4e00-\u9fff]/.test(`${name}${tagline}${badge}${bullets.join("")}`);
+  const staticLabels = hasZh ? "核心亮点立即体验独立开发新品发布里程碑" : "";
 
   const cjkFontData = await loadCjkFont(
-    [name, tagline, url, badge, metric, ...bullets].join("")
+    [name, tagline, url, badge, metric, ...bullets, staticLabels].join("")
   );
   const fontFamily = cjkFontData ? '"Noto Sans SC", sans-serif' : "sans-serif";
   const fontOptions = cjkFontData
@@ -165,6 +148,12 @@ export async function GET(request: NextRequest) {
       ]
     : undefined;
 
+  const monogram =
+    name
+      .replace(/[^\p{L}\p{N}]/gu, "")
+      .slice(0, 2)
+      .toUpperCase() || "APP";
+
   return new ImageResponse(
     (
       <div
@@ -175,12 +164,13 @@ export async function GET(request: NextRequest) {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: pad,
-          background: t.bg,
+          backgroundColor: t.bg,
+          backgroundImage: t.glow,
           color: t.text,
           fontFamily,
         }}
       >
-        {/* Top bar */}
+        {/* 1. Top Status Strip */}
         <div
           style={{
             display: "flex",
@@ -195,12 +185,11 @@ export async function GET(request: NextRequest) {
               gap: "12px",
               padding: "10px 22px",
               borderRadius: "999px",
-              background: t.accentSoft,
+              backgroundColor: t.accentSoft,
               border: `1.5px solid ${t.accentBorder}`,
               color: t.accent,
-              fontSize: isVertical ? "22px" : "19px",
-              fontWeight: 800,
-              letterSpacing: "1.4px",
+              fontSize: isVertical ? "22px" : "18px",
+              fontWeight: 700,
             }}
           >
             <div
@@ -208,58 +197,68 @@ export async function GET(request: NextRequest) {
                 width: "10px",
                 height: "10px",
                 borderRadius: "999px",
-                background: t.accent,
+                backgroundColor: t.accent,
                 display: "flex",
               }}
             />
             <span>{badge}</span>
           </div>
 
-          {layout !== "milestone" && (
-            <div
-              style={{
-                display: "flex",
-                padding: "10px 22px",
-                borderRadius: "14px",
-                background: t.cardBg,
-                border: `1px solid ${t.cardBorder}`,
-                color: t.muted,
-                fontSize: isVertical ? "22px" : "20px",
-                fontWeight: 700,
-              }}
-            >
-              {metric}
-            </div>
-          )}
-        </div>
-
-        {/* Center Content by Layout */}
-        {layout === "milestone" ? (
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              gap: isVertical ? "32px" : "22px",
+              alignItems: "center",
+              padding: "10px 20px",
+              borderRadius: "14px",
+              backgroundColor: t.cardBg,
+              border: `1.5px solid ${t.cardBorder}`,
+              color: t.muted,
+              fontSize: isVertical ? "20px" : "17px",
+              fontWeight: 700,
             }}
           >
+            {metric}
+          </div>
+        </div>
+
+        {/* 2. Hero Product Bento Card */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: isVertical ? "24px" : "16px",
+            padding: isVertical ? "40px 42px" : "30px 36px",
+            borderRadius: "28px",
+            backgroundColor: t.cardBg,
+            border: `1.5px solid ${t.cardBorder}`,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "22px" }}>
             <div
               style={{
+                width: isVertical ? "86px" : "70px",
+                height: isVertical ? "86px" : "70px",
+                borderRadius: "22px",
+                backgroundColor: t.accentSoft,
+                border: `2px solid ${t.accentBorder}`,
+                color: t.accent,
                 display: "flex",
-                flexDirection: "column",
-                padding: isVertical ? "44px 44px" : "34px 40px",
-                borderRadius: "28px",
-                background: t.cardBg,
-                border: `1.5px solid ${t.accentBorder}`,
-                gap: "14px",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: isVertical ? "34px" : "28px",
+                fontWeight: 700,
               }}
             >
+              {monogram}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
               <div
                 style={{
                   display: "flex",
-                  fontSize: isVertical ? "24px" : "20px",
+                  fontSize: isVertical ? "64px" : isSquare ? "58px" : "54px",
                   fontWeight: 700,
-                  color: t.muted,
-                  letterSpacing: "1px",
+                  lineHeight: 1.1,
+                  letterSpacing: "-0.02em",
                 }}
               >
                 {name}
@@ -267,131 +266,155 @@ export async function GET(request: NextRequest) {
               <div
                 style={{
                   display: "flex",
-                  fontSize: isVertical ? "104px" : "86px",
-                  fontWeight: 900,
+                  fontSize: isVertical ? "22px" : "18px",
                   color: t.accent,
-                  letterSpacing: "-3px",
-                  lineHeight: 1.02,
+                  marginTop: "8px",
+                  fontWeight: 700,
                 }}
               >
-                {metric}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: isVertical ? "32px" : "26px",
-                  fontWeight: 500,
-                  color: t.text,
-                  lineHeight: 1.35,
-                  marginTop: "6px",
-                }}
-              >
-                {tagline}
+                {url}
               </div>
             </div>
+          </div>
 
+          <div
+            style={{
+              display: "flex",
+              fontSize: isVertical ? "30px" : "24px",
+              lineHeight: 1.45,
+              color: t.muted,
+              fontWeight: 700,
+            }}
+          >
+            {tagline}
+          </div>
+        </div>
+
+        {/* 3. Middle Bento Showcase (Milestone Metric OR 3 Feature Bento Cards) */}
+        {layout === "milestone" ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+              padding: isVertical ? "40px 42px" : "28px 36px",
+              borderRadius: "28px",
+              backgroundColor: t.cardBgAlt,
+              border: `1.5px solid ${t.accentBorder}`,
+            }}
+          >
             <div
               style={{
                 display: "flex",
-                flexWrap: "wrap",
-                gap: "14px",
+                fontSize: isVertical ? "20px" : "16px",
+                color: t.accent,
+                fontWeight: 700,
+                letterSpacing: "0.08em",
               }}
             >
-              {bullets.map((b) => (
+              {hasZh ? "阶段里程碑" : "MILESTONE"}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                fontSize: isVertical ? "84px" : "66px",
+                fontWeight: 700,
+                lineHeight: 1.05,
+                color: t.text,
+              }}
+            >
+              {metric}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+              {bullets.map((b, idx) => (
                 <div
-                  key={b}
+                  key={idx}
                   style={{
                     display: "flex",
                     alignItems: "center",
                     gap: "10px",
                     padding: "12px 20px",
                     borderRadius: "14px",
-                    background: t.cardBg,
-                    border: `1px solid ${t.cardBorder}`,
-                    fontSize: "20px",
+                    backgroundColor: t.cardBg,
+                    border: `1.5px solid ${t.cardBorder}`,
+                    fontSize: isVertical ? "22px" : "18px",
                     fontWeight: 700,
                     color: t.text,
                   }}
                 >
-                  <CheckSvg color={t.accent} size={18} />
+                  <span style={{ color: t.accent }}>{`0${idx + 1}`}</span>
                   <span>{b}</span>
                 </div>
               ))}
             </div>
           </div>
-        ) : layout === "cards" ? (
+        ) : (
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: isVertical ? "34px" : "24px",
+              gap: isVertical ? "18px" : "14px",
             }}
           >
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: isVertical ? "74px" : "64px",
-                  fontWeight: 900,
-                  letterSpacing: "-2px",
-                  lineHeight: 1.06,
-                }}
-              >
-                {name}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: isVertical ? "30px" : "26px",
-                  color: t.muted,
-                  lineHeight: 1.35,
-                }}
-              >
-                {tagline}
-              </div>
+            <div
+              style={{
+                display: "flex",
+                fontSize: isVertical ? "20px" : "16px",
+                color: t.muted,
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+              }}
+            >
+              {hasZh ? "核心亮点" : "KEY HIGHLIGHTS"}
             </div>
-
             <div
               style={{
                 display: "flex",
                 flexDirection: isVertical ? "column" : "row",
-                gap: "18px",
+                gap: isVertical ? "16px" : "16px",
               }}
             >
               {bullets.map((b, idx) => (
                 <div
-                  key={b}
+                  key={idx}
                   style={{
-                    flex: 1,
+                    flex: isVertical ? undefined : 1,
                     display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    padding: isVertical ? "28px 30px" : "26px 24px",
+                    flexDirection: isVertical ? "row" : "column",
+                    alignItems: isVertical ? "center" : "flex-start",
+                    justifyContent: isVertical ? "flex-start" : "space-between",
+                    gap: isVertical ? "22px" : "16px",
+                    padding: isVertical ? "28px 32px" : "24px 24px",
                     borderRadius: "22px",
-                    background: t.cardBg,
-                    border: `1px solid ${t.cardBorder}`,
+                    backgroundColor: idx === 0 ? t.cardBgAlt : t.cardBg,
+                    border: `1.5px solid ${idx === 0 ? t.accentBorder : t.cardBorder}`,
                   }}
                 >
                   <div
                     style={{
+                      width: isVertical ? "52px" : "44px",
+                      height: isVertical ? "52px" : "44px",
+                      borderRadius: "14px",
+                      backgroundColor: t.accentSoft,
+                      border: `1.5px solid ${t.accentBorder}`,
+                      color: t.accent,
                       display: "flex",
                       alignItems: "center",
-                      gap: "10px",
-                      fontSize: "20px",
-                      fontWeight: 800,
-                      color: t.accent,
+                      justifyContent: "center",
+                      fontSize: isVertical ? "22px" : "18px",
+                      fontWeight: 700,
                     }}
                   >
-                    <span>0{idx + 1}</span>
-                    <CheckSvg color={t.accent} size={18} />
+                    {`0${idx + 1}`}
                   </div>
                   <div
                     style={{
                       display: "flex",
-                      fontSize: isVertical ? "30px" : "24px",
-                      fontWeight: 800,
+                      flex: 1,
+                      fontSize: isVertical ? "28px" : "20px",
+                      fontWeight: 700,
+                      lineHeight: 1.35,
                       color: t.text,
-                      lineHeight: 1.25,
                     }}
                   >
                     {b}
@@ -400,99 +423,43 @@ export async function GET(request: NextRequest) {
               ))}
             </div>
           </div>
-        ) : (
-          /* Hero Layout */
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: isVertical ? "28px" : "20px",
-            }}
-          >
-            <div
-              style={{
-                fontSize: isVertical ? "88px" : isSquare ? "80px" : "78px",
-                fontWeight: 900,
-                letterSpacing: "-2.5px",
-                lineHeight: 1.05,
-                display: "flex",
-              }}
-            >
-              {name}
-            </div>
-            <div
-              style={{
-                fontSize: isVertical ? "38px" : "32px",
-                fontWeight: 500,
-                color: t.muted,
-                lineHeight: 1.38,
-                maxWidth: isVertical ? "940px" : "1040px",
-                display: "flex",
-              }}
-            >
-              {tagline}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "14px",
-                marginTop: "12px",
-              }}
-            >
-              {bullets.map((b) => (
-                <div
-                  key={b}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "10px",
-                    padding: isVertical ? "16px 24px" : "13px 20px",
-                    borderRadius: "16px",
-                    background: t.cardBg,
-                    border: `1px solid ${t.cardBorder}`,
-                    fontSize: isVertical ? "24px" : "21px",
-                    fontWeight: 700,
-                    color: t.text,
-                  }}
-                >
-                  <CheckSvg color={t.accent} size={20} />
-                  <span>{b}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         )}
 
-        {/* Bottom bar */}
+        {/* 4. Bottom Launch CTA Bar */}
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: `1px solid ${t.cardBorder}`,
-            paddingTop: "24px",
+            borderTop: `1.5px solid ${t.cardBorder}`,
+            paddingTop: "22px",
           }}
         >
           <div
             style={{
               display: "flex",
-              fontSize: isVertical ? "28px" : "25px",
-              fontWeight: 800,
-              color: t.accent,
+              alignItems: "center",
+              gap: "12px",
+              padding: isVertical ? "14px 28px" : "12px 24px",
+              borderRadius: "16px",
+              backgroundColor: t.accent,
+              color: t.ctaText,
+              fontSize: isVertical ? "24px" : "20px",
+              fontWeight: 700,
             }}
           >
-            {url}
+            <span>{`${hasZh ? "立即体验" : "Try"} ${url} →`}</span>
           </div>
+
           <div
             style={{
               display: "flex",
-              fontSize: isVertical ? "20px" : "18px",
+              fontSize: isVertical ? "18px" : "16px",
               color: t.muted,
+              fontWeight: 700,
             }}
           >
-            indiehackers.cv/launch
+            via indiehackers.cv
           </div>
         </div>
       </div>
