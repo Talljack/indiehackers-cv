@@ -1130,12 +1130,14 @@ export function HomeClient({
                     </div>
 
                     {firstDollar && (
-                      <p className="mt-2.5 line-clamp-1 rounded-lg bg-zinc-100/80 px-2.5 py-1.5 text-[11px] text-zinc-600 dark:bg-white/[0.035] dark:text-zinc-400">
-                        <span className="mr-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                          {isZh ? "第一桶金：" : "1st $: "}
-                        </span>
-                        {tText(firstDollar)}
-                      </p>
+                      <div className="mt-2.5 rounded-lg bg-zinc-100/80 px-2.5 py-1.5 dark:bg-white/[0.035]">
+                        <p className="truncate text-[11px] text-zinc-600 dark:text-zinc-400">
+                          <span className="mr-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                            {isZh ? "第一桶金：" : "1st $: "}
+                          </span>
+                          {tText(firstDollar)}
+                        </p>
+                      </div>
                     )}
                   </div>
 
