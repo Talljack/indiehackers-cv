@@ -33,7 +33,64 @@ import { ProductIcon } from "@/components/ProductIcon";
 
 type DirectoryMode = "projects" | "leaderboard" | "makers";
 type ProjectMrrFilter = "all" | "verified" | "1k_5k" | "5k_20k" | "20k_plus" | "exits" | "ai" | "saved";
+type AcquisitionChannel = "all" | "seo" | "x_social" | "ph_community" | "ecosystem" | "aso";
 type FilterMode = "all" | "verified" | "curated" | "exits" | "hire";
+
+const CHANNEL_LABELS: Record<Exclude<AcquisitionChannel, "all">, { zh: string; en: string }> = {
+  seo: { zh: "SEO 自然流量", en: "SEO / Organic" },
+  x_social: { zh: "X / 社媒", en: "X / Social" },
+  ph_community: { zh: "PH / 社区", en: "PH / HN / Reddit" },
+  ecosystem: { zh: "生态插件", en: "Ecosystem" },
+  aso: { zh: "App Store ASO", en: "App Store ASO" },
+};
+
+function inferAcquisitionChannels(
+  product: MakerProduct,
+  story?: MakerProfile["story"]
+): Exclude<AcquisitionChannel, "all">[] {
+  const haystack = [
+    product.name,
+    product.tagline.en,
+    product.tagline.zh,
+    product.techStack.join(" "),
+    product.url || "",
+    story?.category || "",
+    story?.howFirstDollar?.en || "",
+    story?.howFirstDollar?.zh || "",
+    ...(story?.growthPlaybook?.map((g) => `${g.en} ${g.zh}`) || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const out: Exclude<AcquisitionChannel, "all">[] = [];
+  if (
+    story?.category === "seo_growth" ||
+    /(seo|google|organic|programmatic|search traffic|keyword|自然流量|搜索引擎|长尾词)/i.test(haystack)
+  ) {
+    out.push("seo");
+  }
+  if (
+    /(twitter|x\.com|build in public|tweet|viral|tiktok|youtube|小红书|推特|社媒|短视频)/i.test(haystack)
+  ) {
+    out.push("x_social");
+  }
+  if (
+    /(product hunt|hacker news|show hn|reddit|indie hackers|v2ex|社区|论坛)/i.test(haystack)
+  ) {
+    out.push("ph_community");
+  }
+  if (
+    /(notion|shopify|chrome|figma|wordpress|slack|intercom|zendesk|vscode|plugin|extension|生态|插件)/i.test(haystack)
+  ) {
+    out.push("ecosystem");
+  }
+  if (
+    /(apps\.apple\.com|app store|swiftui|\bios\b|\baso\b|macos)/i.test(haystack)
+  ) {
+    out.push("aso");
+  }
+  return out;
+}
 type SortMode = "mrr" | "commits" | "products";
 type ViewMode = "grid" | "table";
 
@@ -104,6 +161,7 @@ export function HomeClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [directoryMode, setDirectoryMode] = useState<DirectoryMode>("projects");
   const [projectFilter, setProjectFilter] = useState<ProjectMrrFilter>("all");
+  const [channelFilter, setChannelFilter] = useState<AcquisitionChannel>("all");
   const [visibleProjectsCount, setVisibleProjectsCount] = useState(12);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sortBy, setSortBy] = useState<SortMode>("mrr");
@@ -238,33 +296,35 @@ export function HomeClient({
   // Flatten all collected profitable indie projects across makers & Supabase-published stories
   const allProjects = useMemo(() => {
     const seen = new Set<string>();
-    const freshDaily: {
+    type ProjectRow = {
       product: MakerProduct;
       maker: MakerProfile;
       storySlug?: string;
+      firstDollar?: { en: string; zh: string };
+      channels: Exclude<AcquisitionChannel, "all">[];
       isFresh?: boolean;
-    }[] = [];
-    const rest: {
-      product: MakerProduct;
-      maker: MakerProfile;
-      storySlug?: string;
-      isFresh?: boolean;
-    }[] = [];
+    };
+    const freshDaily: ProjectRow[] = [];
+    const rest: ProjectRow[] = [];
 
     const pushFromMaker = (
       m: MakerProfile,
+      storyObj?: MakerProfile["story"],
       storySlug?: string,
       isFresh = false
     ) => {
+      const effectiveStory = storyObj || m.story;
       for (const p of m.products) {
         if (p.status === "graveyard") continue;
         const key = `${m.username.toLowerCase()}::${p.name.toLowerCase()}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const item = {
+        const item: ProjectRow = {
           product: p,
           maker: m,
-          storySlug: storySlug || m.story?.slug,
+          storySlug: storySlug || effectiveStory?.slug,
+          firstDollar: effectiveStory?.howFirstDollar,
+          channels: inferAcquisitionChannels(p, effectiveStory),
           isFresh,
         };
         if (isFresh && freshDaily.length < 3) {
@@ -276,10 +336,10 @@ export function HomeClient({
     };
 
     for (const entry of stories) {
-      pushFromMaker(entry.maker, entry.story.slug, entry.source === "supabase");
+      pushFromMaker(entry.maker, entry.story, entry.story.slug, entry.source === "supabase");
     }
     for (const m of makers) {
-      pushFromMaker(m, m.story?.slug, false);
+      pushFromMaker(m, m.story, m.story?.slug, false);
     }
 
     return [...freshDaily, ...rest.sort((a, b) => b.product.mrr - a.product.mrr)];
@@ -287,7 +347,10 @@ export function HomeClient({
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allProjects.filter(({ product, maker }) => {
+    return allProjects.filter(({ product, maker, channels }) => {
+      if (channelFilter !== "all" && !channels.includes(channelFilter)) {
+        return false;
+      }
       if (projectFilter === "1k_5k" && (product.mrr < 1000 || product.mrr > 5000)) {
         return false;
       }
@@ -327,7 +390,7 @@ export function HomeClient({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [allProjects, projectFilter, searchQuery, savedProjects]);
+  }, [allProjects, projectFilter, channelFilter, searchQuery, savedProjects]);
 
   const featuredStories = useMemo(() => stories.slice(0, 4), [stories]);
 
@@ -896,11 +959,56 @@ export function HomeClient({
 
         {directoryMode === "projects" ? (
           <>
+            {/* Cold-Start Acquisition Channel Filter Strip */}
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                {isZh ? "冷启动渠道" : "Channel"}
+              </span>
+              {(
+                [
+                  ["all", isZh ? "全部" : "All"],
+                  ...(
+                    [
+                      "seo",
+                      "x_social",
+                      "ph_community",
+                      "ecosystem",
+                      "aso",
+                    ] as const
+                  )
+                    .map((ch) => ({
+                      ch,
+                      count: allProjects.filter((p) => p.channels.includes(ch))
+                        .length,
+                    }))
+                    .filter((x) => x.count > 0)
+                    .map(({ ch, count }) => [
+                      ch,
+                      `${isZh ? CHANNEL_LABELS[ch].zh : CHANNEL_LABELS[ch].en} (${count})`,
+                    ]),
+                ] as [AcquisitionChannel, string][]
+              ).map(([chKey, chLabel]) => (
+                <button
+                  key={chKey}
+                  type="button"
+                  onClick={() => setChannelFilter(chKey)}
+                  className={cn(
+                    "whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                    channelFilter === chKey
+                      ? "bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/35 dark:text-emerald-300"
+                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                  )}
+                >
+                  {chLabel}
+                </button>
+              ))}
+            </div>
+
             {/* Profitable Projects Grid */}
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProjects
                 .slice(0, visibleProjectsCount)
-                .map(({ product, maker, storySlug, isFresh }) => {
+                .map(({ product, maker, storySlug, firstDollar, channels, isFresh }) => {
                   const cardHref = storySlug
                     ? `/stories/${storySlug}`
                     : `/${maker.username}`;
@@ -1004,7 +1112,14 @@ export function HomeClient({
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {product.techStack.slice(0, 3).map((tech) => (
+                      {channels[0] && (
+                        <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          {isZh
+                            ? CHANNEL_LABELS[channels[0]].zh
+                            : CHANNEL_LABELS[channels[0]].en}
+                        </span>
+                      )}
+                      {product.techStack.slice(0, 2).map((tech) => (
                         <span
                           key={tech}
                           className="rounded-md border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-400"
@@ -1013,6 +1128,15 @@ export function HomeClient({
                         </span>
                       ))}
                     </div>
+
+                    {firstDollar && (
+                      <p className="mt-2.5 line-clamp-1 rounded-lg bg-zinc-100/80 px-2.5 py-1.5 text-[11px] text-zinc-600 dark:bg-white/[0.035] dark:text-zinc-400">
+                        <span className="mr-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                          {isZh ? "第一桶金：" : "1st $: "}
+                        </span>
+                        {tText(firstDollar)}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-white/[0.07]">
@@ -1098,6 +1222,7 @@ export function HomeClient({
                   onClick={() => {
                     setSearchQuery("");
                     setProjectFilter("all");
+                    setChannelFilter("all");
                   }}
                   className="font-semibold text-emerald-600 underline dark:text-emerald-400"
                 >
