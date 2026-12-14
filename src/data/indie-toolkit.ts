@@ -8,7 +8,7 @@ export interface RoadmapTask {
   title: BilingualText;
   tip: BilingualText;
   actionHref?: string;
-  actionTab?: "roadmap" | "stack" | "directories" | "copy" | "poster";
+  actionTab?: "roadmap" | "stack" | "directories" | "copy";
   actionLabel?: BilingualText;
 }
 

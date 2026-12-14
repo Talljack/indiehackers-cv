@@ -494,8 +494,8 @@ export function PricingClient() {
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {isZh
-                  ? "免费使用 60+ 高 DR 清单 + 6 平台 AI 文案 + PH 1270×760 海报；$39 帮你在 72h 内代提交 50+ 站。"
-                  : "Free 60+ directory tracker + 6-platform AI copy + PH poster, or $39 Done-For-You 50+ submission."}
+                  ? "免费使用 60+ 高 DR 导航站清单 + 6 平台 AI 首发文案；$39 帮你在 72h 内代提交 50+ 站。"
+                  : "Free 60+ directory tracker + 6-platform AI launch copy, or $39 Done-For-You 50+ submission."}
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-500 group-hover:underline">

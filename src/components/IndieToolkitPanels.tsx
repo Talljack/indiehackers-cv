@@ -42,7 +42,7 @@ import { cn } from "@/lib/utils";
 
 const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";
 
-type TabKey = "roadmap" | "stack" | "directories" | "copy" | "poster";
+type TabKey = "roadmap" | "stack" | "directories" | "copy";
 
 interface TaskQuickAction {
   tab?: TabKey;
@@ -56,7 +56,7 @@ const DEFAULT_TASK_ACTIONS: Record<string, TaskQuickAction> = {
   "val-1": { href: "/#directory", labelZh: "逛赚钱项目库", labelEn: "Browse Projects" },
   "val-2": { tab: "stack", labelZh: "看 9 大渠道详解", labelEn: "Channel Playbook" },
   "val-3": { href: "https://www.reddit.com/r/SaaS/", external: true, labelZh: "去 r/SaaS 挖痛点", labelEn: "Mine r/SaaS" },
-  "val-4": { tab: "poster", labelZh: "做预约页宣传图", labelEn: "Make Waitlist Card" },
+  "val-4": { href: "/dashboard", labelZh: "开启早鸟预约页", labelEn: "Launch Waitlist" },
   "bld-1": { tab: "stack", labelZh: "看主力工具栈", labelEn: "View Stack" },
   "bld-2": { href: "https://ui.shadcn.com", external: true, labelZh: "打开 shadcn/ui", labelEn: "Open shadcn/ui" },
   "bld-3": { tab: "stack", labelZh: "看好用 Agent Skills", labelEn: "Browse Skills" },
@@ -75,7 +75,7 @@ const DEFAULT_TASK_ACTIONS: Record<string, TaskQuickAction> = {
   "gr-4": { href: "/dashboard", labelZh: "打开周五自动战报机", labelEn: "Friday Digest" },
   "sc-1": { tab: "stack", labelZh: "看 24/7 监控与风控", labelEn: "Ops & Risk Guide" },
   "sc-2": { href: "/dashboard", labelZh: "同步 Stripe 验真 CV", labelEn: "Verify MRR CV" },
-  "sc-3": { tab: "poster", labelZh: "做里程碑战报图", labelEn: "Make Milestone Card" },
+  "sc-3": { href: "/dashboard", labelZh: "去生成名片与战报", labelEn: "Open Maker Studio" },
   "sc-4": { href: "/stories", labelZh: "看增长复盘案例", labelEn: "Read Growth Stories" },
 };
 

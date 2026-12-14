@@ -36,7 +36,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 type SubmissionStatus = "todo" | "submitted" | "live" | "skipped";
-type LaunchTab = "roadmap" | "stack" | "directories" | "copy" | "poster";
+type LaunchTab = "roadmap" | "stack" | "directories" | "copy";
 
 interface LaunchCopyPack {
   productHuntTagline: string;
@@ -57,7 +57,7 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
   const unlocked = searchParams.get("unlocked");
   const booked = searchParams.get("booked");
   const tabParam = searchParams.get("tab") as LaunchTab | null;
-  const validTabs: LaunchTab[] = ["roadmap", "stack", "directories", "copy", "poster"];
+  const validTabs: LaunchTab[] = ["roadmap", "stack", "directories", "copy"];
 
   const [tab, setTab] = useState<LaunchTab>(
     tabParam && validTabs.includes(tabParam) ? tabParam : "roadmap"
@@ -202,22 +202,6 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
       setCheckingBacklink(false);
     }
   };
-
-  // Multi-Platform Poster Studio state
-  const [posterTheme, setPosterTheme] = useState<
-    "obsidian" | "amber" | "cobalt" | "light" | "rose" | "terminal"
-  >("obsidian");
-  const [posterPreset, setPosterPreset] = useState<
-    "ph" | "x" | "xhs" | "square"
-  >("ph");
-  const [posterLayout, setPosterLayout] = useState<
-    "hero" | "milestone" | "cards"
-  >("hero");
-  const [posterBadge, setPosterBadge] = useState("LIVE ON PRODUCT HUNT");
-  const [posterMetric, setPosterMetric] = useState("v1.0 Built Solo");
-  const [posterBullets, setPosterBullets] = useState(
-    "Zero Setup|60+ High-DR Directories|Free Tier Forever"
-  );
 
   // Paid DFY / Launch Kit Checkout state
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -393,41 +377,6 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
     }
   };
 
-  const posterDims = useMemo(() => {
-    const map = {
-      ph: { label: "1270×760", aspect: "aspect-[1270/760]", maxW: "max-w-full" },
-      x: { label: "1200×630", aspect: "aspect-[1200/630]", maxW: "max-w-full" },
-      xhs: { label: "1080×1350", aspect: "aspect-[4/5]", maxW: "max-w-[440px]" },
-      square: { label: "1080×1080", aspect: "aspect-square", maxW: "max-w-[500px]" },
-    } as const;
-    return map[posterPreset];
-  }, [posterPreset]);
-
-  const posterUrl = useMemo(() => {
-    const params = new URLSearchParams({
-      name: productName || "My Product",
-      tagline: tagline || "Ship faster with verified proof-of-work.",
-      url: productUrl || "indiehackers.cv",
-      badge: posterBadge,
-      metric: posterMetric,
-      bullets: posterBullets,
-      theme: posterTheme,
-      preset: posterPreset,
-      layout: posterLayout,
-    });
-    return `/api/og/launch?${params.toString()}`;
-  }, [
-    productName,
-    tagline,
-    productUrl,
-    posterBadge,
-    posterMetric,
-    posterBullets,
-    posterTheme,
-    posterPreset,
-    posterLayout,
-  ]);
-
   const handleCheckout = async (sku: "launch_kit" | "dfy_submit") => {
     setCheckoutLoading(sku);
     setCheckoutNotice(null);
@@ -563,11 +512,6 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
               Sparkles,
               isZh ? "首发文案" : "Launch Copy",
             ],
-            [
-              "poster",
-              ImageIcon,
-              isZh ? "海报工坊" : "Poster Studio",
-            ],
           ] as const
         ).map(([key, Icon, label]) => (
           <button
@@ -654,7 +598,7 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
       )}
 
       {/* Shared Product Quick Bar (shown on launch execution tabs) */}
-      {(tab === "directories" || tab === "copy" || tab === "poster") && (
+      {(tab === "directories" || tab === "copy") && (
         <div className="mt-4 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
             <div>
               <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
@@ -1188,251 +1132,6 @@ export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {/* TAB 3: Multi-Platform Poster Studio */}
-      {tab === "poster" && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
-          <div className="space-y-4 rounded-3xl border border-zinc-200 bg-white p-6 lg:col-span-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-zinc-950 dark:text-white">
-                {isZh
-                  ? "多平台宣传图工坊（实时生成 PNG）"
-                  : "Multi-Platform Poster Studio (PNG)"}
-              </h2>
-              <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                {posterDims.label}
-              </span>
-            </div>
-
-            {/* 1-Click Scenario Presets */}
-            <div>
-              <label className="block text-xs font-semibold text-zinc-500">
-                {isZh ? "一键场景套用" : "Quick Presets"}
-              </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                {[
-                  {
-                    id: "ph-launch",
-                    label: isZh ? "PH 首发主图" : "PH Launch Hero",
-                    preset: "ph" as const,
-                    layout: "hero" as const,
-                    theme: "obsidian" as const,
-                    badge: "LIVE ON PRODUCT HUNT",
-                    metric: "v1.0 Built Solo",
-                    bullets: "Zero Setup|Built Solo|Free Tier Forever",
-                  },
-                  {
-                    id: "x-mrr",
-                    label: isZh ? "X 收入 / 里程碑战报" : "X MRR Milestone",
-                    preset: "x" as const,
-                    layout: "milestone" as const,
-                    theme: "amber" as const,
-                    badge: "BUILD IN PUBLIC",
-                    metric: "$1,000 MRR",
-                    bullets: "30 Days Live|0 Ad Spend|Organic SEO",
-                  },
-                  {
-                    id: "xhs-cards",
-                    label: isZh ? "小红书 / 即刻 竖版" : "XHS / Jike 4:5",
-                    preset: "xhs" as const,
-                    layout: "cards" as const,
-                    theme: "rose" as const,
-                    badge: "INDIE MAKER LOG",
-                    metric: "Solo Dev Shipped",
-                    bullets: "Real Pain Point Solved|5-Min Setup|Free to Try",
-                  },
-                  {
-                    id: "sq-release",
-                    label: isZh ? "1:1 版本发布 / App 卡片" : "1:1 App Release",
-                    preset: "square" as const,
-                    layout: "cards" as const,
-                    theme: "cobalt" as const,
-                    badge: "NEW RELEASE v2.0",
-                    metric: "iOS + Web",
-                    bullets: "Native Speed|Offline First|One-Time Pro",
-                  },
-                ].map((scene) => (
-                  <button
-                    key={scene.id}
-                    type="button"
-                    onClick={() => {
-                      setPosterPreset(scene.preset);
-                      setPosterLayout(scene.layout);
-                      setPosterTheme(scene.theme);
-                      setPosterBadge(scene.badge);
-                      setPosterMetric(scene.metric);
-                      setPosterBullets(scene.bullets);
-                    }}
-                    className="rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-left text-[11px] font-semibold text-zinc-700 transition-colors hover:border-emerald-500/40 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:text-white"
-                  >
-                    {scene.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Platform Size Presets */}
-            <div>
-              <label className="block text-xs font-semibold text-zinc-500">
-                {isZh ? "平台尺寸" : "Platform Size"}
-              </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {(
-                  [
-                    ["ph", "PH 1270×760"],
-                    ["x", "X 1200×630"],
-                    ["xhs", isZh ? "小红书 4:5" : "Portrait 4:5"],
-                    ["square", isZh ? "方形 1:1" : "Square 1:1"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setPosterPreset(key)}
-                    className={cn(
-                      "rounded-xl border px-2 py-1.5 font-mono text-[10px] font-semibold transition-colors",
-                      posterPreset === key
-                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : "border-zinc-200 text-zinc-500 hover:text-zinc-900 dark:border-white/10 dark:hover:text-zinc-200"
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Layout Templates */}
-            <div>
-              <label className="block text-xs font-semibold text-zinc-500">
-                {isZh ? "排版模板" : "Layout Template"}
-              </label>
-              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    ["hero", isZh ? "首发主图" : "Hero Pitch"],
-                    ["milestone", isZh ? "数据战报" : "Milestone"],
-                    ["cards", isZh ? "3 卖点卡片" : "3-Card Grid"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setPosterLayout(key)}
-                    className={cn(
-                      "rounded-xl border px-2 py-1.5 text-[11px] font-semibold transition-colors",
-                      posterLayout === key
-                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : "border-zinc-200 text-zinc-500 hover:text-zinc-900 dark:border-white/10 dark:hover:text-zinc-200"
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 6 Color Themes */}
-            <div>
-              <label className="block text-xs font-semibold text-zinc-500">
-                {isZh ? "配色主题" : "Theme"}
-              </label>
-              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                {(
-                  ["obsidian", "amber", "cobalt", "light", "rose", "terminal"] as const
-                ).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setPosterTheme(t)}
-                    className={cn(
-                      "rounded-xl border px-2 py-1.5 font-mono text-[11px] font-semibold capitalize transition-colors",
-                      posterTheme === t
-                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : "border-zinc-200 text-zinc-500 dark:border-white/10"
-                    )}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-500">
-                  {isZh ? "顶部角标" : "Top Badge"}
-                </label>
-                <input
-                  type="text"
-                  value={posterBadge}
-                  onChange={(e) => setPosterBadge(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-zinc-500">
-                  {posterLayout === "milestone"
-                    ? isZh
-                      ? "核心大数字（如 $1,000 MRR）"
-                      : "Hero Metric"
-                    : isZh
-                      ? "右上角指标"
-                      : "Metric Pill"}
-                </label>
-                <input
-                  type="text"
-                  value={posterMetric}
-                  onChange={(e) => setPosterMetric(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-zinc-500">
-                {isZh ? "3 个卖点标签（用 | 分隔）" : "3 Feature Pills (| separated)"}
-              </label>
-              <input
-                type="text"
-                value={posterBullets}
-                onChange={(e) => setPosterBullets(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
-              />
-            </div>
-
-            <a
-              href={posterUrl}
-              download={`${productName.toLowerCase().replace(/\s+/g, "-")}-${posterPreset}-${posterLayout}.png`}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300"
-            >
-              <Download className="h-4 w-4" />
-              <span>
-                {isZh
-                  ? `下载 ${posterDims.label} 高清 PNG`
-                  : `Download ${posterDims.label} PNG`}
-              </span>
-            </a>
-          </div>
-
-          <div className="flex items-center justify-center rounded-3xl border border-zinc-200 bg-zinc-100/80 p-4 lg:col-span-7 dark:border-white/10 dark:bg-[#07070A]">
-            <div
-              className={cn(
-                "w-full overflow-hidden rounded-2xl border border-zinc-200 bg-black shadow-2xl dark:border-white/10",
-                posterDims.maxW
-              )}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={posterUrl}
-                alt={`${productName} ${posterPreset} Launch Poster`}
-                className={cn("w-full object-cover", posterDims.aspect)}
-              />
-            </div>
-          </div>
         </div>
       )}
     </div>
