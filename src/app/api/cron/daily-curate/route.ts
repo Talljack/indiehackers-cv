@@ -573,7 +573,7 @@ Return ONLY valid JSON with exact keys:
   "monetizationSummary": "e.g. $19/mo SaaS with free tier",
   "slug": "clean-url-slug-product-name-angle",
   "makerUsername": "lowercasehandle",
-  "makerName": "Founder real name or handle",
+  "makerName": "Founder real full name or public handle (NEVER use generic placeholders like 'ProductName Founder', 'Indie Founder', or 'Anonymous')",
   "makerLocation": "Location or Remote",
   "xHandle": "twitterhandle_or_empty",
   "website": "https://actual-product-homepage.com",
@@ -1072,17 +1072,17 @@ async function runDailyCurate(request: Request) {
           }).catch(() => ({ sent: false }))
         : { sent: false };
 
-      // Run toolkit curation only 2x/week (Mon & Thu UTC) or when ?toolkit=1, max 1 high-signal tool per run
-      const dayOfWeek = new Date().getUTCDay();
+      // Toolkit curation now runs on its own dedicated Mon/Thu cron (/api/cron/toolkit-curate).
+      // Only run inline here if ?toolkit=1 is explicitly requested.
       const forceToolkit = new URL(request.url).searchParams.get("toolkit") === "1";
-      const shouldRunToolkit = forceToolkit || dayOfWeek === 1 || dayOfWeek === 4;
-      const toolkitResult = shouldRunToolkit
-        ? await runDailyToolkitCuration(1).catch(() => ({
+      const toolkitResult = forceToolkit
+        ? await runDailyToolkitCuration(1).catch((err) => ({
             ok: false,
             added: [],
             pruned: [],
             checkedCount: 0,
             totalCurated: 0,
+            error: err instanceof Error ? err.message : "error",
           }))
         : { ok: true, added: [], pruned: [], checkedCount: 0, totalCurated: 0 };
 
@@ -1122,20 +1122,19 @@ async function runDailyCurate(request: Request) {
     }).catch(() => {});
   }
 
-  // Even if today's story was skipped, still run Mon/Thu toolkit maintenance & expiry cleanup
-  const dayOfWeekFallback = new Date().getUTCDay();
+  // Toolkit curation runs on its own dedicated cron (/api/cron/toolkit-curate); only run inline on ?toolkit=1
   const forceToolkitFallback =
     new URL(request.url).searchParams.get("toolkit") === "1";
-  const fallbackToolkit =
-    forceToolkitFallback || dayOfWeekFallback === 1 || dayOfWeekFallback === 4
-      ? await runDailyToolkitCuration(1).catch(() => ({
-          ok: false,
-          added: [],
-          pruned: [],
-          checkedCount: 0,
-          totalCurated: 0,
-        }))
-      : { ok: true, added: [], pruned: [], checkedCount: 0, totalCurated: 0 };
+  const fallbackToolkit = forceToolkitFallback
+    ? await runDailyToolkitCuration(1).catch((err) => ({
+        ok: false,
+        added: [],
+        pruned: [],
+        checkedCount: 0,
+        totalCurated: 0,
+        error: err instanceof Error ? err.message : "error",
+      }))
+    : { ok: true, added: [], pruned: [], checkedCount: 0, totalCurated: 0 };
 
   return NextResponse.json({
     ok: false,
