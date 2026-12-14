@@ -315,6 +315,12 @@ async function fetchTavilyRevenueCandidates(): Promise<Candidate[]> {
     `site:starterstory.com/stories micro-SaaS developer "$k/month"`,
     `site:failory.com/interview indie hacker profitable app revenue`,
     `site:indiehackers.com/article bootstrapped founder "MRR" SaaS`,
+    `site:starterstory.com/stories chrome extension OR shopify app "/month" revenue`,
+    `site:failory.com/interview solo developer mobile app OR ios "MRR" OR "/month"`,
+    `site:indiehackers.com/post "sold my" OR "acquired" micro-saas "$" MRR`,
+    `site:starterstory.com/stories AI tool OR developer tool "$k/month" bootstrapped`,
+    `site:failory.com/interview B2B SaaS bootstrapped "$/month" customers`,
+    `site:indiehackers.com/article solo founder "$k/mo" OR "ARR" profitable`,
   ];
   const queries = [
     queryPool[dayIndex % queryPool.length],
@@ -666,30 +672,120 @@ async function runDailyCurate(request: Request) {
   const shouldNotify =
     new URL(request.url).searchParams.get("notify") === "1";
 
-  // 1. Gather existing product keys & slugs for strict deduplication (including unpublished rows)
+  // 1. Gather existing product keys, slugs & product name/domain terms for strict deduplication (including unpublished rows)
   const existingProductKeys = new Set<string>();
   const existingSlugs = new Set<string>();
+  const existingProductTerms = new Set<string>();
+
+  const GENERIC_TERMS = new Set([
+    "app",
+    "apps",
+    "saas",
+    "tool",
+    "tools",
+    "studio",
+    "cloud",
+    "labs",
+    "works",
+    "home",
+    "blog",
+    "docs",
+    "mail",
+    "chat",
+    "code",
+    "data",
+    "site",
+    "page",
+    "free",
+    "pro",
+    "plus",
+    "beta",
+    "open",
+    "next",
+    "indie",
+    "maker",
+  ]);
+
+  const registerProductTerm = (raw?: string | null) => {
+    if (!raw) return;
+    const clean = raw
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "");
+    if (!clean) return;
+    if (clean.includes(".")) {
+      const hostOnly = clean.split("/")[0];
+      if (
+        hostOnly &&
+        !CODE_HOST_RE.test(hostOnly) &&
+        !INTERVIEW_HOST_RE.test(hostOnly)
+      ) {
+        existingProductTerms.add(hostOnly);
+        const stem = hostOnly.split(".")[0];
+        if (stem && stem.length >= 4 && !GENERIC_TERMS.has(stem)) {
+          existingProductTerms.add(stem);
+        }
+      }
+      return;
+    }
+    const normalized = clean.replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
+    if (normalized.length >= 4 && !GENERIC_TERMS.has(normalized)) {
+      existingProductTerms.add(normalized);
+      const compact = normalized.replace(/[\s-]+/g, "");
+      if (compact.length >= 5 && !GENERIC_TERMS.has(compact)) {
+        existingProductTerms.add(compact);
+      }
+    }
+  };
 
   for (const m of CURATED_MAKERS) {
     const k = normalizeProductKey(m.website);
-    if (k) existingProductKeys.add(k);
+    if (k) {
+      existingProductKeys.add(k);
+      registerProductTerm(k);
+    }
     if (m.story?.slug) existingSlugs.add(m.story.slug);
     for (const p of m.products) {
       const pk = normalizeProductKey(p.url);
-      if (pk) existingProductKeys.add(pk);
+      if (pk) {
+        existingProductKeys.add(pk);
+        registerProductTerm(pk);
+      }
+      registerProductTerm(p.name);
     }
   }
 
   const { data: existingDb } = await admin
     .from("curated_stories")
-    .select("slug, website")
+    .select("slug, website, products")
     .limit(500);
 
   for (const row of existingDb ?? []) {
     if (row.slug) existingSlugs.add(row.slug);
     const k = normalizeProductKey(row.website);
-    if (k) existingProductKeys.add(k);
+    if (k) {
+      existingProductKeys.add(k);
+      registerProductTerm(k);
+    }
+    if (Array.isArray(row.products)) {
+      for (const p of row.products as { name?: string; url?: string }[]) {
+        const pk = normalizeProductKey(p?.url);
+        if (pk) {
+          existingProductKeys.add(pk);
+          registerProductTerm(pk);
+        }
+        registerProductTerm(p?.name);
+      }
+    }
   }
+
+  const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const termRegexes = Array.from(existingProductTerms).map(
+    (term) => new RegExp(`(?:^|[^a-z0-9])${escapeRegex(term)}(?:$|[^a-z0-9])`, "i")
+  );
+  const mentionsExistingProduct = (text: string) =>
+    termRegexes.some((re) => re.test(text));
 
   // 2. Fetch candidates (Tavily proven-MRR cases prioritized, then Show HN & Reddit)
   const [tavilyList, hnList, redditList] = await Promise.all([
@@ -702,10 +798,18 @@ async function runDailyCurate(request: Request) {
     .filter((c) => {
       const productKey = normalizeProductKey(c.productUrl);
       if (!productKey) return false;
-      return !existingProductKeys.has(productKey);
+      if (existingProductKeys.has(productKey)) return false;
+      const host = normalizeHost(c.productUrl) || "";
+      if (
+        INTERVIEW_HOST_RE.test(host) &&
+        mentionsExistingProduct(`${c.title} ${c.productUrl} ${c.rawText.slice(0, 600)}`)
+      ) {
+        return false;
+      }
+      return true;
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 12);
+    .slice(0, 20);
 
   if (rawCandidates.length === 0) {
     if (shouldNotify) {
@@ -724,7 +828,7 @@ async function runDailyCurate(request: Request) {
 
   // 3. Probe top candidates' live websites to boost truly commercialized SaaS products
   const enriched = await Promise.all(
-    rawCandidates.slice(0, 10).map(async (c) => {
+    rawCandidates.slice(0, 12).map(async (c) => {
       const site = await fetchWebsiteAnalysis(c.productUrl);
       const boostedScore = c.score + site.signalCount * 65;
       return { candidate: c, site, boostedScore };
@@ -732,7 +836,7 @@ async function runDailyCurate(request: Request) {
   );
   enriched.sort((a, b) => b.boostedScore - a.boostedScore);
 
-  // 4. Evaluate top 3 with DeepSeek; require commercialRelevanceScore >= 7 (or 6 with live website monetization signals)
+  // 4. Evaluate top candidates with DeepSeek; require commercialRelevanceScore >= 7 (8 for Tavily)
   const validCategories: StoryCategory[] = [
     "solo_millionaire",
     "ai_pivot",
@@ -742,7 +846,7 @@ async function runDailyCurate(request: Request) {
   ];
   const rejectedLog: string[] = [];
 
-  for (const entry of enriched.slice(0, 6)) {
+  for (const entry of enriched.slice(0, 8)) {
     const { candidate, site } = entry;
     const candidateHost = normalizeHost(candidate.productUrl) || "";
     const isCodeRepo = CODE_HOST_RE.test(candidateHost);
