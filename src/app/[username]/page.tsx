@@ -10,10 +10,12 @@ export const revalidate = 60;
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ username: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { username } = await params;
+  const [{ username }, sp] = await Promise.all([params, searchParams]);
   const profile = await getMakerByUsername(username);
   if (!profile) {
     return {
@@ -24,28 +26,40 @@ export async function generateMetadata({
   }
   if (profile.privateMode) {
     return {
-      title: `Private Profile · indiehackers.cv`,
+      title: `Private Profile`,
       description: `This maker profile is set to private.`,
       robots: { index: false, follow: false },
     };
   }
 
+  const isZh = sp.lang === "zh";
   const showPublicMrr = !profile.shipModeEnabled && profile.totalMrr > 0;
   const title = showPublicMrr
     ? `${profile.name} (${formatMrr(profile.totalMrr)}/mo)`
-    : `${profile.name} · Indie Maker`;
-  const description = profile.tagline.zh || profile.tagline.en || `${profile.name}'s Indie Maker CV on indiehackers.cv`;
-  const ogUrl = `/api/og/${encodeURIComponent(profile.username)}`;
+    : isZh
+      ? `${profile.name} · 独立开发者名片`
+      : `${profile.name} · Indie Maker`;
+  const description = isZh
+    ? profile.tagline.zh || profile.tagline.en || `${profile.name} 的独立开发者名片 · indiehackers.cv`
+    : profile.tagline.en || profile.tagline.zh || `${profile.name}'s Indie Maker CV on indiehackers.cv`;
+  const ogUrl = `/api/og/${encodeURIComponent(profile.username)}${isZh ? "?lang=zh" : ""}`;
+  const basePath = `/${encodeURIComponent(profile.username)}`;
 
   return {
     title,
     description,
     alternates: {
-      canonical: `/${encodeURIComponent(profile.username)}`,
+      canonical: isZh ? `${basePath}?lang=zh` : basePath,
+      languages: {
+        en: basePath,
+        "zh-CN": `${basePath}?lang=zh`,
+        "x-default": basePath,
+      },
     },
     openGraph: {
       title: `${title} · indiehackers.cv`,
       description,
+      locale: isZh ? "zh_CN" : "en_US",
       images: [{ url: ogUrl, width: 1200, height: 630 }],
     },
     twitter: {

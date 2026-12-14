@@ -16,14 +16,23 @@ const FREE_SAMPLE_SLUGS = new Set([
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const entry = await getMergedStoryBySlug(slug);
   if (!entry) {
     return { title: "Story Not Found" };
   }
+  const isZh = sp.lang === "zh";
+  const headline = isZh
+    ? entry.story.headline.zh || entry.story.headline.en
+    : entry.story.headline.en;
+  const summary = isZh
+    ? entry.story.summary.zh || entry.story.summary.en
+    : entry.story.summary.en;
   const ogParams = new URLSearchParams({
     title: entry.story.headline.en,
     maker: entry.maker.name,
@@ -32,27 +41,37 @@ export async function generateMetadata({
     mrr: String(entry.maker.totalMrr || 0),
   });
   const ogUrl = `/api/og/story?${ogParams.toString()}`;
+  const basePath = `/stories/${encodeURIComponent(slug)}`;
 
   return {
-    title: entry.story.headline.en,
-    description: entry.story.summary.en,
+    title: headline,
+    description: summary,
+    alternates: {
+      canonical: isZh ? `${basePath}?lang=zh` : basePath,
+      languages: {
+        en: basePath,
+        "zh-CN": `${basePath}?lang=zh`,
+        "x-default": basePath,
+      },
+    },
     openGraph: {
-      title: entry.story.headline.en,
-      description: entry.story.summary.en,
+      title: headline,
+      description: summary,
       type: "article",
+      locale: isZh ? "zh_CN" : "en_US",
       images: [
         {
           url: ogUrl,
           width: 1200,
           height: 630,
-          alt: entry.story.headline.en,
+          alt: headline,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: entry.story.headline.en,
-      description: entry.story.summary.en,
+      title: headline,
+      description: summary,
       images: [ogUrl],
     },
   };

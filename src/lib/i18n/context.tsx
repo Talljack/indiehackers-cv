@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Locale, LocalizedText } from "@/types/profile";
 import { getDictionary, type Dictionary } from "./dictionaries";
@@ -23,6 +23,15 @@ export function I18nProvider({
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const router = useRouter();
+
+  useEffect(() => {
+    const langParam = new URLSearchParams(window.location.search).get("lang");
+    if ((langParam === "zh" || langParam === "en") && langParam !== locale) {
+      setLocaleState(langParam);
+      document.cookie = `ihcv_locale=${langParam}; path=/; max-age=31536000; SameSite=Lax`;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);

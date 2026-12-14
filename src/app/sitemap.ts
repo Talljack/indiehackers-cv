@@ -49,26 +49,53 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getMergedStories(),
   ]);
 
-  const profileRoutes: MetadataRoute.Sitemap = allMakers.map((m) => ({
-    url: `${baseUrl}/${encodeURIComponent(m.username)}`,
-    lastModified: now,
-    changeFrequency: "weekly",
-    priority: 0.85,
-  }));
+  const profileRoutes: MetadataRoute.Sitemap = allMakers.map((m) => {
+    const url = `${baseUrl}/${encodeURIComponent(m.username)}`;
+    return {
+      url,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+      alternates: {
+        languages: {
+          en: url,
+          "zh-CN": `${url}?lang=zh`,
+        },
+      },
+    };
+  });
 
-  const storyRoutes: MetadataRoute.Sitemap = mergedStories.map(({ story }) => ({
-    url: `${baseUrl}/stories/${story.slug}`,
-    lastModified: now,
-    changeFrequency: "weekly",
-    priority: 0.9,
-  }));
+  const storyRoutes: MetadataRoute.Sitemap = mergedStories.map(({ story }) => {
+    const url = `${baseUrl}/stories/${story.slug}`;
+    return {
+      url,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
+      alternates: {
+        languages: {
+          en: url,
+          "zh-CN": `${url}?lang=zh`,
+        },
+      },
+    };
+  });
 
-  const guideRoutes: MetadataRoute.Sitemap = ROADMAP_GUIDES.map((g) => ({
-    url: `${baseUrl}/launch/guides/${g.slug}`,
-    lastModified: now,
-    changeFrequency: "weekly",
-    priority: 0.9,
-  }));
+  const guideRoutes: MetadataRoute.Sitemap = ROADMAP_GUIDES.map((g) => {
+    const url = `${baseUrl}/launch/guides/${g.slug}`;
+    return {
+      url,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
+      alternates: {
+        languages: {
+          en: url,
+          "zh-CN": `${url}?lang=zh`,
+        },
+      },
+    };
+  });
 
   return [
     ...staticRoutes,

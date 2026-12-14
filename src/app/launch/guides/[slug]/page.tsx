@@ -11,21 +11,38 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const guide = getRoadmapGuideBySlug(slug);
   if (!guide) {
-    return { title: "Guide Not Found — indiehackers.cv" };
+    return { title: "Guide Not Found" };
   }
+  const isZh = sp.lang === "zh";
+  const title = isZh
+    ? `${guide.stageLevel} ${guide.title.zh}`
+    : `${guide.stageLevel} ${guide.title.en}`;
+  const description = isZh ? guide.subtitle.zh : guide.subtitle.en;
+  const basePath = `/launch/guides/${encodeURIComponent(slug)}`;
   return {
-    title: `${guide.stageLevel} ${guide.title.zh} | ${guide.title.en}`,
-    description: `${guide.subtitle.zh} ${guide.subtitle.en}`,
+    title,
+    description,
+    alternates: {
+      canonical: isZh ? `${basePath}?lang=zh` : basePath,
+      languages: {
+        en: basePath,
+        "zh-CN": `${basePath}?lang=zh`,
+        "x-default": basePath,
+      },
+    },
     openGraph: {
-      title: `${guide.stageLevel} · ${guide.title.en}`,
-      description: guide.subtitle.en,
+      title,
+      description,
       type: "article",
+      locale: isZh ? "zh_CN" : "en_US",
     },
   };
 }
