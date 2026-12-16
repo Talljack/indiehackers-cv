@@ -75,7 +75,7 @@ Hey [Name] — saw your post about [exact pain point]. I ran into the exact same
       { zh: "已在 Google Search Console 提交 `/sitemap.xml`", en: "Submitted `/sitemap.xml` to Google Search Console" },
       { zh: "已发出 20 条真诚 1v1 触达并完成至少 5 位种子用户访谈", en: "Sent 20 warm DMs and onboarded 5+ early testers" },
     ],
-    relatedAction: { href: "/launch", label: { zh: "去多平台宣传图工坊做 1200×630 OG 图", en: "Create 1200×630 OG Image" } },
+    relatedAction: { href: "/launch?tab=roast", label: { zh: "去跑 5 秒落地页毒舌体检", en: "Run 5-Second Page Roast" } },
   },
   {
     slug: "launch-channels-ph-v2ex-xhs",
@@ -195,7 +195,7 @@ I'll be here all day answering every question — roast my landing page & pricin
         },
         bullets: [
           { zh: "① 竞品替代页：`Best [大竞品] Alternative for [细分人群]`（搜这类词的人 100% 正在找替代品并准备付费）", en: "1) Alternative pages: 'Best [Competitor] Alternative for [Niche]'" },
-          { zh: "② 免费小工具引流页：把你的核心能力切一个免费免登录小计算器/生成器（如本站多平台宣传图工坊），自然吸外链与长尾词", en: "2) Free mini-tool pages: slice 1 no-login utility (like our Poster Studio) to attract backlinks" },
+          { zh: "② 免费小工具引流页：把你的核心能力切一个免费免登录小工具（如本站「落地页 5 秒毒舌体检」），自然吸外链与长尾词", en: "2) Free mini-tool pages: slice 1 no-login utility (like our 5-Second Landing Page Roast) to attract backlinks" },
           { zh: "③ 深度实操教程/案例库：每篇带规范 H1/Meta/JSON-LD 并自动写入 `sitemap.xml`", en: "3) Deep guides & teardowns with clean H1/Meta/JSON-LD auto-listed in `sitemap.xml`" },
         ],
       },
@@ -407,8 +407,8 @@ export async function GET() {
     taskIds: ["sc-4"],
     readTimeMin: 7,
     title: {
-      zh: "从单产品到独立老手：周五战报飞轮、验真 CV 矩阵与 Micro-SaaS 高价出售",
-      en: "From Solo App to Veteran: Friday Digests, Verified CV Portfolio & Micro-SaaS Exits",
+      zh: "从单产品到独立老手：Build in Public 飞轮、验真 CV 矩阵与 Micro-SaaS 高价出售",
+      en: "From Solo App to Veteran: Build-in-Public Flywheel, Verified CV Portfolio & Micro-SaaS Exits",
     },
     subtitle: {
       zh: "把你的每一个小产品、真实 MRR 曲线和每周进展沉淀成可复利的个人资产；当项目跑稳，甚至可以按 2.5x–4x 年利润安全出售套现。",
@@ -425,15 +425,15 @@ export async function GET() {
     },
     sections: [
       {
-        heading: { zh: "第一步：建立「周五自动战报 + Verified CV」个人信任飞轮", en: "Step 1: Build Your Friday Digest + Verified CV Flywheel" },
+        heading: { zh: "第一步：建立「Build in Public + Verified CV」个人信任飞轮", en: "Step 1: Build Your Build-in-Public + Verified CV Flywheel" },
         body: {
           zh: "独立开发者最值钱的长期资产不是某一个项目，而是「大家知道你真的能持续做出赚钱产品」的 Proof-of-Work 信誉：",
           en: "Your most durable asset isn't one app — it's a public Proof-of-Work track record:",
         },
         bullets: [
           { zh: "把所有上线产品汇总在 `indiehackers.cv/你的名字`，绑定只读 Stripe/GitHub 自动验真", en: "Unify all shipped apps on `indiehackers.cv/you` with read-only Stripe & GitHub verification" },
-          { zh: "每周五用工作台一键生成 16:9 / 3:4 进度战报发到 X 和即刻，持续吸引同行、种子用户和潜在买家", en: "Share a visual Friday Digest on X/Jike every week to attract users, peers & buyers" },
-          { zh: "每突破整数里程碑（$1 / $500 / $1k MRR），立刻用「多平台宣传图工坊」出数据战报图并投稿案例库", en: "Turn every revenue milestone into a visual case study and submit to our Stories library" },
+          { zh: "每周五在 X 和即刻发一条带真实产品截图与数据的进度复盘，持续吸引同行、种子用户和潜在买家", en: "Share a real-data progress update on X/Jike every Friday to attract users, peers & buyers" },
+          { zh: "每突破整数里程碑（$1 / $500 / $1k MRR），立刻更新个人 CV 验真曲线并投稿案例库做二次曝光", en: "Turn every revenue milestone into a verified CV update & case study in our Stories library" },
         ],
       },
       {
@@ -444,7 +444,7 @@ export async function GET() {
         },
         bullets: [
           { zh: "准备 4 份尽调材料：12 个月只读 Stripe 收入曲线、自然流量占比（SEO/ASO 占比越高估值越高）、完整部署文档、每周运维耗时（<3h）", en: "Prepare 4 data-room assets: 12-mo verified MRR, organic traffic share, deploy docs, and weekly ops hours (<3h)" },
-          { zh: "在工作台开启「开放出售 / For Sale」开关挂牌到 `/for-sale` 广场，0% 成交佣金直连真实买家", en: "Toggle 'For Sale' in Studio to list with 0% commission on `/for-sale`" },
+          { zh: "将带 Verified MRR 的 `indiehackers.cv` 个人页作为透明收入证明，挂到 Acquire.com / Flippa 或直接发给有意向的收购方", en: "Use your Verified MRR `indiehackers.cv` profile as transparent revenue proof on Acquire.com / Flippa or in direct buyer outreach" },
           { zh: "交割必走 Escrow.com 等第三方资金托管：买家打款入托管 → 转移域名/代码库/Stripe 账号 → 买家验收放款", en: "Always close via Escrow.com: buyer funds escrow → transfer domain/repo/billing → escrow releases funds" },
         ],
       },
@@ -476,6 +476,6 @@ export async function GET() {
       { zh: "已认领并发布带真实产品与 GitHub/Stripe 数据的 `indiehackers.cv` 个人主页", en: "Published Verified CV on `indiehackers.cv/you`" },
       { zh: "连续 4 周发布周五 Build in Public 战报", en: "Shipped 4 consecutive Friday Build-in-Public digests" },
     ],
-    relatedAction: { href: "/dashboard", label: { zh: "打开工作台：CV / 周五战报 / 挂牌出售", en: "Open Studio: CV, Digest & For-Sale" } },
+    relatedAction: { href: "/dashboard", label: { zh: "打开工作台：完善验真 CV 与产品矩阵", en: "Open Studio: Verified CV & Products" } },
   },
 ];

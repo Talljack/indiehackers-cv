@@ -280,8 +280,8 @@ export const ROADMAP_TASK_SOPS: Record<string, RoadmapTaskSop> = {
   "ln-2": {
     steps: [
       {
-        zh: "打开多平台宣传图工坊生成 1200×630 OG 图与 1270×760 PH 图，用 X Card Validator / 微信转发测试分享卡片正常显示。",
-        en: "Generate 1200×630 OG & 1270×760 PH images and test link previews on X/WeChat.",
+        zh: "把你的上线网址丢进本站「落地页 5 秒体检」检查首屏表达与定价，同时准备 1200×630 OG 分享图并在 X / 微信转发实测卡片预览。",
+        en: "Run your URL through our 5-Second Page Roast to check hero clarity & pricing, and test your 1200×630 OG preview on X/WeChat.",
       },
       {
         zh: "用手机（390px）实际打开首页、登录弹窗、核心功能页，确认无横向溢出、按钮好点。",
@@ -400,16 +400,16 @@ export const ROADMAP_TASK_SOPS: Record<string, RoadmapTaskSop> = {
   "gr-4": {
     steps: [
       {
-        zh: "在工作台连接 GitHub 与 Stripe（只读 Key），每周五一键生成带真实提交数与 MRR 曲线的 16:9 / 3:4 战报海报。",
-        en: "Connect GitHub & read-only Stripe in Studio to auto-generate weekly 16:9 / 3:4 progress posters every Friday.",
+        zh: "在工作台连接 GitHub 与 Stripe（只读 Key），随时同步本周真实提交数与 MRR 曲线，沉淀可公开验证的个人履历。",
+        en: "Connect GitHub & read-only Stripe in Studio to keep your shipped commits and verified MRR curve up to date.",
       },
       {
-        zh: "固定每周五在 X / 即刻 发 1 条带图战报（本周上线了什么 + 真实数字 + 1 条踩坑心得），持续沉淀个人 IP。",
-        en: "Post 1 visual digest every Friday on X/Jike (shipped + real metrics + 1 honest lesson).",
+        zh: "固定每周五在 X / 即刻 发 1 条带真实产品截图的进展复盘（本周上线了什么 + 真实数字 + 1 条踩坑心得），持续沉淀个人 IP。",
+        en: "Post 1 honest progress update every Friday on X/Jike (shipped + real metrics + 1 lesson learned).",
       },
       {
-        zh: "在首页挂好 Newsletter 订阅框，每周把新功能与干货自动推送给订阅者，把一次性访客变成回头客。",
-        en: "Capture emails via your homepage newsletter box and send weekly updates to turn visitors into repeat users.",
+        zh: "给每一位退订或试用未转化用户发一封真人纯文本回访邮件，同时用简洁周报把一次性访客变成回头客。",
+        en: "Send a plain-text check-in email to churned users and share concise weekly updates to turn visitors into repeat buyers.",
       },
     ],
     doneCriteria: {
@@ -460,8 +460,8 @@ export const ROADMAP_TASK_SOPS: Record<string, RoadmapTaskSop> = {
   "sc-3": {
     steps: [
       {
-        zh: "每突破一个整数里程碑（首笔 $1、$500 MRR、$1k MRR、1,000 用户），立刻用「多平台宣传图工坊」的「数据战报」模板出图。",
-        en: "Every milestone ($1, $500 MRR, $1k MRR, 1k users), generate a Milestone Card in Poster Studio.",
+        zh: "每突破一个整数里程碑（首笔 $1、$500 MRR、$1k MRR、1,000 用户），立刻更新工作台 Verified MRR 曲线与动态徽章，截出真实数据图。",
+        en: "Every milestone ($1, $500 MRR, $1k MRR, 1k users), refresh your Verified MRR curve & badge in Studio for proof.",
       },
       {
         zh: "把里程碑复盘写成一篇「我如何做到 X」的真实故事，投稿到本站案例库并同步分发到 X / 即刻 / 小红书。",
@@ -484,8 +484,8 @@ export const ROADMAP_TASK_SOPS: Record<string, RoadmapTaskSop> = {
         en: "Document 6–12 months of MRR/profit, organic traffic share, tech stack handoff, and weekly ops hours (<3h/wk).",
       },
       {
-        zh: "在工作台开启「开放出售 / For Sale」开关，填写期望估值（Micro-SaaS 常见 2.5x–4x 年利润），生成带验真数据的待售尽调页。",
-        en: "Toggle 'For Sale' in Studio with your target multiple (typically 2.5x–4x ARR/profit) to publish a verified data room.",
+        zh: "把带 Verified MRR 与 6 个月趋势的 `indiehackers.cv` 主页作为可信尽调链接，按 2.5x–4x 年利润在 Acquire.com / Flippa 或直接对接潜在买家。",
+        en: "Share your Verified MRR `indiehackers.cv` profile as proof of revenue when pitching buyers on Acquire.com / Flippa at 2.5x–4x annual profit.",
       },
       {
         zh: "使用 Escrow.com 等第三方托管完成代码、域名与 Stripe 账号交割，安全落袋为安开启下一个更大项目。",
@@ -493,8 +493,8 @@ export const ROADMAP_TASK_SOPS: Record<string, RoadmapTaskSop> = {
       },
     ],
     doneCriteria: {
-      zh: "项目具备随时可交割的财务与文档透明度，或已成功挂牌 `/for-sale` 广场。",
-      en: "Transfer-ready financials/docs prepared, or verified listing live on `/for-sale`.",
+      zh: "项目具备随时可交割的财务与文档透明度，且收入曲线已在个人 CV 上完成验真。",
+      en: "Transfer-ready financials/docs prepared with verified revenue live on your CV.",
     },
   },
 };
