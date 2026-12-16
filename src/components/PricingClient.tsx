@@ -134,7 +134,7 @@ export function PricingClient() {
   const proFeatures = isZh
     ? [
         "解锁全部 Pro 专属 CV 皮肤（Obsidian Dark / Warm Paper）+ 去除水印 + 自定义域名",
-        "解锁全部 24+ 创始人深度拆解 & 每日 AI 新增盈利项目打法",
+        "解锁全部 30+ 创始人深度拆解 & 每日 AI 新增盈利项目打法",
         "解锁 24 课 Lv.3–Lv.6 全套代码/SOP 模板 + 全部 60+ 导航站 & CSV 导出",
         "独立开发 Agent（含 Tavily 实时联网）+ 6 平台 AI 文案全部无限次",
         "6 大支付平台收入验真（Stripe / RevenueCat / Creem / Paddle 等）",
@@ -462,7 +462,7 @@ export function PricingClient() {
                 </span>
               </div>
               <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
-                {isZh ? "60+ 导航站代提交 & 发布工具包" : "50+ Directory Submission & Launch Kit"}
+                {isZh ? "60+ 导航站清单 & 50+ 站代提交包" : "60+ Directory List & 50+ Done-For-You Submission"}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {isZh

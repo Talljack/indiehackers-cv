@@ -125,9 +125,7 @@ export async function GET(request: Request) {
         try {
           const host = new URL(homepageUrl).hostname.replace(/^www\./i, "");
           if (host.includes(".") && !host.includes("github.com")) {
-            icon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(
-              host
-            )}&sz=128`;
+            icon = `/api/favicon?domain=${encodeURIComponent(host)}`;
           }
         } catch {
           // keep emoji fallback

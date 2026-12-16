@@ -58,6 +58,10 @@ const BASE_CURATED_MAKERS: MakerProfile[] = [
         users: "180k+ customers",
         launchedYear: 2023,
         techStack: ["PHP", "Flux/SD", "Stripe"],
+        firstDollar: {
+          en: "Built on top of his earlier Avatar AI viral hit — Pieter trained custom AI photo models, posted striking studio-style before/after samples on X with a $29/mo subscription, and crossed $50k+ MRR within months.",
+          zh: "延续之前 Avatar AI 的爆火势能，他直接用自训 AI 摄影模型在 X 上晒出棚拍级样片并挂上 $29/月 订阅，几个月内就冲破 $50k+ MRR。",
+        },
       },
       {
         id: "interiorai",
@@ -74,6 +78,10 @@ const BASE_CURATED_MAKERS: MakerProfile[] = [
         users: "90k+ customers",
         launchedYear: 2022,
         techStack: ["PHP", "Replicate", "Stripe"],
+        firstDollar: {
+          en: "Pieter wired Stable Diffusion img2img to a simple room-photo uploader in 5 days, tweeted before/after interior redesigns to X, and real estate agents immediately started paying $29/mo.",
+          zh: "他花 5 天把 Stable Diffusion 图生图做成“上传毛坯房秒出装修效果图”网页发到 X，房产中介和房东当天就开始付 $29/月 订阅。",
+        },
       },
       {
         id: "remoteok",
@@ -90,6 +98,10 @@ const BASE_CURATED_MAKERS: MakerProfile[] = [
         users: "2M+ monthly visitors",
         launchedYear: 2015,
         techStack: ["PHP", "SQLite", "SEO"],
+        firstDollar: {
+          en: "Started as a spin-off remote jobs aggregator from Nomad List. Once SEO traffic grew for 'remote developer jobs', companies happily paid $299+ per job listing.",
+          zh: "最初只是从 Nomad List 拆出来的远程岗位聚合页，靠「remote developer jobs」等长尾 SEO 词起量后，企业直接按单条 $299+ 付费发招聘。",
+        },
       },
       {
         id: "nomadlist",

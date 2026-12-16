@@ -307,9 +307,7 @@ function extractBestWebsiteIcon(html: string, baseUrl: string): string | null {
 }
 
 function googleFaviconUrl(host: string): string {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(
-    host
-  )}&sz=128`;
+  return `/api/favicon?domain=${encodeURIComponent(host)}`;
 }
 
 async function importFromWebsite(normalizedUrl: string) {

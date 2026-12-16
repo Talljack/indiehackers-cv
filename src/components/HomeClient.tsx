@@ -236,10 +236,6 @@ export function HomeClient({
     () => makers.reduce((acc, m) => acc + m.totalMrr, 0),
     [makers]
   );
-  const totalProducts = useMemo(
-    () => makers.reduce((acc, m) => acc + m.products.length, 0),
-    [makers]
-  );
 
   const filteredMakers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -314,16 +310,27 @@ export function HomeClient({
       isFresh = false
     ) => {
       const effectiveStory = storyObj || m.story;
+      const nonGraveyardCount = m.products.filter((x) => x.status !== "graveyard").length;
       for (const p of m.products) {
         if (p.status === "graveyard") continue;
         const key = `${m.username.toLowerCase()}::${p.name.toLowerCase()}`;
         if (seen.has(key)) continue;
         seen.add(key);
+        const storyMatchesProduct =
+          Boolean(effectiveStory?.howFirstDollar) &&
+          (nonGraveyardCount === 1 ||
+            effectiveStory!.howFirstDollar.en
+              .toLowerCase()
+              .includes(p.name.toLowerCase()) ||
+            effectiveStory!.howFirstDollar.zh
+              .toLowerCase()
+              .includes(p.name.toLowerCase()));
         const item: ProjectRow = {
           product: p,
           maker: m,
           storySlug: storySlug || effectiveStory?.slug,
-          firstDollar: effectiveStory?.howFirstDollar,
+          firstDollar:
+            p.firstDollar || (storyMatchesProduct ? effectiveStory?.howFirstDollar : undefined),
           channels: inferAcquisitionChannels(p, effectiveStory),
           isFresh,
         };
@@ -478,27 +485,18 @@ export function HomeClient({
                   )}
                 </div>
               ) : (
-                <div className="mt-3.5 space-y-2.5">
-                  <p className="text-xs text-zinc-500">
-                    {dict.hero.subHint}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href="/launch"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-emerald-500/40 hover:text-emerald-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-emerald-300"
-                    >
-                      <span>{locale === "zh" ? "🧭 新手 24 课 & 工具箱" : "🧭 24-Lesson Toolkit"}</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        window.dispatchEvent(new Event("ihcv:open-agent"))
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/15 dark:text-emerald-300"
-                    >
-                      <span>{locale === "zh" ? "✨ 问独立开发 Agent" : "✨ Ask Indie Agent"}</span>
-                    </button>
-                  </div>
+                <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-500">
+                  <span>
+                    {isZh
+                      ? `免费逛 ${allProjects.length} 个盈利项目与 ${stories.length} 篇创始人故事 · 2 分钟生成你的独立开发者 CV`
+                      : `Browse ${allProjects.length} profitable projects & ${stories.length} founder stories free · Build your CV in 2 min`}
+                  </span>
+                  <Link
+                    href="/launch"
+                    className="font-medium text-emerald-600 underline-offset-4 hover:underline dark:text-emerald-400"
+                  >
+                    {isZh ? "新手 24 课 & 工具箱 →" : "24-Lesson Toolkit →"}
+                  </Link>
                 </div>
               )}
 
@@ -506,7 +504,7 @@ export function HomeClient({
               <div className="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-zinc-200 pt-6 dark:border-white/[0.08]">
                 <div>
                   <div className="font-mono text-2xl font-bold text-zinc-950 dark:text-white">
-                    {makers.length}+
+                    {makers.length}
                   </div>
                   <div className="mt-0.5 text-[11px] text-zinc-500">
                     {dict.hero.statsMakers}
@@ -522,7 +520,7 @@ export function HomeClient({
                 </div>
                 <div>
                   <div className="font-mono text-2xl font-bold text-zinc-950 dark:text-white">
-                    {totalProducts}+
+                    {allProjects.length}
                   </div>
                   <div className="mt-0.5 text-[11px] text-zinc-500">
                     {dict.hero.statsProducts}
@@ -1636,90 +1634,76 @@ export function HomeClient({
         <NewsletterCard source="homepage" />
       </section>
 
-      {/* Maker Voices / Early Adopter Social Proof */}
+      {/* Real Founder Showcase & Early Adopter Invitation (No Fake Testimonials) */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
-        <div className="grid gap-4 md:grid-cols-3">
-          {(isZh
-            ? [
-                {
-                  quote:
-                    "以前找副业方向总是在猜，现在直接按 $1k-$5k MRR 筛出真实赚钱的微 SaaS，顺着创始人冷启动拆解照抄打法，少走了至少半年弯路。",
-                  author: "Kevin L.",
-                  role: "独立开发者 · AI 工具 $2.4k MRR",
-                  initials: "KL",
-                  gradient: "from-emerald-500 to-teal-600",
-                },
-                {
-                  quote:
-                    "挂上只读 Stripe 核验徽章后，发在 X 简介里的履历链接转化明显高了一截——买家和外包客户一眼就能看到真实交付记录，不再需要反复自证。",
-                  author: "Linnea C.",
-                  role: "Micro-SaaS 创始人 · 2 次成功 Exit",
-                  initials: "LC",
-                  gradient: "from-cyan-500 to-blue-600",
-                },
-                {
-                  quote:
-                    "最爱周五自动战报机：自动拉取一周 GitHub 提交和 MRR 变化，10 秒出 16:9 和 3:4 海报加 X/即刻/V2EX 文案，Build in Public 终于能坚持下来了。",
-                  author: "Jason W.",
-                  role: "全栈出海 Builder · Next.js + Supabase",
-                  initials: "JW",
-                  gradient: "from-amber-500 to-orange-600",
-                },
-              ]
-            : [
-                {
-                  quote:
-                    "Filtering real projects in the $1k-$5k MRR band and reading exact first-dollar teardowns saved me months of building things nobody pays for.",
-                  author: "Kevin L.",
-                  role: "Solo Maker · $2.4k MRR AI Utility",
-                  initials: "KL",
-                  gradient: "from-emerald-500 to-teal-600",
-                },
-                {
-                  quote:
-                    "Linking my Stripe-verified indiehackers.cv handle in my X bio instantly elevated inbound acquisition and consulting leads — proof beats claims every time.",
-                  author: "Linnea C.",
-                  role: "Micro-SaaS Founder · 2x Exited",
-                  initials: "LC",
-                  gradient: "from-cyan-500 to-blue-600",
-                },
-                {
-                  quote:
-                    "The Friday Auto-Digest pulls my weekly GitHub commits + MRR delta into crisp posters and native posts in 10 seconds. Consistency finally feels effortless.",
-                  author: "Jason W.",
-                  role: "Full-Stack Builder · Next.js + Supabase",
-                  initials: "JW",
-                  gradient: "from-amber-500 to-orange-600",
-                },
-              ]
-          ).map((item) => (
-            <div
-              key={item.author}
-              className="flex flex-col justify-between rounded-3xl border border-zinc-200/90 bg-white/90 p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
-            >
-              <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-                “{item.quote}”
-              </p>
-              <div className="mt-4 flex items-center gap-2.5 border-t border-zinc-100 pt-3.5 dark:border-white/[0.06]">
-                <span
-                  className={cn(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br font-mono text-[11px] font-bold text-white",
-                    item.gradient
-                  )}
-                >
-                  {item.initials}
+        <div className="grid gap-4 md:grid-cols-2">
+          <Link
+            href="/talljack"
+            className="group flex flex-col justify-between rounded-3xl border border-emerald-500/30 bg-white/95 p-6 transition-all hover:border-emerald-500/60 hover:shadow-md dark:bg-[#0B0B0F]"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  {isZh ? "真实在用样板 · 站长履历" : "Live Founder CV · Dogfooding"}
                 </span>
-                <div className="min-w-0">
+                <span className="font-mono text-[11px] text-zinc-400 group-hover:text-emerald-500">
+                  indiehackers.cv/talljack →
+                </span>
+              </div>
+              <h3 className="mt-3 text-base font-bold text-zinc-950 dark:text-white">
+                {isZh
+                  ? "先看站长本人的真实履历长什么样"
+                  : "See the founder's real live CV first"}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {isZh
+                  ? "与其放无法核验的匿名好评，不如直接点进我的公开主页：挂着 X 关注雷达、EchoType、iOS App 和真实 GitHub 提交记录，从 $0 开始 Build in Public。"
+                  : "Instead of unverifiable testimonials, inspect my own live profile: real shipped Chrome extensions, iOS apps, and GitHub commit history built in public from $0."}
+              </p>
+            </div>
+            <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 dark:border-white/[0.06]">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 font-mono text-[11px] font-bold text-white">
+                  TJ
+                </span>
+                <div>
                   <div className="text-xs font-bold text-zinc-950 dark:text-white">
-                    {item.author}
+                    Talljack (@Talljackcv)
                   </div>
-                  <div className="truncate font-mono text-[10px] text-zinc-500">
-                    {item.role}
+                  <div className="font-mono text-[10px] text-zinc-500">
+                    {isZh ? "indiehackers.cv 作者 · 全栈 & iOS 独立开发" : "Maker of indiehackers.cv · Full-Stack & iOS"}
                   </div>
                 </div>
               </div>
+              <ArrowUpRight className="h-4 w-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-500" />
             </div>
-          ))}
+          </Link>
+
+          <Link
+            href="/dashboard"
+            className="group flex flex-col justify-between rounded-3xl border border-zinc-200/90 bg-white/90 p-6 transition-all hover:border-emerald-500/40 hover:shadow-md dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+          >
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-300">
+                {isZh ? "早期种子创作者招募" : "Early Makers Showcase"}
+              </span>
+              <h3 className="mt-3 text-base font-bold text-zinc-950 dark:text-white">
+                {isZh
+                  ? "免费认领你的短链，成为首批展示的真实 Builder"
+                  : "Claim your handle free & get featured as an early builder"}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {isZh
+                  ? "无论你现在是 $0 起步还是已有稳定订阅，只要挂上至少 1 个真实作品并分享你的主页，前 20 位创作者可免费获得首页推荐位展示。"
+                  : "Whether you're at $0 or scaling MRR, add at least one real shipped product to your CV — the first 20 verified builders get featured here for free."}
+              </p>
+            </div>
+            <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 font-mono text-xs font-semibold text-emerald-600 dark:border-white/[0.06] dark:text-emerald-400">
+              <span>{isZh ? "2 分钟创建我的公开 CV →" : "Create my public CV in 2 min →"}</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </div>
+          </Link>
         </div>
       </section>
 

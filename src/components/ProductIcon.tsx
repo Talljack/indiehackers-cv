@@ -28,9 +28,7 @@ function getSiteFavicon(url?: string): string | null {
     if (SKIP_FAVICON_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) {
       return null;
     }
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(
-      host
-    )}&sz=128`;
+    return `/api/favicon?domain=${encodeURIComponent(host)}`;
   } catch {
     return null;
   }

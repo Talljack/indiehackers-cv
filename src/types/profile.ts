@@ -57,6 +57,7 @@ export interface MakerProduct {
   users?: string; // e.g. "45k+ users"
   launchedYear: number;
   techStack: string[];
+  firstDollar?: LocalizedText; // product-specific first-dollar acquisition story
   lesson?: LocalizedText; // especially useful for graveyard / acquired
   hidden?: boolean; // kept in dashboard but not shown on the public CV
 }

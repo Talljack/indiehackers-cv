@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   Check,
   CheckCircle2,
@@ -50,13 +49,20 @@ interface LaunchCopyPack {
 
 const LOCAL_TRACKER_KEY = "ihcv_launch_tracker_v1";
 
-export function LaunchKitClient({ isPro = false }: { isPro?: boolean }) {
+export function LaunchKitClient({
+  isPro = false,
+  initialTab = null,
+  unlocked = null,
+  booked = null,
+}: {
+  isPro?: boolean;
+  initialTab?: string | null;
+  unlocked?: string | null;
+  booked?: string | null;
+}) {
   const { locale } = useI18n();
   const isZh = locale === "zh";
-  const searchParams = useSearchParams();
-  const unlocked = searchParams.get("unlocked");
-  const booked = searchParams.get("booked");
-  const tabParam = searchParams.get("tab") as LaunchTab | null;
+  const tabParam = initialTab as LaunchTab | null;
   const validTabs: LaunchTab[] = ["roadmap", "stack", "directories", "copy"];
 
   const [tab, setTab] = useState<LaunchTab>(
