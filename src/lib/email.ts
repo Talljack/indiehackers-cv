@@ -606,3 +606,87 @@ export async function sendDailyCurateAlertEmail(params: {
     html,
   });
 }
+
+export async function sendToolkitCurateReportEmail(params: {
+  adminEmails: string[];
+  addedTools: { name: string; category: string; summaryZh: string; url: string }[];
+  addedDirectories: { name: string; dr: number; pricing: string; url: string }[];
+  prunedTools: { name: string; reason: string }[];
+  prunedDirectories: string[];
+  totalCuratedTools: number;
+  totalCuratedDirectories: number;
+}) {
+  if (!params.adminEmails.length) return { sent: false, reason: "no_admins" };
+  const addedCount = params.addedTools.length + params.addedDirectories.length;
+  const prunedCount = params.prunedTools.length + params.prunedDirectories.length;
+  const subject = `[工具箱上新] +${params.addedTools.length} 工具 / +${params.addedDirectories.length} 导航站 · indiehackers.cv`;
+
+  const toolsHtml = params.addedTools.length
+    ? `<div style="margin-top:16px;">
+        <div style="font-size:12px;font-weight:700;color:#059669;margin-bottom:8px;">🛠️ 新收录效率工具 / Skills / MCP（+${params.addedTools.length}）</div>
+        ${params.addedTools
+          .map(
+            (t) => `<div style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:12px 14px;margin-bottom:8px;">
+              <div style="font-size:13px;font-weight:700;color:#18181b;">
+                <a href="${escapeHtml(t.url)}" style="color:#059669;text-decoration:none;">${escapeHtml(t.name)}</a>
+                <span style="font-size:11px;font-weight:600;color:#71717a;margin-left:8px;">${escapeHtml(t.category)}</span>
+              </div>
+              <div style="font-size:12.5px;color:#3f3f46;margin-top:4px;line-height:1.55;">${escapeHtml(t.summaryZh)}</div>
+            </div>`
+          )
+          .join("")}
+      </div>`
+    : "";
+
+  const dirsHtml = params.addedDirectories.length
+    ? `<div style="margin-top:16px;">
+        <div style="font-size:12px;font-weight:700;color:#059669;margin-bottom:8px;">🧭 新收录分发导航站（+${params.addedDirectories.length}）</div>
+        ${params.addedDirectories
+          .map(
+            (d) => `<div style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:10px 14px;margin-bottom:8px;">
+              <div style="font-size:13px;font-weight:700;color:#18181b;">
+                <a href="${escapeHtml(d.url)}" style="color:#059669;text-decoration:none;">${escapeHtml(d.name)}</a>
+                <span style="font-size:11px;font-weight:600;color:#71717a;margin-left:8px;">DR ${d.dr} · ${escapeHtml(d.pricing)}</span>
+              </div>
+            </div>`
+          )
+          .join("")}
+      </div>`
+    : "";
+
+  const prunedHtml =
+    prunedCount > 0
+      ? `<div style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;margin-top:16px;font-size:12px;color:#991b1b;">
+          <div style="font-weight:700;margin-bottom:4px;">🧹 本次巡检清理失效/过期条目（${prunedCount}）</div>
+          ${params.prunedTools.map((p) => `<div>• ${escapeHtml(p.name)}（${escapeHtml(p.reason)}）</div>`).join("")}
+          ${params.prunedDirectories.map((name) => `<div>• 导航站：${escapeHtml(name)}</div>`).join("")}
+        </div>`
+      : "";
+
+  const bodyHtml = `
+    <div style="background-color:#f4f4f5;border-radius:12px;padding:14px 16px;margin:0 0 14px 0;font-size:13px;color:#27272a;line-height:1.7;">
+      <div><strong>本次新增：</strong>${addedCount} 条（工具 ${params.addedTools.length} · 导航站 ${params.addedDirectories.length}）</div>
+      <div><strong>当前 AI 精选库总量：</strong>${params.totalCuratedTools} 工具 · ${params.totalCuratedDirectories} 导航站</div>
+    </div>
+    ${toolsHtml}
+    ${dirsHtml}
+    ${prunedHtml}
+    ${renderActionButtons([
+      { label: "查看效率工具栈 →", href: `${SITE_URL}/launch?tab=stack`, variant: "primary" },
+      { label: "查看分发导航库", href: `${SITE_URL}/launch?tab=directories`, variant: "secondary" },
+    ])}
+  `;
+
+  const html = renderEmailShell({
+    preheader: `工具箱定时巡检完成：新增 ${params.addedTools.length} 个工具、${params.addedDirectories.length} 个导航站`,
+    badge: "TOOLKIT AUTO-CURATOR",
+    title: `工具箱上新汇总（+${params.addedTools.length} 工具 / +${params.addedDirectories.length} 导航站）`,
+    bodyHtml,
+  });
+
+  return sendResendEmail({
+    to: params.adminEmails,
+    subject,
+    html,
+  });
+}

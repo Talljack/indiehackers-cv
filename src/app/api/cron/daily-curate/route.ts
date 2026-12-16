@@ -670,7 +670,7 @@ async function runDailyCurate(request: Request) {
 
   const adminEmails = getAdminEmails();
   const shouldNotify =
-    new URL(request.url).searchParams.get("notify") === "1";
+    new URL(request.url).searchParams.get("notify") !== "0";
 
   // 1. Gather existing product keys, slugs & product name/domain terms for strict deduplication (including unpublished rows)
   const existingProductKeys = new Set<string>();

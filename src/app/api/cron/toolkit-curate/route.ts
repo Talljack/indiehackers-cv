@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { isAdminEmail } from "@/lib/admin";
+import { getAdminEmails, isAdminEmail } from "@/lib/admin";
 import { runDailyDirectoryCuration } from "@/lib/directory-curator";
+import { sendToolkitCurateReportEmail } from "@/lib/email";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { runDailyToolkitCuration } from "@/lib/toolkit-curator";
 
@@ -36,13 +37,50 @@ export async function GET(request: Request) {
     ? Math.max(1, Math.min(3, Math.floor(maxAddParam)))
     : 1;
 
+  const shouldNotify =
+    new URL(request.url).searchParams.get("notify") !== "0";
+
   try {
     const [toolkit, directories] = await Promise.all([
       runDailyToolkitCuration(maxAdd),
       runDailyDirectoryCuration(1),
     ]);
+
+    const hasUpdates =
+      toolkit.added.length > 0 ||
+      directories.added.length > 0 ||
+      toolkit.pruned.length > 0 ||
+      directories.pruned.length > 0;
+
+    const emailRes =
+      shouldNotify && hasUpdates
+        ? await sendToolkitCurateReportEmail({
+            adminEmails: getAdminEmails(),
+            addedTools: toolkit.added.map((t) => ({
+              name: t.name,
+              category: t.category,
+              summaryZh: t.summary.zh || t.summary.en,
+              url: t.url,
+            })),
+            addedDirectories: directories.added.map((d) => ({
+              name: d.name,
+              dr: d.dr,
+              pricing: d.pricing,
+              url: d.url,
+            })),
+            prunedTools: toolkit.pruned.map((p) => ({
+              name: p.name,
+              reason: p.reason,
+            })),
+            prunedDirectories: directories.pruned,
+            totalCuratedTools: toolkit.totalCurated,
+            totalCuratedDirectories: directories.totalCurated,
+          }).catch(() => ({ sent: false }))
+        : { sent: false };
+
     return NextResponse.json({
       ok: toolkit.ok || directories.ok,
+      adminEmailed: emailRes.sent,
       toolkit,
       directories,
       ranAt: new Date().toISOString(),
