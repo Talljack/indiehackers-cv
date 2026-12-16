@@ -603,60 +603,6 @@ export function LaunchKitClient({
       {/* TAB 0.5: Curated Stack, Payments, iOS, AI Cost Control, UI & Skills */}
       {tab === "stack" && <IndieStackPanel isZh={isZh} />}
 
-      {/* DFY Banner: strictly scoped to 60+ Directories tab */}
-      {tab === "directories" && (
-        <div className="mt-6 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.08] via-emerald-500/[0.06] to-cyan-500/[0.06] p-5">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono text-[10px] font-black uppercase text-zinc-950">
-                  SAVE 12 HOURS
-                </span>
-                <h2 className="text-sm font-bold text-zinc-950 dark:text-white">
-                  {isZh
-                    ? "不想手动一个个填表？我们 72 小时内帮你代提交 50+ 高权重导航站 + 交付反链清单"
-                    : "Hate filling out 50 forms? We submit your product to 50+ high-DR directories in 72h"}
-                </h2>
-              </div>
-              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                {isZh
-                  ? "覆盖海外高 DR DoFollow 目录 + AI 工具库 + 中文独立开发者渠道，交付带收录状态与截图的完整外链报告。"
-                  : "Covers top DoFollow SaaS & AI directories + indie launchpads, delivered with a full verified backlink spreadsheet."}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="email"
-                value={dfyEmail}
-                onChange={(e) => setDfyEmail(e.target.value)}
-                placeholder={isZh ? "接收报告邮箱" : "Report email"}
-                className="h-9 w-48 rounded-xl border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-900 focus:outline-none dark:border-white/15 dark:bg-black/50 dark:text-white"
-              />
-              <button
-                type="button"
-                onClick={() => handleCheckout("dfy_submit")}
-                disabled={checkoutLoading !== null}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-400 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(245,158,11,0.28)] hover:bg-amber-300 disabled:opacity-50"
-              >
-                {checkoutLoading === "dfy_submit" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Zap className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {isZh ? "50+ 目录代提交 · $39" : "Done-For-You 50+ · $39"}
-                </span>
-              </button>
-            </div>
-          </div>
-          {checkoutNotice && (
-            <p className="mt-3 rounded-xl border border-emerald-500/30 bg-black/10 px-3 py-2 text-xs text-emerald-900 dark:bg-black/40 dark:text-emerald-200">
-              {checkoutNotice}
-            </p>
-          )}
-        </div>
-      )}
-
       {/* Shared Product Quick Bar (shown on launch execution tabs) */}
       {(tab === "directories" || tab === "copy") && (
         <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
@@ -1178,8 +1124,8 @@ export function LaunchKitClient({
                 </h2>
                 <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                   {isZh
-                    ? "输入你的产品落地页网址，自动提取首屏文案与信任信号，输出 3 套可直接照搬的 Hero 重写 + 信任赤字清单 + 冷启动定价建议。"
-                    : "Paste your landing page URL to get a 5-second clarity score, 3 copy-paste Hero rewrites, trust gaps, and cold-start pricing advice."}
+                    ? "免登录即可免费体验 1 次！输入产品落地页网址，5 秒输出 3 套 Hero 重写 + 信任赤字清单 + 冷启动定价建议。"
+                    : "Try 1 free roast without signing in! Paste your landing page URL for a 5-second clarity score, 3 Hero rewrites, trust gaps & pricing advice."}
                 </p>
               </div>
             </div>

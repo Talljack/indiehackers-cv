@@ -436,48 +436,6 @@ export function PricingClient() {
         </div>
       </div>
 
-      {/* High-ROI One-Time Growth Add-ons */}
-      <div className="mt-12">
-        <div className="text-center">
-          <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-amber-500">
-            {isZh ? "按需单次付费 · 无订阅压力" : "ONE-TIME GROWTH BOOSTERS"}
-          </span>
-          <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
-            {isZh ? "新品冷启动与曝光加速包" : "Launch & Promote Faster"}
-          </h2>
-        </div>
-
-        <div className="mx-auto mt-6 max-w-2xl">
-          <Link
-            href="/launch"
-            className="group flex flex-col justify-between rounded-3xl border border-emerald-500/35 bg-white p-6 transition-all hover:border-emerald-400 dark:bg-[#0B0B0F]"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-bold uppercase text-emerald-500">
-                  LAUNCH KIT & DFY
-                </span>
-                <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white">
-                  $19–$39
-                </span>
-              </div>
-              <h3 className="mt-2 text-base font-bold text-zinc-950 dark:text-white">
-                {isZh ? "60+ 导航站清单 & 50+ 站代提交包" : "60+ Directory List & 50+ Done-For-You Submission"}
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                {isZh
-                  ? "免费使用 60+ 高 DR 导航站清单 + 6 平台 AI 首发文案；$39 帮你在 72h 内代提交 50+ 站。"
-                  : "Free 60+ directory tracker + 6-platform AI launch copy, or $39 Done-For-You 50+ submission."}
-              </p>
-            </div>
-            <span className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-500 group-hover:underline">
-              <span>{isZh ? "打开 Launch Kit" : "Open Launch Kit"}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
-        </div>
-      </div>
-
       {/* Trust Strip */}
       <div className="mt-10 grid gap-4 rounded-3xl border border-zinc-200 bg-zinc-50/80 p-6 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
         <div className="flex items-start gap-3">
