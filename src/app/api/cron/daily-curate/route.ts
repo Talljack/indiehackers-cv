@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { CURATED_MAKERS } from "@/data/curated-makers";
-import { getAdminEmails, isAdminEmail } from "@/lib/admin";
+import { getNotifyEmails, isAdminEmail } from "@/lib/admin";
 import { getServiceSupabase } from "@/lib/billing";
 import {
   sendDailyCurateAlertEmail,
@@ -668,7 +668,7 @@ async function runDailyCurate(request: Request) {
     );
   }
 
-  const adminEmails = getAdminEmails();
+  const adminEmails = getNotifyEmails();
   const shouldNotify =
     new URL(request.url).searchParams.get("notify") !== "0";
 

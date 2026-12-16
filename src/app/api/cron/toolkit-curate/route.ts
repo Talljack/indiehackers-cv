@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminEmails, isAdminEmail } from "@/lib/admin";
+import { getNotifyEmails, isAdminEmail } from "@/lib/admin";
 import { runDailyDirectoryCuration } from "@/lib/directory-curator";
 import { sendToolkitCurateReportEmail } from "@/lib/email";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
     const emailRes =
       shouldNotify && hasUpdates
         ? await sendToolkitCurateReportEmail({
-            adminEmails: getAdminEmails(),
+            adminEmails: getNotifyEmails(),
             addedTools: toolkit.added.map((t) => ({
               name: t.name,
               category: t.category,
