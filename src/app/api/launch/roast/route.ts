@@ -381,7 +381,7 @@ export async function POST(request: Request) {
   }
 
   const langRule = isZh
-    ? "ALL text fields MUST be written in sharp, natural, idiomatic Chinese used by indie hackers (no stiff translationese; keep SaaS/MRR/CTA/Hero/FAQ in English where natural)."
+    ? "【强制语言要求】即使目标网页本身是英文，你返回 JSON 中的每一个文本字段（fiveSecondSummary、verdict、heroRewrites 的 angle/headline/subheadline、trustGaps 的 issue/fix、pricingAdvice、quickWins）都必须使用犀利、地道、无翻译腔的中文撰写（SaaS、MRR、CTA、Hero、FAQ 等常见术语保留英文；如果目标站是英文出海产品，可在 heroRewrites 中保留英文标题并在括号里附中文意图说明）。严禁整段只输出英文！"
     : "ALL text fields MUST be written in sharp, direct, zero-fluff English.";
 
   const prompt = `You are a brutally honest, high-converting indie SaaS landing page strategist ($0 -> $1,000 MRR specialist).
@@ -430,8 +430,9 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
         messages: [
           {
             role: "system",
-            content:
-              "You are a brutally honest SaaS conversion expert. Always return valid JSON matching the exact schema requested.",
+            content: isZh
+              ? "你是一位毒舌、一针见血的独立开发 SaaS 转化率专家（专注 $0→$1,000 MRR 冷启动）。无论目标落地页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段，禁止输出纯英文分析。"
+              : "You are a brutally honest SaaS conversion expert. Always return valid JSON matching the exact schema requested.",
           },
           { role: "user", content: prompt },
         ],
