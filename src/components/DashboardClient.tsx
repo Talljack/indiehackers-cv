@@ -4065,7 +4065,7 @@ export function DashboardClient() {
                     className="h-9 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-zinc-200"
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-4 flex items-center gap-1.5">
                   <input
                     type="url"
                     value={product.url || ""}
@@ -4073,8 +4073,17 @@ export function DashboardClient() {
                       updateProduct(product.id, { url: e.target.value })
                     }
                     placeholder="https://yourproduct.com"
-                    className="h-9 w-full rounded-xl border border-white/10 bg-black/40 px-3 font-mono text-xs text-zinc-300"
+                    className="h-9 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 font-mono text-xs text-zinc-300"
                   />
+                  {product.url && /^https?:\/\//i.test(product.url) && (
+                    <Link
+                      href={`/launch?tab=roast&url=${encodeURIComponent(product.url)}`}
+                      title={isZh ? "5 秒毒舌体检此落地页" : "Roast this landing page"}
+                      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20"
+                    >
+                      <span>{isZh ? "体检" : "Roast"}</span>
+                    </Link>
+                  )}
                 </div>
                 <div className="sm:col-span-12 flex items-center gap-3">
                   <input

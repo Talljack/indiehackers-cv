@@ -19,7 +19,7 @@ export const dictionaries = {
       titleLine1: "Real Profitable Indie Projects,",
       titleLine2: "founder playbooks & your CV.",
       subtitle:
-        "Browse curated revenue-generating indie products and deep founder stories (how they got their first dollar & scaled) — plus claim your own Stripe/GitHub verified CV and auto Friday Digest.",
+        "Browse curated revenue-generating indie products and founder cold-start playbooks (niche, MRR & first-dollar channels) — plus claim your free Maker CV & run a 5-second Landing Page Roast.",
       inputPlaceholder: "yourname",
       claimBtn: "Claim Free CV",
       subHint: "Browse 50+ profitable projects & stories free · Build your own Verified CV in 2 minutes",
@@ -46,8 +46,8 @@ export const dictionaries = {
       step1Desc: "Lock in indiehackers.cv/you and drop it in your X, GitHub, and Product Hunt bio.",
       step2Title: "2. Connect Stripe & GitHub",
       step2Desc: "Verify real MRR with read-only keys and showcase your live shipping heatmap.",
-      step3Title: "3. Auto Friday Digest & Monetize",
-      step3Desc: "Turn weekly GitHub commits & MRR growth into 16:9 / 3:4 posters + X/V2EX/Jike posts, or list projects for sale with 0% commission.",
+      step3Title: "3. Launch Kit & 5s Page Roast",
+      step3Desc: "Submit to 60+ high-DR directories, generate native 6-platform launch copy, and roast your landing page to convert cold traffic.",
     },
     profile: {
       verifiedStripe: "Stripe Verified",
@@ -157,11 +157,11 @@ export const dictionaries = {
       claimCta: "免费领短链",
     },
     hero: {
-      badge: "赚钱独立项目库 · 创始人深度故事 · 验真 CV 与战报",
+      badge: "赚钱独立项目库 · 创始人实战故事 · 独立开发者名片",
       titleLine1: "真实赚钱的独立项目与故事，",
       titleLine2: "加上你的验真履历。",
       subtitle:
-        "收集拆解全球真实盈利的独立产品与创始人冷启动打法（看赛道、查 MRR、抄获客经验），同时支持免费创建你的 Stripe/GitHub 验真 CV 与周五自动战报机。",
+        "收集拆解全球真实盈利的独立产品与创始人冷启动打法（看赛道、查 MRR、抄获客经验），同时支持免费创建你的独立开发者名片与落地页 5 秒毒舌体检。",
       inputPlaceholder: "yourname",
       claimBtn: "免费领 CV 短链",
       subHint: "免费逛 50+ 盈利项目与创业故事 · 2 分钟制作你自己的独立开发者 CV",
@@ -188,8 +188,8 @@ export const dictionaries = {
       step1Desc: "锁定 indiehackers.cv/你的名字，直接挂在 X、GitHub、即刻和 Product Hunt 简介里。",
       step2Title: "2. 绑定 Stripe 与 GitHub",
       step2Desc: "使用只读 Key 自动核验真实 MRR，并同步近一年的代码交付热力图。",
-      step3Title: "3. 每周五自动战报引流与变现",
-      step3Desc: "自动汇总本周 Commit 与 MRR，一键导出 16:9 / 3:4 脱敏战报图与三平台文案；副业项目随时 0 佣金挂牌出售。",
+      step3Title: "3. 出海工具箱与落地页体检",
+      step3Desc: "60+ 高权重导航站进度打卡、一键生成 6 平台首发文案，以及 5 秒落地页毒舌体检帮你提升首单转化。",
     },
     profile: {
       verifiedStripe: "Stripe 已验证",

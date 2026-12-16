@@ -1764,11 +1764,11 @@ export function HomeClient({
                   },
                   {
                     q: "I am still at $0 MRR — is indiehackers.cv useful for me?",
-                    a: "Yes! Browse the profitable projects database & free sample teardowns for validated ideas, claim your free indiehackers.cv/handle CV with GitHub proof-of-work, and try your first Friday Build-in-Public digest free.",
+                    a: "Yes! Browse Starter <$2k profitable products and cold-start channels, claim your free indiehackers.cv/handle CV with GitHub proof-of-work, and run our 5-second Landing Page Roast & 6-platform Launch Copy generator free.",
                   },
                   {
                     q: "What does Pro unlock, and can I cancel or get a refund?",
-                    a: "Pro ($5/mo, $39/yr, or $39 Early Bird Lifetime) unlocks all 24+ full founder playbooks, unlimited Indie Agent & AI Friday Digests, custom domain, and white-label CVs. Cancel anytime in Stripe Billing Portal, backed by our 7-day refund guarantee.",
+                    a: "Pro ($5/mo, $29/yr, or $39 Early Bird Lifetime) unlocks all 24+ full founder playbooks, unlimited Indie Agent, 6-platform Launch Copy & Page Roasts, custom domain, and white-label CVs. Cancel anytime in Stripe Billing Portal, backed by our 7-day refund guarantee.",
                   },
                   {
                     q: "How do I get my indie product featured in the directory & stories?",

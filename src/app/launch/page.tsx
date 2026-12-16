@@ -26,6 +26,7 @@ export default async function LaunchKitPage({
     <LaunchKitClient
       isPro={isPro}
       initialTab={pick(params.tab)}
+      initialUrl={pick(params.url)}
       unlocked={pick(params.unlocked)}
       booked={pick(params.booked)}
     />

@@ -55,11 +55,13 @@ const LOCAL_TRACKER_KEY = "ihcv_launch_tracker_v1";
 export function LaunchKitClient({
   isPro = false,
   initialTab = null,
+  initialUrl = null,
   unlocked = null,
   booked = null,
 }: {
   isPro?: boolean;
   initialTab?: string | null;
+  initialUrl?: string | null;
   unlocked?: string | null;
   booked?: string | null;
 }) {
@@ -159,7 +161,7 @@ export function LaunchKitClient({
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
   // Landing Page 5-Second Roast state
-  const [roastUrl, setRoastUrl] = useState("");
+  const [roastUrl, setRoastUrl] = useState(initialUrl || "");
   const [roasting, setRoasting] = useState(false);
   const [roastError, setRoastError] = useState<string | null>(null);
   const [roastReport, setRoastReport] = useState<LandingPageRoastReport | null>(
@@ -1256,6 +1258,44 @@ export function LaunchKitClient({
                       </p>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const md = [
+                        `# Landing Page Roast: ${roastReport.url}`,
+                        `**Clarity Score**: ${roastReport.clarityScore}/100`,
+                        `**Verdict**: ${roastReport.verdict}`,
+                        `**5-Second Take**: ${roastReport.fiveSecondSummary}`,
+                        ``,
+                        `## Hero Rewrites`,
+                        ...roastReport.heroRewrites.map(
+                          (r, i) => `${i + 1}. [${r.angle}] **${r.headline}** — ${r.subheadline}`
+                        ),
+                        ``,
+                        `## Trust Gaps`,
+                        ...roastReport.trustGaps.map(
+                          (g) => `- [${g.severity.toUpperCase()}] ${g.issue} -> ${g.fix}`
+                        ),
+                        ``,
+                        `## Pricing Advice`,
+                        roastReport.pricingAdvice,
+                        ``,
+                        `## Top 3 Quick Wins`,
+                        ...roastReport.quickWins.map((w, i) => `${i + 1}. ${w}`),
+                      ].join("\n");
+                      await navigator.clipboard.writeText(md);
+                      setCopiedKey("roast-md");
+                      setTimeout(() => setCopiedKey(null), 1800);
+                    }}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-700 hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"
+                  >
+                    {copiedKey === "roast-md" ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{isZh ? "复制 Markdown 报告" : "Copy Markdown"}</span>
+                  </button>
                 </div>
 
                 {/* 5 Detected Conversion Signals */}
