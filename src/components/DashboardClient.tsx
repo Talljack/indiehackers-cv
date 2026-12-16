@@ -4895,19 +4895,19 @@ export function DashboardClient() {
                   )}
                 </div>
 
-                {/* $0 Ship Mode + Context-Aware AI Agent Drawer + Zero-DM Cross-Promo */}
+                {/* $0 Ship Mode + Context-Aware AI Agent Drawer */}
                 <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-12">
                   <div className="flex flex-col justify-between gap-4 border-b border-white/[0.06] pb-4 sm:flex-row sm:items-center">
                     <div>
                       <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                         {isZh
-                          ? "增长驾驶舱 · $0 交付模式 / AI 诊断 / 零私信认证互推"
-                          : "Growth Controls · $0 Ship Mode / AI Diagnosis / Cross-Promo"}
+                          ? "增长驾驶舱 · $0 交付模式 / AI 诊断"
+                          : "Growth Controls · $0 Ship Mode & AI Diagnosis"}
                       </h3>
                       <p className="mt-1 text-xs text-zinc-400">
                         {isZh
                           ? "按当前阶段一键切换履历展示重点，或用宽屏 AI Agent 直接诊断本周获客动作。"
-                          : "Tailor your CV for $0 shipping or $100+ verified cross-promo, or run a context-aware AI growth diagnosis."}
+                          : "Tailor your CV for $0 shipping mode or run a context-aware AI growth diagnosis."}
                       </p>
                     </div>
                     <button
@@ -4922,7 +4922,7 @@ export function DashboardClient() {
                     </button>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <div className="mt-4">
                     {/* $0 Ship-Streak Mode Toggle */}
                     <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
                       <div className="flex items-center justify-between gap-3">
@@ -4932,8 +4932,8 @@ export function DashboardClient() {
                           </div>
                           <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                             {isZh
-                              ? "开启后公开 CV 页隐藏 $0 MRR，改为置顶展示连续交付周数、作品集与 Waitlist 预约名单。"
-                              : "Hides $0 MRR on your public CV and highlights your shipping streak, portfolio, and early-access waitlist."}
+                              ? "开启后公开 CV 页隐藏 $0 MRR，改为置顶展示连续交付周数与作品集。"
+                              : "Hides $0 MRR on your public CV and highlights your shipping streak and portfolio."}
                           </p>
                         </div>
                         <input
@@ -4949,148 +4949,6 @@ export function DashboardClient() {
                           className="h-4 w-4 shrink-0 accent-cyan-400"
                         />
                       </div>
-                    </div>
-
-                    {/* Zero-DM Verified Cross-Promo */}
-                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2 text-xs font-bold text-zinc-100">
-                            <span>
-                              {isZh ? "🤝 零私信认证互推（DoFollow）" : "🤝 Zero-DM Cross-Promo (DoFollow)"}
-                            </span>
-                            {!crossPromoEligible && (
-                              <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] text-amber-300">
-                                {isZh ? "验真 ≥ $100 或 Pro" : "Verified >= $100 or Pro"}
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-                            {isZh
-                              ? "不走站内私信，留 X 账号或邮箱外链，与同量级验真开发者互换友链/周刊推荐位。"
-                              : "No in-app spam DMs — list your X handle or email and showcase DoFollow indie partners."}
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={crossPromoEnabled}
-                          disabled={prefsSaving || !crossPromoEligible}
-                          onChange={(e) => {
-                            const next = e.target.checked;
-                            setCrossPromoEnabled(next);
-                            void handleSaveProfilePreferences({
-                              crossPromoEnabled: next,
-                              crossPromoContact,
-                              crossPromoPartners,
-                            });
-                          }}
-                          aria-label={isZh ? "开启认证互推" : "Enable Cross-Promo"}
-                          className="h-4 w-4 shrink-0 accent-cyan-400 disabled:opacity-40"
-                        />
-                      </div>
-
-                      {crossPromoEnabled && crossPromoEligible && (
-                        <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3">
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={crossPromoContact}
-                              onChange={(e) => setCrossPromoContact(e.target.value)}
-                              placeholder={
-                                isZh ? "互推联系 X @handle 或邮箱" : "X @handle or email for swaps"
-                              }
-                              className="h-8 min-w-0 flex-1 rounded-lg border border-white/10 bg-black/50 px-2.5 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:border-cyan-400/50 focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              disabled={prefsSaving}
-                              onClick={() =>
-                                void handleSaveProfilePreferences({
-                                  crossPromoEnabled: true,
-                                  crossPromoContact,
-                                  crossPromoPartners,
-                                })
-                              }
-                              className="h-8 rounded-lg bg-cyan-400/20 px-3 font-mono text-[10px] font-semibold text-cyan-300 hover:bg-cyan-400/30"
-                            >
-                              {isZh ? "保存" : "Save"}
-                            </button>
-                          </div>
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={newPartnerName}
-                              onChange={(e) => setNewPartnerName(e.target.value)}
-                              placeholder={isZh ? "互推伙伴产品名" : "Partner product"}
-                              className="h-8 w-32 rounded-lg border border-white/10 bg-black/50 px-2 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none"
-                            />
-                            <input
-                              type="url"
-                              value={newPartnerUrl}
-                              onChange={(e) => setNewPartnerUrl(e.target.value)}
-                              placeholder="https://partner.com"
-                              className="h-8 min-w-0 flex-1 rounded-lg border border-white/10 bg-black/50 px-2 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              disabled={prefsSaving || !newPartnerName.trim() || !newPartnerUrl.trim()}
-                              onClick={() => {
-                                const next = [
-                                  ...crossPromoPartners,
-                                  {
-                                    username: newPartnerName
-                                      .trim()
-                                      .toLowerCase()
-                                      .replace(/[^a-z0-9]/g, "")
-                                      .slice(0, 20) || "partner",
-                                    name: newPartnerName.trim(),
-                                    url: newPartnerUrl.trim(),
-                                  },
-                                ].slice(0, 6);
-                                setCrossPromoPartners(next);
-                                setNewPartnerName("");
-                                setNewPartnerUrl("");
-                                void handleSaveProfilePreferences({
-                                  crossPromoEnabled: true,
-                                  crossPromoContact,
-                                  crossPromoPartners: next,
-                                });
-                              }}
-                              className="h-8 rounded-lg border border-white/10 bg-white/5 px-2.5 font-mono text-[10px] font-semibold text-zinc-200 hover:bg-white/10 disabled:opacity-40"
-                            >
-                              +
-                            </button>
-                          </div>
-                          {crossPromoPartners.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                              {crossPromoPartners.map((p, idx) => (
-                                <span
-                                  key={`${p.url}-${idx}`}
-                                  className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] text-cyan-200"
-                                >
-                                  {p.name}
-                                  <button
-                                    type="button"
-                                    aria-label="Remove partner"
-                                    onClick={() => {
-                                      const next = crossPromoPartners.filter((_, i) => i !== idx);
-                                      setCrossPromoPartners(next);
-                                      void handleSaveProfilePreferences({
-                                        crossPromoEnabled: true,
-                                        crossPromoContact,
-                                        crossPromoPartners: next,
-                                      });
-                                    }}
-                                    className="text-cyan-400 hover:text-white"
-                                  >
-                                    ×
-                                  </button>
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
                     </div>
                   </div>
                   {prefsMsg && (

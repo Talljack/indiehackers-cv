@@ -7,8 +7,18 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 export const maxDuration = 45;
 
+const GUEST_ROAST_DAILY = 1;
 const FREE_ROAST_DAILY = 2;
 const dailyRoastUsage = new Map<string, number>();
+
+function getClientIp(request: Request): string {
+  const fwd = request.headers.get("x-forwarded-for");
+  if (fwd) {
+    const first = fwd.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
 
 const RoastRequestSchema = z.object({
   url: z.string().trim().min(4).max(300),
@@ -256,21 +266,37 @@ function buildFallbackReport(
 export async function POST(request: Request) {
   const supabase = await createServerSupabase();
   const { data: auth } = (await supabase?.auth.getUser()) ?? { data: null };
-  if (!auth?.user) {
-    return NextResponse.json(
-      { error: "Please sign in to run a landing page roast." },
-      { status: 401 }
-    );
+  const today = new Date().toISOString().slice(0, 10);
+
+  let isPro = false;
+  let usageKey = "";
+  let dailyLimit = GUEST_ROAST_DAILY;
+
+  if (auth?.user) {
+    const [viewerPlan, isAdmin] = await Promise.all([
+      getViewerPlan(),
+      Promise.resolve(isAdminEmail(auth.user.email)),
+    ]);
+    isPro = viewerPlan === "pro" || viewerPlan === "lifetime" || isAdmin;
+    usageKey = `u:${auth.user.id}:${today}`;
+    dailyLimit = FREE_ROAST_DAILY;
+  } else {
+    usageKey = `ip:${getClientIp(request)}:${today}`;
+    dailyLimit = GUEST_ROAST_DAILY;
   }
 
-  const [viewerPlan, isAdmin] = await Promise.all([
-    getViewerPlan(),
-    Promise.resolve(isAdminEmail(auth.user.email)),
-  ]);
-  const isPro = viewerPlan === "pro" || viewerPlan === "lifetime" || isAdmin;
-  const todayKey = `${auth.user.id}:${new Date().toISOString().slice(0, 10)}`;
-  const used = dailyRoastUsage.get(todayKey) || 0;
-  if (!isPro && used >= FREE_ROAST_DAILY) {
+  const used = dailyRoastUsage.get(usageKey) || 0;
+  if (!isPro && used >= dailyLimit) {
+    if (!auth?.user) {
+      return NextResponse.json(
+        {
+          error:
+            "今日免登录体检次数已用完（1/1），免费登录后每天可再测 2 次！",
+          requiresAuth: true,
+        },
+        { status: 401 }
+      );
+    }
     return NextResponse.json(
       {
         error:
@@ -337,7 +363,7 @@ export async function POST(request: Request) {
   }
 
   if (!isPro) {
-    dailyRoastUsage.set(todayKey, used + 1);
+    dailyRoastUsage.set(usageKey, used + 1);
   }
 
   const snap = extractPageSnapshot(html);
