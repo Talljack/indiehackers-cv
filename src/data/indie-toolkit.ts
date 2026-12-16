@@ -438,8 +438,8 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       {
         id: "sc-3",
         title: {
-          en: "Publish your verified Proof-of-Work CV & ship weekly Friday Digests",
-          zh: "把所有已发版作品沉淀到个人 CV，坚持每周五发 Build in Public 战报",
+          en: "Publish your verified Proof-of-Work CV & share weekly Build-in-Public updates",
+          zh: "把所有已发版作品沉淀到个人 CV，持续用 Build in Public 记录真实进展",
         },
         tip: {
           en: "A verified portfolio attracts sponsors, acquirers, and high-ticket consulting.",
@@ -458,8 +458,8 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
           en: "Clean Stripe metrics, low support overhead & clear docs maximize exit multiple.",
           zh: "低客服负担 + 清晰文档 + 可验证收入曲线，决定你的项目能不能卖出高倍数。",
         },
-        actionHref: "/for-sale",
-        actionLabel: { en: "For-Sale Room", zh: "看尽调市场" },
+        actionHref: "/stories",
+        actionLabel: { en: "Read Growth Cases", zh: "看增长复盘案例" },
       },
     ],
   },

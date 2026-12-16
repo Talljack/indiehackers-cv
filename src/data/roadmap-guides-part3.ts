@@ -108,7 +108,7 @@ export const ROADMAP_GUIDES_PART_3: RoadmapGuide[] = [
         },
         bullets: [
           { zh: "① 直击痛点的一句话大标题（直接借用你在差评里挖到的用户原话）", en: "1) Pain-point headline using exact words from user reviews" },
-          { zh: "② 1 张清晰的产品原型图 / 30 秒交互 GIF（用多平台宣传图工坊或 Figma 快速出图）", en: "2) 1 crisp product mockup or 30s GIF preview" },
+          { zh: "② 1 张清晰的产品原型图 / 30 秒交互 GIF（用真实录屏或 Figma 快速出图）", en: "2) 1 crisp product mockup or 30s GIF preview" },
           { zh: "③ 3 条核心卖点 + 透明的早鸟价格锚点（如「正式版 $29，前 20 名早鸟 $9 买断」）", en: "3) 3 concrete benefits + transparent early-bird pricing" },
           { zh: "④ 邮箱预约输入框（或直接挂一条 Stripe Payment Link 收早鸟预售，不开发完自动全额退）", en: "4) Email capture box or a live Stripe Payment Link for early-bird pre-orders" },
         ],
@@ -148,7 +148,7 @@ export const ROADMAP_GUIDES_PART_3: RoadmapGuide[] = [
       { zh: "48 小时内上线了带清晰定价与留资/预售入口的验证页", en: "48-hour validation page live with clear CTA" },
       { zh: "导入了至少 150+ 精准社区访客并记录真实转化率", en: "Drove 150+ targeted visitors and logged conversion rate" },
     ],
-    relatedAction: { href: "/launch", label: { zh: "去多平台宣传图工坊制作验证页首图", en: "Create Landing Page Hero Card" } },
+    relatedAction: { href: "/launch?tab=roast", label: { zh: "上线后立刻跑一次 5 秒落地页体检", en: "Run a 5-Second Page Roast" } },
   },
   {
     slug: "indie-ui-design-craft",

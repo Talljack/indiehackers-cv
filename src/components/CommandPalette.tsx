@@ -955,8 +955,8 @@ export function CommandPalette() {
                 <Compass className="h-3.5 w-3.5 text-emerald-500" />
                 <span>
                   {isZh
-                    ? "打开独立开发工具箱（Lv.1–Lv.6 路线图 / 渠道 / 收款 / AI 控本）"
-                    : "Open Indie Toolkit (Lv.1–Lv.6 Roadmap / Channels / Payments / AI Cost)"}
+                    ? "打开独立开发工具箱（路线图 / 落地页体检 / 6 平台文案 / 工具栈）"
+                    : "Open Indie Toolkit (Roadmap / Page Roast / 6-Platform Copy / Stack)"}
                 </span>
               </button>
               <button
@@ -979,8 +979,8 @@ export function CommandPalette() {
                 <User className="h-3.5 w-3.5 text-indigo-500" />
                 <span>
                   {isZh
-                    ? "打开工作台 · CV / 周五战报 / 产品管理"
-                    : "Open Studio · CV, Friday Digest & Products"}
+                    ? "打开工作台 · 个人 CV / 收入验真 / 产品管理"
+                    : "Open Studio · CV, MRR Verification & Products"}
                 </span>
               </button>
               <button

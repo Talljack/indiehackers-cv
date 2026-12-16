@@ -42,7 +42,7 @@ import { cn } from "@/lib/utils";
 
 const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";
 
-type TabKey = "roadmap" | "stack" | "directories" | "copy";
+type TabKey = "roadmap" | "stack" | "directories" | "copy" | "roast";
 
 interface TaskQuickAction {
   tab?: TabKey;
@@ -56,7 +56,7 @@ const DEFAULT_TASK_ACTIONS: Record<string, TaskQuickAction> = {
   "val-1": { href: "/#directory", labelZh: "逛赚钱项目库", labelEn: "Browse Projects" },
   "val-2": { tab: "stack", labelZh: "看 9 大渠道详解", labelEn: "Channel Playbook" },
   "val-3": { href: "https://www.reddit.com/r/SaaS/", external: true, labelZh: "去 r/SaaS 挖痛点", labelEn: "Mine r/SaaS" },
-  "val-4": { href: "/dashboard", labelZh: "开启早鸟预约页", labelEn: "Launch Waitlist" },
+  "val-4": { tab: "roast", labelZh: "跑 5 秒落地页体检", labelEn: "Run 5s Page Roast" },
   "bld-1": { tab: "stack", labelZh: "看主力工具栈", labelEn: "View Stack" },
   "bld-2": { href: "https://ui.shadcn.com", external: true, labelZh: "打开 shadcn/ui", labelEn: "Open shadcn/ui" },
   "bld-3": { tab: "stack", labelZh: "看好用 Agent Skills", labelEn: "Browse Skills" },
@@ -66,16 +66,16 @@ const DEFAULT_TASK_ACTIONS: Record<string, TaskQuickAction> = {
   "mon-3": { href: "/dashboard", labelZh: "参考工作台合规项", labelEn: "Check Studio" },
   "mon-4": { href: "https://dashboard.stripe.com/webhooks", external: true, labelZh: "Stripe Webhooks", labelEn: "Stripe Webhooks" },
   "ln-1": { tab: "stack", labelZh: "看冷启动渠道打法", labelEn: "Cold-Start Guide" },
-  "ln-2": { href: "https://search.google.com/search-console", external: true, labelZh: "打开 Search Console", labelEn: "Open GSC" },
+  "ln-2": { tab: "roast", labelZh: "去跑 5 秒落地页体检", labelEn: "Run 5s Page Roast" },
   "ln-3": { tab: "directories", labelZh: "去 60+ 导航站打卡", labelEn: "Open 60+ List" },
   "ln-4": { tab: "copy", labelZh: "生成 6 平台首发文案", labelEn: "Generate 6-Platform Copy" },
   "gr-1": { tab: "stack", labelZh: "看 SEO / ASO 指南", labelEn: "SEO & ASO Guide" },
   "gr-2": { tab: "stack", labelZh: "看 iOS 实战与提审", labelEn: "iOS Playbook" },
   "gr-3": { tab: "stack", labelZh: "看 AI 控本 5 铁律", labelEn: "AI Cost Rules" },
-  "gr-4": { href: "/dashboard", labelZh: "打开周五自动战报机", labelEn: "Friday Digest" },
+  "gr-4": { tab: "copy", labelZh: "生成周期更新文案", labelEn: "Draft Update Copy" },
   "sc-1": { tab: "stack", labelZh: "看 24/7 监控与风控", labelEn: "Ops & Risk Guide" },
   "sc-2": { href: "/dashboard", labelZh: "同步 Stripe 验真 CV", labelEn: "Verify MRR CV" },
-  "sc-3": { href: "/dashboard", labelZh: "去生成名片与战报", labelEn: "Open Maker Studio" },
+  "sc-3": { href: "/dashboard", labelZh: "完善验真 CV 与徽章", labelEn: "Open Maker Studio" },
   "sc-4": { href: "/stories", labelZh: "看增长复盘案例", labelEn: "Read Growth Stories" },
 };
 
@@ -151,6 +151,17 @@ export function IndieRoadmapPanel({
   const doneCount = checkedIds.length;
   const pct = totalTasks > 0 ? Math.round((doneCount / totalTasks) * 100) : 0;
 
+  const nextGuideHref = useMemo(() => {
+    for (const stage of ROADMAP_STAGES) {
+      for (const task of stage.tasks) {
+        if (!checkedIds.includes(task.id)) {
+          return `/launch/guides/${getGuideSlugForTask(task.id)}`;
+        }
+      }
+    }
+    return "/launch/guides/find-profitable-indie-niches";
+  }, [checkedIds]);
+
   const currentRank = useMemo(() => {
     if (pct >= 90) return isZh ? "Lv.6 独立老手" : "Lv.6 Indie Veteran";
     if (pct >= 72) return isZh ? "Lv.5 增长复利期" : "Lv.5 Compounding";
@@ -178,17 +189,29 @@ export function IndieRoadmapPanel({
             </div>
             <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
               {isZh
-                ? "每完成一步打勾，自动保存在本地浏览器。走完这 6 阶段就能独立完成从想法到收美金、持续增长与退出的全闭环。"
-                : "Check off each milestone as you go (saved locally). Complete all 6 stages to go from idea to USD revenue, compounding growth, and exit."}
+                ? "每完成一步打勾，本地即时保存，登录后自动同步云端。走完这 6 阶段就能独立完成从想法到收美金、持续增长与退出的全闭环。"
+                : "Check off each milestone as you go (saved locally & synced to your account when signed in). Complete all 6 stages to go from idea to USD revenue, compounding growth, and exit."}
             </p>
           </div>
           <div className="flex items-center gap-3">
             <Link
-              href="/launch/guides/find-profitable-indie-niches"
+              href={nextGuideHref}
               className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-400"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span>{isZh ? "从第 1 课开始学" : "Start Lesson 1"}</span>
+              <span>
+                {doneCount === 0
+                  ? isZh
+                    ? "从第 1 课开始学"
+                    : "Start Lesson 1"
+                  : doneCount < totalTasks
+                    ? isZh
+                      ? "继续下一课"
+                      : "Continue Next Lesson"
+                    : isZh
+                      ? "回看第 1 课"
+                      : "Review Lesson 1"}
+              </span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
             <div className="font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400">

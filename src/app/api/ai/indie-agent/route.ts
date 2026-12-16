@@ -197,23 +197,23 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
         "indiehackers.cv 定价 pricing free pro lifetime 终身 会员 权益 区别 差别 价格 5/mo 29/yr 39 自定义域名 custom domain 主题 terminal paper 联网 research",
       snippet:
         locale === "zh"
-          ? "[indiehackers.cv Platform | /pricing] Free 免费版含：个人履历页（Minimal 主题，Terminal/Paper 可免费预览）、3 篇旗舰完整故事、24 节教程全部正文 + Lv.1–2 模板、前 20 个首发目录、每日 10 次 Agent 提问（免登录可试 2 次）。Pro（$5/月 或 $29/年）与当前开放购买的 $39 早鸟终身版（一次性买断，无续费）解锁：全部付费案例与 Lv.3–6 实战模板、全部 60+ 首发目录与无限 AI 文案/外链检测、无限次 Agent + 实时联网 Research、Terminal/Paper 主题保存与自定义域名。"
-          : "[indiehackers.cv Platform | /pricing] Free includes Minimal theme (Terminal/Paper previewable), 3 flagship stories, all 24 guide readings + Lv.1-2 templates, top 20 launch directories, and 10 Agent queries/day (2 guest trials). Pro ($5/mo or $29/yr) and the currently available $39 Early-Bird Lifetime (one-time payment) unlock all stories, Lv.3-6 templates, 60+ directories, unlimited Agent + Live Web Research, Terminal/Paper themes, and custom domains.",
+          ? "[indiehackers.cv Platform | /pricing] Free 免费版含：个人履历页（Minimal 主题，Terminal/Paper 可免费预览）、3 篇旗舰完整故事、24 节教程全部正文 + Lv.1–2 模板、前 20 个首发目录、每日 1 次免登录/3 次登录落地页 5 秒体检、每日 10 次 Agent 提问（免登录可试 2 次）。Pro（$5/月 或 $29/年）与当前开放购买的 $39 早鸟终身版（一次性买断，无续费）解锁：全部付费案例与 Lv.3–6 实战模板、全部 60+ 首发目录与无限次 AI 首发文案/落地页体检、无限次 Agent + 实时联网 Research、Terminal/Paper 主题保存与自定义域名。"
+          : "[indiehackers.cv Platform | /pricing] Free includes Minimal theme (Terminal/Paper previewable), 3 flagship stories, all 24 guide readings + Lv.1-2 templates, top 20 launch directories, 1 guest / 3 signed-in Landing Page Roasts/day, and 10 Agent queries/day (2 guest trials). Pro ($5/mo or $29/yr) and the currently available $39 Early-Bird Lifetime (one-time payment) unlock all stories, Lv.3-6 templates, 60+ directories, unlimited Launch Copy & Page Roasts, unlimited Agent + Live Web Research, Terminal/Paper themes, and custom domains.",
     },
     {
-      id: "platform:for-sale-ship",
+      id: "platform:launch-roast-copy",
       title:
         locale === "zh"
-          ? "Micro-SaaS 挂牌出售、买家订阅提醒与周五战报"
-          : "Micro-SaaS For-Sale Marketplace, Deal Alerts & Friday Ship Feed",
-      badge: locale === "zh" ? "平台功能" : "Platform",
-      href: "/for-sale",
+          ? "落地页 5 秒毒舌体检、一键 6 平台首发文案与 60+ 导航站清单"
+          : "5-Second Landing Page Roast, 1-Click 6-Platform Launch Copy & 60+ Directories",
+      badge: locale === "zh" ? "冷启动工具" : "Launch Tools",
+      href: "/launch?tab=roast",
       searchText:
-        "indiehackers.cv 出售 挂牌 卖掉 收购 for-sale deal alerts 买家 提醒 周五战报 friday ship feed streak 预约名单 waitlist",
+        "indiehackers.cv 落地页 体检 诊断 为什么没人付费 转化率 roast landing page conversion 5秒测试 hero 重写 信任赤字 定价建议 首发文案 冷启动 一键抓取 auto-fill 6平台 show hn reddit product hunt v2ex 即刻 小红书 导航站 目录 directories",
       snippet:
         locale === "zh"
-          ? "[indiehackers.cv Platform | /for-sale] 开发者可在 /dashboard 把产品标记为 For Sale 并填写期望售价与 Verified MRR，自动展示在 /for-sale 交易大厅；买家可订阅 Deal Alerts 获取新挂牌提醒。另支持 Building 中产品开启 Waitlist 收集邮箱、每周发布周五战报（Ship Feed）累积连更 Streak 与海报分享。"
-          : "[indiehackers.cv Platform | /for-sale] Founders can list products For Sale from /dashboard with Verified MRR to appear on /for-sale; buyers can subscribe to Deal Alerts. Also includes Building MVP Waitlists and Friday Ship Feed streaks.",
+          ? "[indiehackers.cv Platform | /launch?tab=roast] 针对 $0→$1 新手内置三大冷启动工具：(1) 落地页 5 秒毒舌体检（/launch?tab=roast）：粘贴产品网址即可抓取首屏与定价文案，输出 5 秒测试评分、3 组重写 Hero 标题、信任赤字检查、定价建议并支持一键复制 Markdown（免登录可试 1 次/天，登录 3 次/天，Pro 无限次）；(2) 一键 6 平台首发文案（/launch?tab=copy）：粘贴网址自动抓取填写产品信息，生成 Show HN、Reddit、Product Hunt、X、V2EX、即刻防封号文案；(3) 60+ 高权重免费导航站打卡清单（/launch?tab=directories）。"
+          : "[indiehackers.cv Platform | /launch?tab=roast] Built-in $0->$1 cold-start tools: (1) 5-Second Landing Page Roast (/launch?tab=roast) scrapes your URL and outputs a 5-second clarity score, 3 Hero rewrites, trust-gap checklist, pricing advice & Markdown export (1 free guest roast/day, 3/day signed-in, unlimited Pro); (2) 1-Click 6-Platform Launch Copy (/launch?tab=copy) auto-fills from your URL and writes native Show HN, Reddit, Product Hunt, X, V2EX & Jike posts; (3) 60+ high-DR free launch directories checklist (/launch?tab=directories).",
     },
   ];
   for (const pd of platformDocs) {

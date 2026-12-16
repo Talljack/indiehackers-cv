@@ -214,8 +214,8 @@ Description:
     taskIds: ["gr-4"],
     readTimeMin: 5,
     title: {
-      zh: "把一次性访客变成回头客：周五自动战报机 + Newsletter 留存飞轮",
-      en: "Turn One-Time Visitors Into Repeat Fans: Friday Digests & Newsletter Loop",
+      zh: "把一次性访客变成回头客：每周公开复盘 + 邮件留存飞轮",
+      en: "Turn One-Time Visitors Into Repeat Fans: Weekly Build-in-Public & Email Loop",
     },
     subtitle: {
       zh: "95% 第一次点进你网站的访客不会当场付费。留住邮箱 + 每周五稳定输出真实进展，是你最低成本的二次转化引擎。",
@@ -234,11 +234,11 @@ Description:
       {
         heading: { zh: "每周五 10 分钟「高互动 Build in Public 战报」公式", en: "The 10-Minute Friday Build-in-Public Formula" },
         body: {
-          zh: "用本站工作台的「周五自动战报机」拉取你本周的 GitHub 提交与真实 MRR，按固定 3 段发在 X / 即刻 + 邮件周报：",
-          en: "Pull your weekly GitHub commits & verified MRR in Studio and post this 3-part format every Friday:",
+          zh: "结合工作台同步好的 GitHub 提交与真实 MRR 数据，每周五花 10 分钟按固定 3 段发在 X / 即刻 + 邮件周报：",
+          en: "Use your synced GitHub commits & verified MRR from Studio to post this 3-part format every Friday:",
         },
         bullets: [
-          { zh: "① 本周上线了哪 1–2 个具体功能（带真实截图或 16:9 / 3:4 战报海报）", en: "1) 1–2 concrete features shipped (with screenshot or 16:9 / 3:4 digest poster)" },
+          { zh: "① 本周上线了哪 1–2 个具体功能（带真实产品截图或 15 秒录屏）", en: "1) 1–2 concrete features shipped (with a real screenshot or 15s clip)" },
           { zh: "② 真实数字透明汇报（哪怕只是「本周新增 12 个注册、首笔 $9 入账」，真实比吹牛更有感染力）", en: "2) Honest numbers (even '+12 signups & first $9 sale' outperforms hype)" },
           { zh: "③ 1 条本周踩到的坑或下周计划 + 1 个轻量互动问题", en: "3) 1 honest lesson learned + next week's focus" },
         ],
@@ -280,7 +280,7 @@ Live link: https://yourdomain.com`,
       { zh: "首页或页脚已挂好邮箱订阅框（Newsletter Capture）", en: "Newsletter capture box live on homepage or footer" },
       { zh: "已连续发布至少 4 周真实数据战报", en: "Published 4 consecutive weekly progress digests" },
     ],
-    relatedAction: { href: "/dashboard", label: { zh: "打开工作台一键生成周五战报海报", en: "Open Friday Digest Generator" } },
+    relatedAction: { href: "/dashboard", label: { zh: "打开工作台同步真实 MRR 与作品数据", en: "Open Studio to Sync Live Metrics" } },
   },
   {
     slug: "verified-cv-portfolio-moat",
@@ -375,7 +375,7 @@ Live link: https://yourdomain.com`,
           en: "Hit a milestone? Run this exact 3-step loop:",
         },
         bullets: [
-          { zh: "① 1 分钟出图：打开本站「多平台宣传图工坊」→ 选「X 收入/里程碑战报」模板，把真实数字做成大号视觉冲击卡片", en: "1) Generate a bold Milestone Card in Poster Studio with your real metric" },
+          { zh: "① 1 分钟亮证据：在工作台刷新你的 Verified MRR 曲线与 GitHub 动态徽章，截取真实数据截图作为配图", en: "1) Refresh your Verified MRR curve & live SVG badge in Studio and screenshot the real numbers" },
           { zh: "② 写一篇「干货复盘」而不是纯炫耀：拆解「花了多久、做对了哪 2 件事、踩了哪 1 个大坑、流量来源占比」，发到 X / 即刻 / V2EX / 小红书，并投稿收录到本站案例库", en: "2) Write a candid teardown (timeline, 2 wins, 1 mistake, traffic breakdown) and submit it to our Stories library" },
           { zh: "③ 月度渠道审计：看 Vercel Analytics / Stripe 来源，把 80% 推广精力全押在 ROI 最高的前 1–2 个渠道，果断砍掉零转化的无效渠道", en: "3) Monthly channel audit: put 80% of energy into your top 1–2 converting channels and cut the rest" },
         ],
@@ -410,9 +410,9 @@ Full story & live product: https://indiehackers.cv/yourname`,
       },
     ],
     passChecklist: [
-      { zh: "已用「多平台宣传图工坊」制作并发布至少 1 次数据里程碑复盘", en: "Published at least 1 data-backed milestone teardown with visual card" },
+      { zh: "已发布至少 1 次带真实收入/用户数据的里程碑复盘帖", en: "Published at least 1 data-backed milestone teardown post" },
       { zh: "已完成月度流量复盘，明确砍掉低效渠道、聚焦前 2 名主渠道", en: "Completed monthly channel audit and focused on top 2 channels" },
     ],
-    relatedAction: { href: "/launch", label: { zh: "去宣传图工坊做里程碑数据战报图", en: "Create Milestone Poster" } },
+    relatedAction: { href: "/launch?tab=copy", label: { zh: "去 6 平台文案工具起草里程碑复盘", en: "Draft Milestone Copy in Launch Kit" } },
   },
 ];
