@@ -32,7 +32,7 @@ import { NewsletterCard } from "@/components/NewsletterCard";
 import { ProductIcon } from "@/components/ProductIcon";
 
 type DirectoryMode = "projects" | "leaderboard" | "makers";
-type ProjectMrrFilter = "all" | "verified" | "1k_5k" | "5k_20k" | "20k_plus" | "exits" | "ai" | "saved";
+type ProjectMrrFilter = "all" | "verified" | "under_2k" | "1k_5k" | "5k_20k" | "20k_plus" | "exits" | "ai" | "saved";
 type AcquisitionChannel = "all" | "seo" | "x_social" | "ph_community" | "ecosystem" | "aso";
 type FilterMode = "all" | "verified" | "curated" | "exits" | "hire";
 
@@ -356,6 +356,9 @@ export function HomeClient({
     const q = searchQuery.trim().toLowerCase();
     return allProjects.filter(({ product, maker, channels }) => {
       if (channelFilter !== "all" && !channels.includes(channelFilter)) {
+        return false;
+      }
+      if (projectFilter === "under_2k" && product.mrr > 2000) {
         return false;
       }
       if (projectFilter === "1k_5k" && (product.mrr < 1000 || product.mrr > 5000)) {
@@ -856,6 +859,7 @@ export function HomeClient({
                         ],
                       ] as [ProjectMrrFilter, string][])
                     : []),
+                  ["under_2k", isZh ? "新手可抄 <$2k" : "Starter <$2k"],
                   ["1k_5k", "$1k – $5k/mo"],
                   ["5k_20k", "$5k – $20k/mo"],
                   ["20k_plus", "$20k+/mo"],

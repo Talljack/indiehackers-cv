@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Compass,
@@ -11,6 +12,7 @@ import {
   Download,
   ExternalLink,
   FileSpreadsheet,
+  Flame,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -22,6 +24,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import type { LandingPageRoastReport } from "@/app/api/launch/roast/route";
 import {
   LAUNCH_DIRECTORIES,
   type DirectoryRegion,
@@ -35,7 +38,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 type SubmissionStatus = "todo" | "submitted" | "live" | "skipped";
-type LaunchTab = "roadmap" | "stack" | "directories" | "copy";
+type LaunchTab = "roadmap" | "stack" | "directories" | "copy" | "roast";
 
 interface LaunchCopyPack {
   productHuntTagline: string;
@@ -63,7 +66,7 @@ export function LaunchKitClient({
   const { locale } = useI18n();
   const isZh = locale === "zh";
   const tabParam = initialTab as LaunchTab | null;
-  const validTabs: LaunchTab[] = ["roadmap", "stack", "directories", "copy"];
+  const validTabs: LaunchTab[] = ["roadmap", "stack", "directories", "copy", "roast"];
 
   const [tab, setTab] = useState<LaunchTab>(
     tabParam && validTabs.includes(tabParam) ? tabParam : "roadmap"
@@ -150,6 +153,108 @@ export function LaunchKitClient({
   const [copyPack, setCopyPack] = useState<LaunchCopyPack | null>(null);
   const [copyProvider, setCopyProvider] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // 1-click URL Auto-Fill state
+  const [importingUrl, setImportingUrl] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+
+  // Landing Page 5-Second Roast state
+  const [roastUrl, setRoastUrl] = useState("");
+  const [roasting, setRoasting] = useState(false);
+  const [roastError, setRoastError] = useState<string | null>(null);
+  const [roastReport, setRoastReport] = useState<LandingPageRoastReport | null>(
+    null
+  );
+
+  const handleAutoFillFromUrl = async () => {
+    const target = productUrl.trim();
+    if (!target) return;
+    setImportingUrl(true);
+    setImportNotice(null);
+    try {
+      const res = await fetch("/api/import/product", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: target }),
+      });
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent("ihcv:open-auth"));
+        setImportNotice(
+          isZh
+            ? "请先登录后一键抓取落地页自动填充"
+            : "Sign in to auto-fill product info from your URL"
+        );
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || !data.product) {
+        setImportNotice(
+          data.error ||
+            (isZh ? "未能抓取该链接，请检查网址是否可访问" : "Failed to fetch metadata from that URL")
+        );
+        return;
+      }
+      const p = data.product;
+      if (p.name) setProductName(p.name);
+      if (p.url) setProductUrl(p.url);
+      const nextTagline = isZh
+        ? p.tagline?.zh || p.tagline?.en
+        : p.tagline?.en || p.tagline?.zh;
+      if (nextTagline) setTagline(nextTagline);
+      if (!story.trim() && Array.isArray(p.techStack) && p.techStack.length > 0) {
+        setStory(
+          isZh
+            ? `基于 ${p.techStack.join(" / ")} 独立打造，核心解决：${nextTagline || p.name}`
+            : `Built solo with ${p.techStack.join(" / ")} to solve: ${nextTagline || p.name}`
+        );
+      }
+      setImportNotice(
+        isZh
+          ? `✓ 已从 ${p.name} 自动抓取产品名与定位，可直接生成 6 平台文案！`
+          : `✓ Auto-filled from ${p.name} — ready to generate 6-platform launch copy!`
+      );
+    } catch {
+      setImportNotice(isZh ? "抓取超时，请重试" : "Network timeout, please retry");
+    } finally {
+      setImportingUrl(false);
+    }
+  };
+
+  const handleRunRoast = async () => {
+    const target = (roastUrl || productUrl).trim();
+    if (!target) return;
+    setRoasting(true);
+    setRoastError(null);
+    try {
+      const res = await fetch("/api/launch/roast", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: target, locale }),
+      });
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent("ihcv:open-auth"));
+        setRoastError(
+          isZh
+            ? "请先登录再使用落地页 5 秒毒舌体检（免费版每日 2 次）"
+            : "Please sign in to run a 5-second landing page roast (2 free/day)"
+        );
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || !data.report) {
+        setRoastError(
+          data.error ||
+            (isZh ? "体检失败，请检查网址后重试" : "Roast failed, please check the URL")
+        );
+        return;
+      }
+      setRoastReport(data.report as LandingPageRoastReport);
+    } catch {
+      setRoastError(isZh ? "网络异常，请重试" : "Network error, please retry");
+    } finally {
+      setRoasting(false);
+    }
+  };
 
   // Paid DFY / Launch Kit Checkout state
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -460,6 +565,11 @@ export function LaunchKitClient({
               Sparkles,
               isZh ? "首发文案" : "Launch Copy",
             ],
+            [
+              "roast",
+              Flame,
+              isZh ? "落地页体检" : "Page Roast",
+            ],
           ] as const
         ).map(([key, Icon, label]) => (
           <button
@@ -547,7 +657,8 @@ export function LaunchKitClient({
 
       {/* Shared Product Quick Bar (shown on launch execution tabs) */}
       {(tab === "directories" || tab === "copy") && (
-        <div className="mt-4 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+        <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
                 {isZh ? "当前发布产品" : "Active Product"}
@@ -561,14 +672,30 @@ export function LaunchKitClient({
             </div>
             <div>
               <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
-                {isZh ? "官网地址" : "Product URL"}
+                {isZh ? "官网 / App Store 地址" : "Product / App Store URL"}
               </label>
-              <input
-                type="url"
-                value={productUrl}
-                onChange={(e) => setProductUrl(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
-              />
+              <div className="mt-1 flex gap-1.5">
+                <input
+                  type="url"
+                  value={productUrl}
+                  onChange={(e) => setProductUrl(e.target.value)}
+                  className="h-9 min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
+                />
+                <button
+                  type="button"
+                  onClick={handleAutoFillFromUrl}
+                  disabled={importingUrl || !productUrl.trim()}
+                  title={isZh ? "抓取落地页自动填表" : "Auto-fill from URL"}
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
+                >
+                  {importingUrl ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Zap className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isZh ? "抓取" : "Fetch"}</span>
+                </button>
+              </div>
             </div>
             <div>
               <label className="block font-mono text-[10px] font-semibold uppercase text-zinc-500">
@@ -582,6 +709,12 @@ export function LaunchKitClient({
               />
             </div>
           </div>
+          {importNotice && (
+            <p className="mt-2.5 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+              {importNotice}
+            </p>
+          )}
+        </div>
       )}
 
       {/* TAB 1: 60+ High-DR Launch Directories */}
@@ -1021,6 +1154,254 @@ export function LaunchKitClient({
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: $0 -> $1 Landing Page 5-Second Roast */}
+      {tab === "roast" && (
+        <div className="mt-6 space-y-5">
+          <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-600 dark:text-amber-300">
+                  <Flame className="h-3 w-3" />
+                  <span>{isZh ? "$0 → $1 转化诊断" : "$0 → $1 CONVERSION ROAST"}</span>
+                </div>
+                <h2 className="mt-2 text-lg font-extrabold text-zinc-950 dark:text-white">
+                  {isZh
+                    ? "落地页 5 秒毒舌体检：为什么来了流量没人付费？"
+                    : "5-Second Landing Page Roast: Why Visitors Leave Without Paying"}
+                </h2>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  {isZh
+                    ? "输入你的产品落地页网址，自动提取首屏文案与信任信号，输出 3 套可直接照搬的 Hero 重写 + 信任赤字清单 + 冷启动定价建议。"
+                    : "Paste your landing page URL to get a 5-second clarity score, 3 copy-paste Hero rewrites, trust gaps, and cold-start pricing advice."}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+              <input
+                type="url"
+                value={roastUrl || productUrl}
+                onChange={(e) => setRoastUrl(e.target.value)}
+                placeholder="https://yourproduct.com"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={handleRunRoast}
+                disabled={roasting || !(roastUrl || productUrl).trim()}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(52,211,153,0.28)] hover:bg-emerald-300 disabled:opacity-50"
+              >
+                {roasting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Flame className="h-4 w-4" />
+                )}
+                <span>
+                  {roasting
+                    ? isZh
+                      ? "正在抓页面并毒舌分析..."
+                      : "Roasting your page..."
+                    : isZh
+                      ? "开始 5 秒毒舌体检"
+                      : "Roast My Landing Page"}
+                </span>
+              </button>
+            </div>
+
+            {roastError && (
+              <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+                {roastError}
+              </div>
+            )}
+          </div>
+
+          {roastReport && (
+            <div className="space-y-4">
+              {/* Score + Blunt Verdict + Detected Signals */}
+              <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className={cn(
+                        "flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl border font-mono",
+                        roastReport.clarityScore >= 75
+                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-500"
+                          : roastReport.clarityScore >= 55
+                            ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                            : "border-rose-500/40 bg-rose-500/10 text-rose-500"
+                      )}
+                    >
+                      <span className="text-2xl font-extrabold leading-none">
+                        {roastReport.clarityScore}
+                      </span>
+                      <span className="mt-0.5 text-[10px] opacity-75">/ 100</span>
+                    </div>
+                    <div>
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                        {isZh ? "毒舌诊断结论" : "BLUNT VERDICT"}
+                      </div>
+                      <p className="mt-1 text-sm font-bold text-zinc-950 dark:text-white">
+                        {roastReport.verdict}
+                      </p>
+                      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="font-semibold">
+                          {isZh ? "陌生人 5 秒印象：" : "5-sec stranger take: "}
+                        </span>
+                        {roastReport.fiveSecondSummary}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5 Detected Conversion Signals */}
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
+                  {(
+                    [
+                      ["hasPricing", isZh ? "定价露出" : "Pricing"],
+                      ["hasDemoVisual", isZh ? "演示截图/视频" : "Visual Demo"],
+                      ["hasSocialProof", isZh ? "用户背书" : "Social Proof"],
+                      ["hasRefundPolicy", isZh ? "退款保障" : "Refund Guarantee"],
+                      ["hasFaq", isZh ? "常见问题 FAQ" : "FAQ"],
+                    ] as const
+                  ).map(([key, label]) => {
+                    const ok = roastReport.detectedSignals[key];
+                    return (
+                      <span
+                        key={key}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold",
+                          ok
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                        )}
+                      >
+                        <span>{ok ? "✓" : "✕"}</span>
+                        <span>{label}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3 Copy-Paste Hero Rewrites */}
+              <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  {isZh
+                    ? "✨ 3 套直接可抄的首屏 Hero 标题重写"
+                    : "✨ 3 Copy-Paste Hero Rewrites"}
+                </h3>
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  {roastReport.heroRewrites.map((rw, idx) => {
+                    const copyText = `${rw.headline}\n${rw.subheadline}`;
+                    const key = `roast-rw-${idx}`;
+                    return (
+                      <div
+                        key={key}
+                        className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.025]"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                              {rw.angle}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(copyText);
+                                setCopiedKey(key);
+                                setTimeout(() => setCopiedKey(null), 1500);
+                              }}
+                              aria-label="Copy Hero rewrite"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+                            >
+                              {copiedKey === key ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                          <p className="mt-2.5 text-sm font-extrabold leading-snug text-zinc-950 dark:text-white">
+                            {rw.headline}
+                          </p>
+                          <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                            {rw.subheadline}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Trust Gaps + Pricing & Quick Wins */}
+              <div className="grid gap-4 lg:grid-cols-12">
+                <div className="rounded-3xl border border-zinc-200 bg-white p-6 lg:col-span-7 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+                  <h3 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-rose-500">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    <span>{isZh ? "信任赤字与流失漏洞" : "Trust & Conversion Gaps"}</span>
+                  </h3>
+                  <div className="mt-3.5 space-y-2.5">
+                    {roastReport.trustGaps.map((gap, i) => (
+                      <div
+                        key={i}
+                        className="rounded-2xl border border-zinc-200/80 bg-zinc-50/60 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              "rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase",
+                              gap.severity === "high"
+                                ? "bg-rose-500/15 text-rose-600 dark:text-rose-300"
+                                : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                            )}
+                          >
+                            {gap.severity === "high" ? "P0" : "P1"}
+                          </span>
+                          <span className="text-xs font-bold text-zinc-900 dark:text-white">
+                            {gap.issue}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                          → {gap.fix}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4 lg:col-span-5">
+                  <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+                    <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-amber-500">
+                      {isZh ? "💰 冷启动定价建议" : "💰 Cold-Start Pricing Advice"}
+                    </h3>
+                    <p className="mt-2.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                      {roastReport.pricingAdvice}
+                    </p>
+                  </div>
+
+                  <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
+                    <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-500">
+                      {isZh ? "⚡ 今天 30 分钟内必改 3 项" : "⚡ Top 3 Quick Wins Today"}
+                    </h3>
+                    <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                      {roastReport.quickWins.map((win, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="mt-0.5 font-mono text-[11px] font-bold text-emerald-500">
+                            0{idx + 1}
+                          </span>
+                          <span>{win}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>
