@@ -10,26 +10,26 @@ import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   title: {
-    default: "indiehackers.cv — The Proof-of-Work CV for Indie Hackers",
+    default: "indiehackers.cv — Verified Indie Hacker CVs, Playbooks & Launch Toolkit",
     template: "%s · indiehackers.cv",
   },
   description:
-    "Verified Proof-of-Work CV for indie hackers. Verify real Stripe/Creem MRR & GitHub commits, auto-generate weekly build-in-public posters & posts, and list side projects for sale.",
+    "Discover real profitable indie projects with verified MRR, copy first-dollar playbooks, run a 5-second landing page roast, generate 6-platform launch copy, and claim your Proof-of-Work CV.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://indiehackers.cv"
   ),
   openGraph: {
-    title: "indiehackers.cv — Verified Proof-of-Work CV & Weekly Digest for Indie Hackers",
+    title: "indiehackers.cv — Verified Indie Hacker CVs, Playbooks & Launch Toolkit",
     description:
-      "Verify real Stripe MRR & GitHub streak, auto-generate weekly build-in-public posters, and showcase shipped products.",
+      "Browse profitable indie products with verified Stripe/Creem MRR, roast your landing page in 5 seconds, generate 6-platform launch posts, and claim your Proof-of-Work CV.",
     siteName: "indiehackers.cv",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "indiehackers.cv — Verified Proof-of-Work CV & Weekly Digest",
+    title: "indiehackers.cv — Verified Indie Hacker CVs & $0→$1k Launch Toolkit",
     description:
-      "Verify real Stripe MRR & GitHub streak, auto-generate weekly build-in-public posters, and showcase shipped products.",
+      "Real profitable indie projects, 5-second landing page roast, 6-platform launch copy, and verified Proof-of-Work CVs.",
   },
 };
 
