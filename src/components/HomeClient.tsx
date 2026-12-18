@@ -1226,6 +1226,17 @@ export function HomeClient({
                             {isZh ? "热门新品" : "Trending"}
                           </span>
                         )}
+                        {product.users && (
+                          <div
+                            title={product.users}
+                            className="mt-1 inline-flex items-center justify-end gap-1 font-mono text-[10px] text-zinc-500 dark:text-zinc-400"
+                          >
+                            <Users className="h-3 w-3 shrink-0 text-cyan-600/80 dark:text-cyan-400/80" />
+                            <span className="max-w-[116px] truncate">
+                              {product.users}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1475,6 +1486,11 @@ export function HomeClient({
                             >
                               <ProductIcon icon={p.icon} name={p.name} url={p.url} size="xs" />
                               <span>{p.name}</span>
+                              {p.users && (
+                                <span className="hidden font-mono text-[10px] text-zinc-400 lg:inline dark:text-zinc-500">
+                                  · {p.users}
+                                </span>
+                              )}
                             </span>
                           ))}
                         </div>
