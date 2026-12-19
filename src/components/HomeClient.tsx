@@ -440,7 +440,7 @@ export function HomeClient({
         <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-6 sm:pb-16 sm:pt-12 lg:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left: Pitch & Dual-Mode Interactive Command Bar */}
-            <div className="lg:col-span-7">
+            <div className="min-w-0 lg:col-span-7">
               <a
                 href="#directory"
                 className="group inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-700 transition-colors hover:border-emerald-500/50 hover:bg-emerald-500/15 sm:px-3.5 sm:text-xs dark:text-emerald-300"
@@ -618,12 +618,12 @@ export function HomeClient({
               )}
 
               {/* 1-Line Agent Skill Install Strip ($0 -> $1 in Claude Code / Cursor) */}
-              <div className="mt-4 flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
-                <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] sm:text-xs">
+              <div className="mt-4 flex w-full max-w-xl flex-wrap items-center justify-between gap-2 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+                <div className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[11px] sm:text-xs">
                   <Terminal className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                  <span className="truncate text-zinc-700 dark:text-zinc-300">
+                  <code className="min-w-0 truncate text-zinc-700 dark:text-zinc-300">
                     npx skills add Talljack/skills --skill indie-first-dollar
-                  </span>
+                  </code>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
@@ -695,7 +695,7 @@ export function HomeClient({
             </div>
 
             {/* Right: Live Interactive Bento Preview Card */}
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <div className="animate-float-subtle relative">
                 <div className="pointer-events-none absolute -inset-3 rounded-[32px] bg-gradient-to-tr from-emerald-500/20 via-transparent to-cyan-500/20 blur-xl" />
                 <div className="relative rounded-3xl border border-white/15 bg-[#0C0C11]/95 p-5 shadow-2xl shadow-black/80 backdrop-blur-xl">
