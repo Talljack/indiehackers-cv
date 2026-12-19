@@ -9,8 +9,10 @@ import {
   BadgeCheck,
   Bookmark,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
   ExternalLink,
   Flame,
   GitCommitHorizontal,
@@ -19,6 +21,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Terminal,
   TrendingUp,
   Trophy,
   Users,
@@ -159,6 +162,7 @@ export function HomeClient({
   const [roastUrlInput, setRoastUrlInput] = useState("");
   const [heroActionMode, setHeroActionMode] = useState<"roast" | "claim">("roast");
   const [heroCardMode, setHeroCardMode] = useState<"roast" | "revenue">("roast");
+  const [copiedSkillCmd, setCopiedSkillCmd] = useState(false);
   const [peerTier, setPeerTier] = useState<"all" | "zero" | "sub1k" | "1k_10k" | "10k_plus">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [directoryMode, setDirectoryMode] = useState<DirectoryMode>("projects");
@@ -612,6 +616,54 @@ export function HomeClient({
                   </Link>
                 </div>
               )}
+
+              {/* 1-Line Agent Skill Install Strip ($0 -> $1 in Claude Code / Cursor) */}
+              <div className="mt-4 flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+                <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] sm:text-xs">
+                  <Terminal className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                  <span className="truncate text-zinc-700 dark:text-zinc-300">
+                    npx skills add Talljack/indiehackers-cv
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(
+                        "npx skills add Talljack/indiehackers-cv"
+                      );
+                      setCopiedSkillCmd(true);
+                      setTimeout(() => setCopiedSkillCmd(false), 1800);
+                    }}
+                    aria-label={isZh ? "复制 Skill 安装命令" : "Copy Skill install command"}
+                    className="inline-flex h-6 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 font-mono text-[10px] font-semibold text-zinc-700 transition-colors hover:border-emerald-500/50 hover:text-emerald-700 dark:border-white/10 dark:bg-black/40 dark:text-zinc-200 dark:hover:text-emerald-300"
+                  >
+                    {copiedSkillCmd ? (
+                      <Check className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    <span>
+                      {copiedSkillCmd
+                        ? isZh
+                          ? "已复制"
+                          : "Copied"
+                        : isZh
+                          ? "复制 Skill"
+                          : "Copy Skill"}
+                    </span>
+                  </button>
+                  <a
+                    href="/skill.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 font-mono text-[10px] font-medium text-zinc-500 transition-colors hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-300"
+                  >
+                    <span>SKILL.md</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                </div>
+              </div>
 
               {/* Metrics Strip */}
               <div className="mt-6 grid max-w-lg grid-cols-3 gap-4 border-t border-zinc-200 pt-5 sm:mt-8 sm:gap-6 sm:pt-6 dark:border-white/[0.08]">
