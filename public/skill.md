@@ -1,12 +1,6 @@
 ---
 name: indie-first-dollar
-description: >
-  $0 -> $1 indie hacker launch & conversion workflow powered by indiehackers.cv.
-  Use when a developer wants to roast/audit their landing page for conversion leaks,
-  rewrite weak Hero copy directly in code, run a pre-launch SEO/legal checklist,
-  or generate native anti-ban launch posts for V2EX, Jike, Xiaohongshu, X, Show HN, and Reddit.
-  Triggers on: "roast my landing page", "体检落地页", "为什么没人付费", "写首发文案",
-  "准备上线", "冷启动发布", "first dollar", "$0 to $1", "launch checklist".
+description: $0 to $1 indie hacker launch & conversion workflow powered by indiehackers.cv — 5-second landing page roast via live API or local code, direct Hero rewrite, pre-launch SEO/legal red-line check, and 6-platform anti-ban launch copy (V2EX, Jike, Xiaohongshu, X, Show HN, Reddit).
 ---
 
 # Indie First Dollar (`indie-first-dollar`)

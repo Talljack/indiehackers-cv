@@ -622,7 +622,7 @@ export function HomeClient({
                 <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] sm:text-xs">
                   <Terminal className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                   <span className="truncate text-zinc-700 dark:text-zinc-300">
-                    npx skills add Talljack/indiehackers-cv
+                    npx skills add Talljack/skills --skill indie-first-dollar
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -630,7 +630,7 @@ export function HomeClient({
                     type="button"
                     onClick={() => {
                       void navigator.clipboard?.writeText(
-                        "npx skills add Talljack/indiehackers-cv"
+                        "npx skills add Talljack/skills --skill indie-first-dollar"
                       );
                       setCopiedSkillCmd(true);
                       setTimeout(() => setCopiedSkillCmd(false), 1800);
