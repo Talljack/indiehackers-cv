@@ -1204,44 +1204,70 @@ export function LaunchKitClient({
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const md = [
-                        `# Landing Page Roast: ${roastReport.url}`,
-                        `**Clarity Score**: ${roastReport.clarityScore}/100`,
-                        `**Verdict**: ${roastReport.verdict}`,
-                        `**5-Second Take**: ${roastReport.fiveSecondSummary}`,
-                        ``,
-                        `## Hero Rewrites`,
-                        ...roastReport.heroRewrites.map(
-                          (r, i) => `${i + 1}. [${r.angle}] **${r.headline}** — ${r.subheadline}`
-                        ),
-                        ``,
-                        `## Trust Gaps`,
-                        ...roastReport.trustGaps.map(
-                          (g) => `- [${g.severity.toUpperCase()}] ${g.issue} -> ${g.fix}`
-                        ),
-                        ``,
-                        `## Pricing Advice`,
-                        roastReport.pricingAdvice,
-                        ``,
-                        `## Top 3 Quick Wins`,
-                        ...roastReport.quickWins.map((w, i) => `${i + 1}. ${w}`),
-                      ].join("\n");
-                      await navigator.clipboard.writeText(md);
-                      setCopiedKey("roast-md");
-                      setTimeout(() => setCopiedKey(null), 1800);
-                    }}
-                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-700 hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"
-                  >
-                    {copiedKey === "roast-md" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>{isZh ? "复制 Markdown 报告" : "Copy Markdown"}</span>
-                  </button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        let host = roastReport.url;
+                        try {
+                          host = new URL(roastReport.url).hostname.replace(/^www\./, "");
+                        } catch {
+                          // keep raw
+                        }
+                        const shortVerdict = roastReport.verdict.slice(0, 95);
+                        const tweetText = isZh
+                          ? `刚用 indiehackers.cv 测了 ${host} 的落地页，5 秒清晰度拿了 ${roastReport.clarityScore}/100 分。\n\nAI 毒舌诊断：「${shortVerdict}」\n\n免费免登录测测你的落地页：https://indiehackers.cv/launch?tab=roast`
+                          : `Just ran ${host} through the 5-second landing page roast on indiehackers.cv — scored ${roastReport.clarityScore}/100.\n\nBlunt verdict: "${shortVerdict}"\n\nTry roasting yours free (no login): https://indiehackers.cv/launch?tab=roast`;
+                        window.open(
+                          `https://x.com/intent/tweet?text=${encodeURIComponent(tweetText)}`,
+                          "_blank",
+                          "noopener,noreferrer"
+                        );
+                      }}
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-zinc-950 px-3 text-xs font-bold text-white transition-colors hover:bg-zinc-800 dark:bg-emerald-400 dark:text-zinc-950 dark:hover:bg-emerald-300"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>{isZh ? "发 X 晒分" : "Share on X"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const md = [
+                          `# Landing Page Roast: ${roastReport.url}`,
+                          `**Clarity Score**: ${roastReport.clarityScore}/100`,
+                          `**Verdict**: ${roastReport.verdict}`,
+                          `**5-Second Take**: ${roastReport.fiveSecondSummary}`,
+                          ``,
+                          `## Hero Rewrites`,
+                          ...roastReport.heroRewrites.map(
+                            (r, i) => `${i + 1}. [${r.angle}] **${r.headline}** — ${r.subheadline}`
+                          ),
+                          ``,
+                          `## Trust Gaps`,
+                          ...roastReport.trustGaps.map(
+                            (g) => `- [${g.severity.toUpperCase()}] ${g.issue} -> ${g.fix}`
+                          ),
+                          ``,
+                          `## Pricing Advice`,
+                          roastReport.pricingAdvice,
+                          ``,
+                          `## Top 3 Quick Wins`,
+                          ...roastReport.quickWins.map((w, i) => `${i + 1}. ${w}`),
+                        ].join("\n");
+                        await navigator.clipboard.writeText(md);
+                        setCopiedKey("roast-md");
+                        setTimeout(() => setCopiedKey(null), 1800);
+                      }}
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-700 hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"
+                    >
+                      {copiedKey === "roast-md" ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>{isZh ? "复制 Markdown 报告" : "Copy Markdown"}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* 5 Detected Conversion Signals */}
