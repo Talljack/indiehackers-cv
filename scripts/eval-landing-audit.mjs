@@ -66,6 +66,8 @@ const SITES = [
   { id: "28_fathom_en", url: "https://usefathom.com", locale: "en" },
   { id: "29_polar_en", url: "https://polar.sh", locale: "en" },
   { id: "30_vercel_en", url: "https://vercel.com", locale: "en" },
+  { id: "31_talljack_me_zh", url: "https://talljack.me", locale: "zh", expectPageType: "portfolio_blog" },
+  { id: "32_talljack_me_en", url: "https://talljack.me", locale: "en", expectPageType: "portfolio_blog" },
 ];
 
 const CLICHE_RE =
@@ -162,6 +164,15 @@ function evaluate7Judges(item, resStatus, data, latencyMs) {
   // J4: Signal-Fact Grounding (never claim "完全没有社会证明/FAQ" when detectedSignals is true)
   const sig = r.detectedSignals || {};
   const gapIssues = (r.trustGaps || []).map((g) => g.issue || "").join(" ");
+  if (item.expectPageType && r.pageType !== item.expectPageType) {
+    fail("J4_signal_grounding", `pageType=${r.pageType} (expected ${item.expectPageType})`);
+  }
+  if (
+    item.expectPageType === "portfolio_blog" &&
+    /(退款政策|退款保障|refund policy|money-back)/i.test(gapIssues)
+  ) {
+    fail("J4_signal_grounding", "forced SaaS refund policy onto portfolio_blog");
+  }
   if (
     sig.hasSocialProof &&
     /(完全没有(?:社会证明|用户背书|客户)|zero social proof|no social proof at all)/i.test(gapIssues)

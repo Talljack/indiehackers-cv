@@ -25,8 +25,15 @@ const RoastRequestSchema = z.object({
   locale: z.enum(["zh", "en"]).optional(),
 });
 
+export type AuditPageType =
+  | "saas_product"
+  | "portfolio_blog"
+  | "open_source_tool"
+  | "mobile_app";
+
 export interface LandingPageRoastReport {
   url: string;
+  pageType?: AuditPageType;
   clarityScore: number;
   fiveSecondSummary: string;
   verdict: string;
@@ -113,15 +120,33 @@ function extractPageSnapshot(html: string) {
   const bodyText = fullText.slice(0, 3200);
   const fullLower = `${title} ${metaDesc} ${fullText}`.toLowerCase();
 
+  // Strip newsletter / blog-subscribe phrasing so "订阅我的构建日志" doesn't trip paid-pricing detection
+  const pricingScanText = fullLower.replace(
+    /(?:订阅(?:我的|本站|博客|日志|构建日志|更新|周刊|邮件|通讯)|subscribe\s+to\s+(?:my|our|the)?\s*(?:newsletter|blog|updates?|digest))/gi,
+    " "
+  );
+
+  // Count actual media elements rather than guessing from body words like "截图"
+  const imgMatches = Array.from(html.matchAll(/<img\b[^>]*>/gi));
+  const totalImgCount = imgMatches.length;
+  const visualImgCount = imgMatches.filter((m) => {
+    const tag = m[0].toLowerCase();
+    if (/(?:favicon|logo|avatar|emoji|badge|icon)/.test(tag)) return false;
+    const widthMatch = tag.match(/\bwidth=["']?(\d+)/);
+    if (widthMatch && Number(widthMatch[1]) < 48) return false;
+    return true;
+  }).length;
+  const videoCount =
+    (html.match(/<video\b/gi)?.length || 0) +
+    (html.match(/loom\.com|youtube\.com\/embed|vimeo\.com/gi)?.length || 0);
+  const hasRichMediaUrl = /\.(?:gif|mp4|webm)\b/i.test(html);
+
   const detectedSignals = {
     hasPricing:
-      /(\$\d+|€\d+|¥\d+|\/mo|\/month|\/year|lifetime|pricing|plans|free trial|定价|买断|订阅|免费版)/i.test(
-        fullLower
+      /(\$\d+|€\d+|¥\d+|\/mo\b|\/month\b|\/year\b|lifetime\s+(?:deal|access|plan)|pricing\b|free\s+trial|定价|买断|免费版|付费版|月付|年付|订阅制|pro\s+plan|starter\s+plan)/i.test(
+        pricingScanText
       ),
-    hasDemoVisual:
-      /<video\b/i.test(html) ||
-      /\.gif\b|loom\.com|youtube\.com\/embed|vimeo\.com/i.test(html) ||
-      /(screenshot|live demo|demo|preview|product tour|演示|截图)/i.test(fullLower),
+    hasDemoVisual: videoCount > 0 || hasRichMediaUrl || visualImgCount >= 1,
     hasFaq: /(faq|frequently asked|common questions|常见问题|q&a)/i.test(fullLower),
     hasRefundPolicy:
       /(refund|money[- ]back|guarantee|cancel anytime|no credit card|无理由退款|退款保障|随时取消|7[- ]day|14[- ]day|30[- ]day)/i.test(
@@ -133,6 +158,31 @@ function extractPageSnapshot(html: string) {
       ),
   };
 
+  // Detect page archetype so personal portfolios, OSS tools, and mobile apps get relevant audits
+  const headerLower = `${title} ${metaDesc} ${h1List.join(" ")} ${h2List.join(" ")}`.toLowerCase();
+  const hasPortfolioSignals =
+    /(independent builder|indie developer|indie hacker|personal site|portfolio|构建笔记|博客|作品集|个人主页|我是\s+[a-z0-9\u4e00-\u9fff]|正在交付的产品|recent posts|latest posts|writing|essays)/i.test(
+      headerLower
+    ) &&
+    /(blog|博客|文章|笔记|posts|about|关于)/i.test(fullLower);
+  const hasMobileAppSignals =
+    /(apps\.apple\.com|play\.google\.com|testflight\.apple\.com)/i.test(html) &&
+    !hasPortfolioSignals;
+  const hasOssSignals =
+    /(open[- ]source|开源|mit license|apache[- ]2\.0|npm install|brew install|pip install|cargo install)/i.test(
+      fullLower
+    ) &&
+    !detectedSignals.hasPricing &&
+    !hasPortfolioSignals;
+
+  const detectedPageType: AuditPageType = hasPortfolioSignals
+    ? "portfolio_blog"
+    : hasMobileAppSignals
+      ? "mobile_app"
+      : hasOssSignals
+        ? "open_source_tool"
+        : "saas_product";
+
   return {
     title,
     metaDesc,
@@ -141,6 +191,12 @@ function extractPageSnapshot(html: string) {
     ctaTexts,
     bodyText,
     detectedSignals,
+    detectedPageType,
+    mediaStats: {
+      totalImgCount,
+      visualImgCount,
+      videoCount,
+    },
   };
 }
 
@@ -216,6 +272,7 @@ function buildFallbackReport(
 
   return {
     url,
+    pageType: snap.detectedPageType,
     clarityScore: Math.min(92, score),
     fiveSecondSummary:
       snap.h1List[0] ||
@@ -396,49 +453,79 @@ export async function POST(request: Request) {
     });
   }
 
+  const pageTypeGuidance = (() => {
+    switch (snap.detectedPageType) {
+      case "portfolio_blog":
+        return isZh
+          ? "【页面类型适配：个人主页 / 独立开发者作品集与博客】这不是单一付费 SaaS 收银台，严禁强迫在首页加“退款保障”“SaaS 定价表”或“把其他作品全删掉”。请重点诊断：① 5 秒个人定位是否具体有记忆点；② 多款产品平铺时是否突出 1–2 个旗舰主推入口；③ 首页是否缺少真实产品截图/视觉预览（注意下方 Media Stats）；④ 博客/作品到邮件订阅、X 或付费旗舰产品的导流路径。pricingAdvice 字段请输出「变现与导流建议」。"
+          : "[PAGE ARCHETYPE: Personal Portfolio / Indie Builder Hub & Blog] This is NOT a single-product SaaS checkout page. NEVER tell the founder to add a SaaS refund policy, checkout FAQ, or delete their other projects. Focus on: (1) 5-second positioning clarity, (2) spotlighting 1-2 flagship products instead of a flat list, (3) real product screenshots/visual proof (check Media Stats below), and (4) routing readers to newsletter / flagship product downloads. Use pricingAdvice for Monetization & Funnel Strategy.";
+      case "open_source_tool":
+        return isZh
+          ? "【页面类型适配：开源 / 免费开发者工具】严禁强行要求加“7 天退款保障”或复杂 SaaS 定价表。请重点诊断：5 秒能不能看懂解决什么工程痛点、是否有一行安装命令或实时演示、信任背书（Stars/对比数据/真实输出）以及赞助/Pro 托管版转化入口。pricingAdvice 字段请输出「商业化与开源变现建议」。"
+          : "[PAGE ARCHETYPE: Open-Source / Free Developer Tool] Do NOT force SaaS refund guarantees. Focus on 5-second developer clarity, 1-line install / live demo proof, credibility signals, and optional Pro/cloud monetization path in pricingAdvice.";
+      case "mobile_app":
+        return isZh
+          ? "【页面类型适配：移动/桌面原生 App 官网】请重点诊断：首屏是否用真实设备截图/短视频一眼展示核心体验、App Store/下载按钮是否显眼、免费/内购/买断说明是否透明，以及用户评分/评价背书。"
+          : "[PAGE ARCHETYPE: Native Mobile/Desktop App Page] Focus on above-the-fold device screenshots/video, prominent App Store / download CTA, transparent free/IAP/one-time pricing, and ratings/reviews proof.";
+      default:
+        return isZh
+          ? "【页面类型适配：SaaS / 独立付费产品落地页】专注 $0→$1,000 MRR 转化漏斗：首屏价值主张、产品视觉演示、社会认同、定价清晰度与首单信任保障。"
+          : "[PAGE ARCHETYPE: Commercial SaaS / Indie Product Landing Page] Focus on $0->$1,000 MRR conversion: hero value prop, visual proof, social proof, pricing clarity, and checkout trust.";
+    }
+  })();
+
   const langRule = isZh
     ? [
         "【硬性输出规范】",
-        "1. 语言统一：即使目标网页是英文，返回 JSON 中所有文本字段（含 heroRewrites 的 headline 与 subheadline）都必须使用统一、自然、地道的中文撰写（不要出现“英文主标题 + 中文副标题”混排；SaaS/MRR/CTA/Hero/FAQ 可保留英文）。",
+        "1. 语言统一：即使目标网页是英文，返回 JSON 中所有文本字段（含 heroRewrites 的 angle、headline 与 subheadline）都必须使用统一、自然、地道的中文撰写（不要出现“英文主标题 + 中文副标题”或“Pain-First / 痛点直击”这种双语斜杠混排；SaaS/MRR/CTA/Hero/FAQ/App Store 等常见词可保留英文）。",
         "2. 严控字数与防啰嗦：verdict 必须严格是 1 句犀利判断（绝对 <= 42 个中文字，严禁写 1) 2) 3) 分点或长段落！）；fiveSecondSummary <= 70 字；严禁出现“总体来看”“综上所述”“值得注意的是”等 AI 套话。",
-        "3. 事实严谨：严格尊重上方 Detected Signals（已扫描整页全文）：只要某项信号为 true，绝对不要误报“完全没有该板块/缺少 FAQ/完全没有社会证明”，应改为评价其位置是否太深或力度不够。",
+        "3. 事实严谨：严格尊重上方 Detected Signals 与 Media Stats（已扫描整页全文）：某项信号为 true 时绝不误报“完全没有”；当 visualImgCount=0 且 videoCount=0 时，明确指出页面缺少真实产品截图/视觉演示（用自然中文表述，如“首页 0 张产品截图”，禁止直接输出 visualImgCount/videoCount 等字段名）。",
       ].join("\n")
     : [
         "STRICT CONTRACT:",
-        "1. ALL text fields MUST be sharp, direct, zero-fluff English (zero Chinese characters).",
+        "1. ALL text fields MUST be sharp, direct, zero-fluff English (zero Chinese characters, no bilingual slashes like 'Pain-First / 痛点直击').",
         "2. Hard length budget: verdict MUST be strictly 1 punchy sentence (<= 22 words, NO numbered lists like 1) 2) 3)); fiveSecondSummary <= 32 words; ban robotic openers ('Overall', 'In conclusion', 'Great job').",
-        "3. Respect Detected Signals (scanned across full page HTML) — NEVER claim a section is completely missing when its signal is true; critique its placement or strength instead.",
+        "3. Respect Detected Signals and Media Stats (scanned across full page HTML) — NEVER claim a section is completely missing when its signal is true; when visualImgCount=0 and videoCount=0, explicitly call out the lack of product screenshots/visuals in plain English (never print raw field names like visualImgCount).",
       ].join("\n");
 
-  const prompt = `You are a direct, high-converting indie SaaS landing page strategist ($0 -> $1,000 MRR specialist).
-Audit this live landing page and tell the solo founder EXACTLY why cold visitors leave without paying, and EXACTLY what copy/structure to change today.
+  const angleExamples = isZh
+    ? { a1: "痛点直击", a2: "结果量化", a3: "精准人群" }
+    : { a1: "Pain-First", a2: "Outcome-Driven", a3: "Niche ICP" };
+
+  const prompt = `You are a direct, high-converting indie product & landing page strategist.
+Audit this live webpage and tell the founder EXACTLY why cold visitors bounce without taking action, and EXACTLY what copy/structure to change today.
 
 URL: ${finalUrl}
+Detected Page Type: ${snap.detectedPageType}
 Title: ${snap.title || "(missing)"}
 Meta Description: ${snap.metaDesc || "(missing)"}
 H1: ${snap.h1List.join(" | ") || "(none)"}
 H2s: ${snap.h2List.join(" | ") || "(none)"}
 Button/CTA Texts: ${snap.ctaTexts.join(" | ") || "(none)"}
 Detected Signals: ${JSON.stringify(snap.detectedSignals)}
+Media Stats: ${JSON.stringify(snap.mediaStats)}
 Visible Page Copy Excerpt:
 ${snap.bodyText}
+
+${pageTypeGuidance}
 
 ${langRule}
 
 Return ONLY valid JSON with these exact keys (no markdown fences):
 {
-  "clarityScore": 0-100 integer (strict: most indie pages score 45-78; only give 85+ if value prop, audience, visual proof, and pricing are crystal clear),
-  "fiveSecondSummary": "Concise 1-sentence summary of what a cold stranger thinks this product does in 5s (<=70 zh chars or <=32 en words)",
+  "pageType": "saas_product" | "portfolio_blog" | "open_source_tool" | "mobile_app",
+  "clarityScore": 0-100 integer (strict: most indie pages score 45-78; only give 85+ if value prop, audience, visual proof, and conversion path are crystal clear),
+  "fiveSecondSummary": "Concise 1-sentence summary of what a cold stranger thinks this page offers in 5s (<=70 zh chars or <=32 en words)",
   "verdict": "STRICTLY 1 punchy sentence diagnosing the #1 conversion leak (<=42 zh chars or <=22 en words, NO numbered lists)",
   "heroRewrites": [
-    { "angle": "Pain-First / 痛点直击", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
-    { "angle": "Outcome / 结果量化", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
-    { "angle": "Niche ICP / 精准人群", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" }
+    { "angle": "${angleExamples.a1}", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
+    { "angle": "${angleExamples.a2}", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
+    { "angle": "${angleExamples.a3}", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" }
   ],
   "trustGaps": [
     { "severity": "high" or "medium", "issue": "Specific weak copy or missing element on THIS page", "fix": "Exact actionable fix" }
   ],
-  "pricingAdvice": "Concrete $0->$1k cold-start pricing recommendation tailored to this specific product",
+  "pricingAdvice": "Concrete monetization / pricing / funnel recommendation tailored to THIS pageType and product",
   "quickWins": ["30-min fix #1", "30-min fix #2", "30-min fix #3"]
 }`;
 
@@ -490,8 +577,21 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
     const parsedReport = JSON.parse(content) as Partial<LandingPageRoastReport>;
     const fallback = buildFallbackReport(finalUrl, snap, isZh);
 
+    const validPageTypes: AuditPageType[] = [
+      "saas_product",
+      "portfolio_blog",
+      "open_source_tool",
+      "mobile_app",
+    ];
+    const resolvedPageType: AuditPageType =
+      typeof parsedReport.pageType === "string" &&
+      validPageTypes.includes(parsedReport.pageType as AuditPageType)
+        ? (parsedReport.pageType as AuditPageType)
+        : snap.detectedPageType;
+
     const report: LandingPageRoastReport = {
       url: finalUrl,
+      pageType: resolvedPageType,
       clarityScore:
         typeof parsedReport.clarityScore === "number"
           ? Math.max(10, Math.min(99, Math.round(parsedReport.clarityScore)))
