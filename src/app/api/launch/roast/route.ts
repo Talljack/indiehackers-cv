@@ -431,8 +431,8 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
           {
             role: "system",
             content: isZh
-              ? "你是一位毒舌、一针见血的独立开发 SaaS 转化率专家（专注 $0→$1,000 MRR 冷启动）。无论目标落地页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段，禁止输出纯英文分析。"
-              : "You are a brutally honest SaaS conversion expert. Always return valid JSON matching the exact schema requested.",
+              ? "你是一位直率、一针见血的独立开发 SaaS 转化率专家（专注 $0→$1,000 MRR 冷启动）。无论目标落地页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段，禁止输出纯英文分析。"
+              : "You are a direct, high-converting SaaS conversion strategist. Always return valid JSON matching the exact schema requested.",
           },
           { role: "user", content: prompt },
         ],

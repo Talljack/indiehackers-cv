@@ -204,15 +204,15 @@ async function buildKnowledgeBase(locale: "zh" | "en"): Promise<RagDoc[]> {
       id: "platform:launch-roast-copy",
       title:
         locale === "zh"
-          ? "落地页 5 秒毒舌体检、一键 6 平台首发文案与 60+ 导航站清单"
-          : "5-Second Landing Page Roast, 1-Click 6-Platform Launch Copy & 60+ Directories",
+          ? "落地页 5 秒转化诊断、一键 6 平台首发文案与 60+ 导航站清单"
+          : "5-Second Landing Page Audit, 1-Click 6-Platform Launch Copy & 60+ Directories",
       badge: locale === "zh" ? "冷启动工具" : "Launch Tools",
       href: "/launch?tab=roast",
       searchText:
         "indiehackers.cv 落地页 体检 诊断 为什么没人付费 转化率 roast landing page conversion 5秒测试 hero 重写 信任赤字 定价建议 首发文案 冷启动 一键抓取 auto-fill 6平台 show hn reddit product hunt v2ex 即刻 小红书 导航站 目录 directories",
       snippet:
         locale === "zh"
-          ? "[indiehackers.cv Platform | /launch?tab=roast] 针对 $0→$1 新手内置三大冷启动工具：(1) 落地页 5 秒毒舌体检（/launch?tab=roast）：粘贴产品网址即可抓取首屏与定价文案，输出 5 秒测试评分、3 组重写 Hero 标题、信任赤字检查、定价建议并支持一键复制 Markdown（免登录可试 1 次/天，登录 3 次/天，Pro 无限次）；(2) 一键 6 平台首发文案（/launch?tab=copy）：粘贴网址自动抓取填写产品信息，生成 Show HN、Reddit、Product Hunt、X、V2EX、即刻防封号文案；(3) 60+ 高权重免费导航站打卡清单（/launch?tab=directories）。"
+          ? "[indiehackers.cv Platform | /launch?tab=roast] 针对 $0→$1 新手内置三大冷启动工具：(1) 落地页 5 秒转化诊断（/launch?tab=roast）：粘贴产品网址即可抓取首屏与定价文案，输出 5 秒测试评分、3 组重写 Hero 标题、信任缺失清单、定价建议并支持一键复制 Markdown（免登录可试 1 次/天，登录 2 次/天，Pro 无限次）；(2) 一键 6 平台首发文案（/launch?tab=copy）：粘贴网址自动抓取填写产品信息，生成 Show HN、Reddit、Product Hunt、X、V2EX、即刻防封号文案；(3) 60+ 高权重免费导航站打卡清单（/launch?tab=directories）。"
           : "[indiehackers.cv Platform | /launch?tab=roast] Built-in $0->$1 cold-start tools: (1) 5-Second Landing Page Roast (/launch?tab=roast) scrapes your URL and outputs a 5-second clarity score, 3 Hero rewrites, trust-gap checklist, pricing advice & Markdown export (1 free guest roast/day, 3/day signed-in, unlimited Pro); (2) 1-Click 6-Platform Launch Copy (/launch?tab=copy) auto-fills from your URL and writes native Show HN, Reddit, Product Hunt, X, V2EX & Jike posts; (3) 60+ high-DR free launch directories checklist (/launch?tab=directories).",
     },
   ];

@@ -4078,7 +4078,7 @@ export function DashboardClient() {
                   {product.url && /^https?:\/\//i.test(product.url) && (
                     <Link
                       href={`/launch?tab=roast&url=${encodeURIComponent(product.url)}`}
-                      title={isZh ? "5 秒毒舌体检此落地页" : "Roast this landing page"}
+                      title={isZh ? "5 秒落地页转化诊断" : "Audit this landing page"}
                       className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20"
                     >
                       <span>{isZh ? "体检" : "Roast"}</span>

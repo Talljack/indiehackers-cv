@@ -75,7 +75,7 @@ Hey [Name] — saw your post about [exact pain point]. I ran into the exact same
       { zh: "已在 Google Search Console 提交 `/sitemap.xml`", en: "Submitted `/sitemap.xml` to Google Search Console" },
       { zh: "已发出 20 条真诚 1v1 触达并完成至少 5 位种子用户访谈", en: "Sent 20 warm DMs and onboarded 5+ early testers" },
     ],
-    relatedAction: { href: "/launch?tab=roast", label: { zh: "去跑 5 秒落地页毒舌体检", en: "Run 5-Second Page Roast" } },
+    relatedAction: { href: "/launch?tab=roast", label: { zh: "去跑 5 秒落地页转化诊断", en: "Run 5-Second Page Audit" } },
   },
   {
     slug: "launch-channels-ph-v2ex-xhs",
@@ -195,7 +195,7 @@ I'll be here all day answering every question — roast my landing page & pricin
         },
         bullets: [
           { zh: "① 竞品替代页：`Best [大竞品] Alternative for [细分人群]`（搜这类词的人 100% 正在找替代品并准备付费）", en: "1) Alternative pages: 'Best [Competitor] Alternative for [Niche]'" },
-          { zh: "② 免费小工具引流页：把你的核心能力切一个免费免登录小工具（如本站「落地页 5 秒毒舌体检」），自然吸外链与长尾词", en: "2) Free mini-tool pages: slice 1 no-login utility (like our 5-Second Landing Page Roast) to attract backlinks" },
+          { zh: "② 免费小工具引流页：把你的核心能力切一个免费免登录小工具（如本站「落地页 5 秒转化诊断」），自然吸外链与长尾词", en: "2) Free mini-tool pages: slice 1 no-login utility (like our 5-Second Landing Page Audit) to attract backlinks" },
           { zh: "③ 深度实操教程/案例库：每篇带规范 H1/Meta/JSON-LD 并自动写入 `sitemap.xml`", en: "3) Deep guides & teardowns with clean H1/Meta/JSON-LD auto-listed in `sitemap.xml`" },
         ],
       },
