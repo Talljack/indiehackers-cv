@@ -648,6 +648,29 @@ async function runLiveWebResearch(
   return sources.slice(0, 5);
 }
 
+function normalizeFollowUps(
+  raw: string[],
+  locale: "zh" | "en",
+  inScope: boolean
+): string[] {
+  if (!inScope) return [];
+  const maxLen = locale === "zh" ? 26 : 54;
+  const cleaned = raw
+    .map((s) => s.trim().replace(/^[•\-*]\s*/, ""))
+    .filter((s) => s.length >= 3)
+    .map((s) => (s.length > maxLen ? `${s.slice(0, maxLen - 1)}？` : s));
+  const defaults =
+    locale === "zh"
+      ? ["给我具体落地步骤？", "有哪些常见避坑点？", "怎么测首单转化？"]
+      : ["Show step-by-step actions?", "What are the top pitfalls?", "How to test conversion?"];
+  const merged: string[] = [];
+  for (const item of [...cleaned, ...defaults]) {
+    if (!merged.includes(item)) merged.push(item);
+    if (merged.length >= 3) break;
+  }
+  return merged;
+}
+
 function buildFallbackAnswer(docs: RagDoc[], locale: "zh" | "en"): string {
   const lines = docs
     .slice(0, 4)
@@ -964,7 +987,7 @@ export async function POST(req: NextRequest) {
             "【输出格式（纯正文流式输出，不要 JSON）】直接输出中文正文回答；正文结束后另起一行输出标记 ---FOLLOWUPS---，随后每行一条以 - 开头的 2–3 个简短下一步追问（每条 <= 20 字）。",
             "【准确度与可用性硬标准】",
             "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用检索上下文与联网结果中的确切数字、案例名和工具名（引用外部来源写实际站点名如 acceptmy.app，禁写“Web 3”“来源1”）。不确定处直接标明。",
-            "2. 拒绝空泛鸡汤和寒暄开场白（禁写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、熬夜或财务/心态崩溃，首句先用 1 句克制务实的话提醒先保身体/先止损，再直接给判断；其他场景首句直接给结论，随后 3–4 条今天可落地动作。",
+            "2. 拒绝空泛鸡汤和寒暄开场白（禁写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、发烧、熬夜、失眠或财务/心态崩溃，第一句话（前 40 字内）必须先给 1 句克制真诚的关心提醒（如“先保重身体、停下来休息，健康比产品上线重要”），再给务实止损建议；其他场景首句直接给结论，随后 3–4 条今天可落地动作，涉及成本/定价/MRR 时必须给出具体 $ 金额。",
             "3. 中文正文严格控制在 240–480 字（不超过 560 字）；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
           ].join("\n")
         : [
@@ -1126,18 +1149,20 @@ export async function POST(req: NextRequest) {
             if (idx !== -1) {
               finalAnswer = fullRaw.slice(0, idx).trim();
               const tail = fullRaw.slice(idx + MARKER.length).trim();
-              followUps = tail
-                .split("\n")
-                .map((l) => l.replace(/^\s*[-*•\d.)]+\s*/, "").trim())
-                .filter((l) => l.length >= 3)
-                .map((l) => l.slice(0, 80))
-                .slice(0, 3);
+              followUps = normalizeFollowUps(
+                tail
+                  .split("\n")
+                  .map((l) => l.replace(/^\s*[-*•\d.)]+\s*/, "").trim()),
+                locale,
+                true
+              );
             } else {
               if (pendingOut) {
                 controller.enqueue(sse("token", { delta: pendingOut }));
                 pendingOut = "";
               }
               finalAnswer = fullRaw.trim();
+              followUps = normalizeFollowUps([], locale, true);
             }
 
             if (!finalAnswer) {
@@ -1215,9 +1240,9 @@ export async function POST(req: NextRequest) {
           "如果问题属于独立开发实战领域，必须返回 JSON：{\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"追问1\", \"追问2\"]}。",
           "【准确度与可用性硬标准】",
           "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用下方「站内检索上下文」与「实时联网 Research 结果」中的确切数字、案例名和工具名（引用外部来源时写实际站点名如 acceptmy.app / dev.to，禁止写“Web 3”“来源1”这类内部编号）。不确定或上下文未覆盖的细节直接标明，不要胡猜。",
-          "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、熬夜或财务/心态崩溃，首句先用 1 句克制务实的话提醒先保身体/先止损，再直接给判断；其他场景第一句直接给结论，随后给 3–4 条今天就能落地的具体动作（每条 1–2 句，直给参数、页面或工具）。",
+          "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、发烧、熬夜、失眠或财务/心态崩溃，第一句话（前 40 字内）必须先给 1 句克制真诚的关心提醒（如“先保重身体、停下来休息，健康比产品上线重要”），再直接给务实止损判断；其他场景第一句直接给结论，随后给 3–4 条今天就能落地的具体动作（每条 1–2 句，涉及成本/定价/MRR 估算时必须给出具体 $ 数字）。",
           "3. 【硬性字数预算】中文回答严格控制在 240–480 字（绝对不超过 560 字，禁止写到第 5 条或冗长铺垫，保证手机 390px 屏一屏易读）；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
-          "4. 每一轮（含多轮追问）都必须在 followUps 中返回 2–3 个紧扣当前回答的简短下一步追问（每条 <= 20 字），绝不要留空数组。",
+          "4. 每一轮（含多轮追问）都必须在 followUps 中返回 2–3 个紧扣当前回答的简短下一步追问（每条 <= 18 字），绝不要留空数组。",
         ].join("\n")
       : [
           "You are the dedicated Indie Hacker Agent on indiehackers.cv, specialized strictly in indie hacking, SaaS/Micro-SaaS, iOS/App development, tech stacks, UI/Skills, global payments/pricing, cold-start marketing, SEO/ASO, AI API cost control, ops/monitoring, micro-acquisitions, and indiehackers.cv usage.",
@@ -1296,13 +1321,17 @@ export async function POST(req: NextRequest) {
       }
       answer = (parsedJson.answer || "").trim();
       if (Array.isArray(parsedJson.followUps)) {
-        followUps = parsedJson.followUps
-          .filter((item): item is string => typeof item === "string" && item.trim().length >= 3)
-          .map((s) => s.trim().slice(0, 80))
-          .slice(0, 3);
+        followUps = normalizeFollowUps(
+          parsedJson.followUps.filter((item): item is string => typeof item === "string"),
+          locale,
+          inScope
+        );
+      } else {
+        followUps = normalizeFollowUps([], locale, inScope);
       }
     } catch {
       answer = rawContent;
+      followUps = normalizeFollowUps([], locale, inScope);
     }
 
     let usedFallback = false;

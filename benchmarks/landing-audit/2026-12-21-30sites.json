@@ -1,0 +1,551 @@
+{
+  "date": "2026-12-21T16:07:24.675Z",
+  "baseUrl": "http://127.0.0.1:3199",
+  "total": 30,
+  "passed": 30,
+  "passRate": 100,
+  "avgLatencyMs": 5040,
+  "judgeFailCounts": {},
+  "results": [
+    {
+      "id": "01_plausible_zh",
+      "url": "https://plausible.io",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 4807,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "首屏未量化“比 GA 快多少、省多少”，且免费试用按钮淹没在导航中，冷访客无紧迫感。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "02_tally_zh",
+      "url": "https://tally.so",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 10001,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "免费无限制的卖点被“公平使用”条款稀释，且缺少付费转化的紧迫感。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": true,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "03_carrd_zh",
+      "url": "https://carrd.co",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5429,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "价值主张清晰但缺乏社会证明和即时演示，冷访客难以建立信任并立即行动。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": false,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": false
+      }
+    },
+    {
+      "id": "04_indiehackers_cv_zh",
+      "url": "https://indiehackers.cv",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5998,
+      "passed": true,
+      "fails": {},
+      "score": 58,
+      "verdict": "首屏堆砌四个功能，冷访客5秒内不知道先点哪个，且缺少真实收入截图和退款承诺。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": true,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "05_buttondown_zh",
+      "url": "https://buttondown.com",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5647,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "首屏只有口号没有产品画面和价格锚点，冷访客5秒内不知道长什么样、要花多少钱。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": false,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "06_umami_zh",
+      "url": "https://umami.is",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 4675,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "首屏只讲功能不讲结果，冷访客不知道换掉 GA 能多赚多少钱。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "07_resend_zh",
+      "url": "https://resend.com",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5336,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "首屏只讲“开发者邮件”，没给送达率数字和免费额度，冷访客不知道值不值得试。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "08_supabase_zh",
+      "url": "https://supabase.com",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5347,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "H1 太抽象，没告诉冷访客“能省多少时间/钱”，CTA 也缺乏紧迫感。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "09_lemonsqueezy_zh",
+      "url": "https://www.lemonsqueezy.com",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5611,
+      "passed": true,
+      "fails": {},
+      "score": 42,
+      "verdict": "页面首屏宣告产品死亡，冷访客没有理由留下或付费。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": false,
+        "hasFaq": true,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "10_creem_zh",
+      "url": "https://www.creem.io",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5318,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "首屏堆砌功能清单，没回答“为什么现在必须用你”，冷访客直接划走。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "11_posthog_zh",
+      "url": "https://posthog.com",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5237,
+      "passed": true,
+      "fails": {},
+      "score": 62,
+      "verdict": "首屏没有 H1 和 CTA，冷访客 5 秒内不知道下一步该点哪。",
+      "signals": {
+        "hasPricing": false,
+        "hasDemoVisual": false,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": false
+      }
+    },
+    {
+      "id": "12_dub_zh",
+      "url": "https://dub.co",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 5854,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "首屏只有抽象口号，没给具体数字和免费试用门槛，冷访客不知道下一步该干嘛。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "13_cal_zh",
+      "url": "https://cal.com",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 4767,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "首屏被团队规模弹窗和AI入口淹没，核心价值“一个链接搞定约时间”被埋没。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "14_linear_zh",
+      "url": "https://linear.app",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 4830,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "首屏只有抽象口号和两个模糊 CTA，冷访客不知道为谁解决什么痛点。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": false,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "15_raycast_zh",
+      "url": "https://raycast.com",
+      "locale": "zh",
+      "status": 200,
+      "latencyMs": 6044,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "首屏只讲功能不讲结果，冷访客不知道付费理由。",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "16_plausible_en",
+      "url": "https://plausible.io",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 3520,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "Visitors see a feature list, not a reason to switch today—no urgency, no proof, no clear next step.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "17_tally_en",
+      "url": "https://tally.so",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4895,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "Unlimited free forms attract hobbyists, not buyers—your page never shows why anyone should pay.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": true,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "18_carrd_en",
+      "url": "https://carrd.co",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4780,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "Cold visitors see no visual proof or social proof, so they bounce before discovering the free value.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": false,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": false
+      }
+    },
+    {
+      "id": "19_indiehackers_cv_en",
+      "url": "https://indiehackers.cv",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 5794,
+      "passed": true,
+      "fails": {},
+      "score": 62,
+      "verdict": "The hero sells a toolkit, but cold visitors can't tell if it's a database, a course, or a SaaS—so they bounce.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": true,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "20_buttondown_en",
+      "url": "https://buttondown.com",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4281,
+      "passed": true,
+      "fails": {},
+      "score": 58,
+      "verdict": "The hero asks a question instead of stating a benefit, so cold visitors never learn what Buttondown does.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": false,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "21_umami_en",
+      "url": "https://umami.is",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 3954,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "The hero sells features, not outcomes, and the CTA lacks urgency, so cold visitors bounce before seeing pricing.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "22_resend_en",
+      "url": "https://resend.com",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4757,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "The hero says what Resend is but not why a developer should switch from their current email provider today.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "23_supabase_en",
+      "url": "https://supabase.com",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4619,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "The hero promises speed but never names who it's for or what pain it kills, so cold visitors bounce.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "24_posthog_en",
+      "url": "https://posthog.com",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 3790,
+      "passed": true,
+      "fails": {},
+      "score": 58,
+      "verdict": "Cold visitors see raw CSS and no H1, so they never grasp the value proposition or find a CTA.",
+      "signals": {
+        "hasPricing": false,
+        "hasDemoVisual": false,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": false
+      }
+    },
+    {
+      "id": "25_dub_en",
+      "url": "https://dub.co",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4153,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "The hero headline 'Turn clicks into revenue' is vague and fails to name the product category or target audience, causing cold visitors to bounce.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "26_screenstudio_en",
+      "url": "https://screen.studio",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4115,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "No social proof, no FAQ, and no refund policy near the CTA kill trust before download.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": false
+      }
+    },
+    {
+      "id": "27_senja_en",
+      "url": "https://senja.io",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4151,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "The page buries its core promise under a feature catalog, so cold visitors never see the outcome or proof fast enough.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "28_fathom_en",
+      "url": "https://usefathom.com",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4611,
+      "passed": true,
+      "fails": {},
+      "score": 72,
+      "verdict": "The hero buries the strongest proof—live demo and pricing—below a wall of feature links, so cold visitors bounce before seeing value.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": true,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "29_polar_en",
+      "url": "https://polar.sh",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4483,
+      "passed": true,
+      "fails": {},
+      "score": 68,
+      "verdict": "The vague 'Meet Polar' headline and abstract 'intelligence era' framing bury the concrete pain you solve.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": true,
+        "hasSocialProof": true
+      }
+    },
+    {
+      "id": "30_vercel_en",
+      "url": "https://vercel.com",
+      "locale": "en",
+      "status": 200,
+      "latencyMs": 4404,
+      "passed": true,
+      "fails": {},
+      "score": 62,
+      "verdict": "The hero speaks to AI agents, not humans, so cold visitors can't tell if this is for them or what it costs.",
+      "signals": {
+        "hasPricing": true,
+        "hasDemoVisual": true,
+        "hasFaq": false,
+        "hasRefundPolicy": false,
+        "hasSocialProof": true
+      }
+    }
+  ]
+}
