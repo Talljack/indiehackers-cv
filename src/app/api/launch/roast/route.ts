@@ -34,6 +34,8 @@ export type AuditPageType =
 export interface LandingPageRoastReport {
   url: string;
   pageType?: AuditPageType;
+  ogImage?: string | null;
+  thinHtml?: boolean;
   clarityScore: number;
   fiveSecondSummary: string;
   verdict: string;
@@ -55,6 +57,7 @@ export interface LandingPageRoastReport {
     hasFaq: boolean;
     hasRefundPolicy: boolean;
     hasSocialProof: boolean;
+    hasNewsletter?: boolean;
   };
 }
 
@@ -81,7 +84,51 @@ function stripTags(html: string): string {
   );
 }
 
-function extractPageSnapshot(html: string) {
+/**
+ * Preserves block/card line breaks so adjacent product metrics (e.g. "200+ EchoType Stars")
+ * don't blur into neighboring items when fed to the LLM.
+ */
+function stripTagsStructured(html: string): string {
+  return decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, "\n")
+      .replace(/<style[\s\S]*?<\/style>/gi, "\n")
+      .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, "\n")
+      .replace(/<(?:br|hr)\b[^>]*>/gi, "\n")
+      .replace(
+        /<\/?(?:p|div|section|article|header|footer|main|nav|aside|li|ul|ol|h[1-6]|tr|td|th|blockquote|figure|figcaption)\b[^>]*>/gi,
+        "\n"
+      )
+      .replace(/<[^>]+>/g, " ")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n[ \t]+/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+  );
+}
+
+function resolveSafeOgImage(html: string, baseUrl: string): string | null {
+  const raw =
+    html.match(
+      /<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i
+    )?.[1] ||
+    html.match(
+      /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i
+    )?.[1];
+  if (!raw) return null;
+  try {
+    const resolved = new URL(decodeHtmlEntities(raw.trim()), baseUrl);
+    if (resolved.protocol !== "https:" && resolved.protocol !== "http:") {
+      return null;
+    }
+    return isSafePublicUrl(resolved.toString()) ? resolved.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractPageSnapshot(html: string, baseUrl: string) {
   const title = decodeHtmlEntities(
     html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() || ""
   ).slice(0, 140);
@@ -117,7 +164,14 @@ function extractPageSnapshot(html: string) {
     .slice(0, 14);
 
   const fullText = stripTags(html).slice(0, 30000);
-  const bodyText = fullText.slice(0, 3200);
+  const structuredFull = stripTagsStructured(html).slice(0, 30000);
+  // Send full structured copy when <= 5,800 chars; otherwise head + tail so footer forms/pricing/FAQ are never lost
+  const bodyText =
+    structuredFull.length <= 5800
+      ? structuredFull
+      : `${structuredFull.slice(0, 4200)}\n\n[...middle section omitted...]\n\n${structuredFull.slice(-1600)}`;
+  const thinHtml = fullText.length < 250;
+  const ogImage = resolveSafeOgImage(html, baseUrl);
   const fullLower = `${title} ${metaDesc} ${fullText}`.toLowerCase();
 
   // Strip newsletter / blog-subscribe phrasing so "订阅我的构建日志" doesn't trip paid-pricing detection
@@ -156,6 +210,11 @@ function extractPageSnapshot(html: string) {
       /(testimonial|review|trusted by|used by|loved by|subscribers|customers|teams|makers|users|stars|★|用户评价|好评|客户)/i.test(
         fullLower
       ),
+    hasNewsletter:
+      /<input[^>]+type=["']email["']/i.test(html) ||
+      /(newsletter|subscribe\s+to\s+(?:my|our|the)?\s*(?:newsletter|blog|updates?)|订阅(?:我的|本站|博客|日志|构建日志|更新|周刊|邮件)|rss\s*订阅)/i.test(
+        fullLower
+      ),
   };
 
   // Detect page archetype so personal portfolios, OSS tools, and mobile apps get relevant audits
@@ -192,6 +251,8 @@ function extractPageSnapshot(html: string) {
     bodyText,
     detectedSignals,
     detectedPageType,
+    thinHtml,
+    ogImage,
     mediaStats: {
       totalImgCount,
       visualImgCount,
@@ -273,6 +334,8 @@ function buildFallbackReport(
   return {
     url,
     pageType: snap.detectedPageType,
+    ogImage: snap.ogImage,
+    thinHtml: snap.thinHtml,
     clarityScore: Math.min(92, score),
     fiveSecondSummary:
       snap.h1List[0] ||
@@ -439,7 +502,7 @@ export async function POST(request: Request) {
     dailyRoastUsage.set(usageKey, used + 1);
   }
 
-  const snap = extractPageSnapshot(html);
+  const snap = extractPageSnapshot(html, finalUrl);
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
   const baseUrl = (
     process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com"
@@ -457,8 +520,8 @@ export async function POST(request: Request) {
     switch (snap.detectedPageType) {
       case "portfolio_blog":
         return isZh
-          ? "【页面类型适配：个人主页 / 独立开发者作品集与博客】这不是单一付费 SaaS 收银台，严禁强迫在首页加“退款保障”“SaaS 定价表”或“把其他作品全删掉”。请重点诊断：① 5 秒个人定位是否具体有记忆点；② 多款产品平铺时是否突出 1–2 个旗舰主推入口；③ 首页是否缺少真实产品截图/视觉预览（注意下方 Media Stats）；④ 博客/作品到邮件订阅、X 或付费旗舰产品的导流路径。pricingAdvice 字段请输出「变现与导流建议」。"
-          : "[PAGE ARCHETYPE: Personal Portfolio / Indie Builder Hub & Blog] This is NOT a single-product SaaS checkout page. NEVER tell the founder to add a SaaS refund policy, checkout FAQ, or delete their other projects. Focus on: (1) 5-second positioning clarity, (2) spotlighting 1-2 flagship products instead of a flat list, (3) real product screenshots/visual proof (check Media Stats below), and (4) routing readers to newsletter / flagship product downloads. Use pricingAdvice for Monetization & Funnel Strategy.";
+          ? "【页面类型适配：个人主页 / 独立开发者作品集与博客】这不是单一付费 SaaS 收银台，严禁强迫在首页加“退款保障”“SaaS 定价表”，也严禁建议“把其他产品全折叠/隐藏/删掉”。个人主页应该保留作品矩阵，但给 1–2 个旗舰产品加 Featured 视觉高亮与截图。请重点诊断：① 5 秒个人定位是否具体有记忆点；② 作品矩阵中旗舰代表作是否一眼可见；③ 首页是否缺少真实产品截图/视觉预览；④ 博客/作品到邮件订阅（注意 hasNewsletter，如果为 true 切勿说“没有订阅入口”，改为评价其位置太靠页尾/钩子不够强）、X 或旗舰产品的导流路径。pricingAdvice 字段请输出「变现与导流建议」。"
+          : "[PAGE ARCHETYPE: Personal Portfolio / Indie Builder Hub & Blog] This is NOT a single-product SaaS checkout page. NEVER tell the founder to add a SaaS refund policy, checkout FAQ, or hide/collapse/delete their other projects. Recommend keeping the portfolio visible while spotlighting 1-2 flagship products with Featured cards & real screenshots. Check hasNewsletter: if true, NEVER claim there is no newsletter form—critique its placement or hook instead. Use pricingAdvice for Monetization & Funnel Strategy.";
       case "open_source_tool":
         return isZh
           ? "【页面类型适配：开源 / 免费开发者工具】严禁强行要求加“7 天退款保障”或复杂 SaaS 定价表。请重点诊断：5 秒能不能看懂解决什么工程痛点、是否有一行安装命令或实时演示、信任背书（Stars/对比数据/真实输出）以及赞助/Pro 托管版转化入口。pricingAdvice 字段请输出「商业化与开源变现建议」。"
@@ -479,13 +542,13 @@ export async function POST(request: Request) {
         "【硬性输出规范】",
         "1. 语言统一：即使目标网页是英文，返回 JSON 中所有文本字段（含 heroRewrites 的 angle、headline 与 subheadline）都必须使用统一、自然、地道的中文撰写（不要出现“英文主标题 + 中文副标题”或“Pain-First / 痛点直击”这种双语斜杠混排；SaaS/MRR/CTA/Hero/FAQ/App Store 等常见词可保留英文）。",
         "2. 严控字数与防啰嗦：verdict 必须严格是 1 句犀利判断（绝对 <= 42 个中文字，严禁写 1) 2) 3) 分点或长段落！）；fiveSecondSummary <= 70 字；严禁出现“总体来看”“综上所述”“值得注意的是”等 AI 套话。",
-        "3. 事实严谨：严格尊重上方 Detected Signals 与 Media Stats（已扫描整页全文）：某项信号为 true 时绝不误报“完全没有”；当 visualImgCount=0 且 videoCount=0 时，明确指出页面缺少真实产品截图/视觉演示（用自然中文表述，如“首页 0 张产品截图”，禁止直接输出 visualImgCount/videoCount 等字段名）。",
+        "3. 事实严谨（红线）：严格核对正文每行归属，绝不把 A 产品的数据张冠李戴到 B 产品上（例如原文写着 EchoType 有 200+ Stars，绝对不能写到 KeyBox 头上！）；严格尊重 Detected Signals（某项为 true 时绝不误报“没有/缺失”，改为评价其位置太深或力度不够）；当 visualImgCount=0 且 videoCount=0 时，用自然中文指出“首页 0 张产品截图”，禁止输出 visualImgCount/videoCount 等字段名。",
       ].join("\n")
     : [
         "STRICT CONTRACT:",
         "1. ALL text fields MUST be sharp, direct, zero-fluff English (zero Chinese characters, no bilingual slashes like 'Pain-First / 痛点直击').",
         "2. Hard length budget: verdict MUST be strictly 1 punchy sentence (<= 22 words, NO numbered lists like 1) 2) 3)); fiveSecondSummary <= 32 words; ban robotic openers ('Overall', 'In conclusion', 'Great job').",
-        "3. Respect Detected Signals and Media Stats (scanned across full page HTML) — NEVER claim a section is completely missing when its signal is true; when visualImgCount=0 and videoCount=0, explicitly call out the lack of product screenshots/visuals in plain English (never print raw field names like visualImgCount).",
+        "3. Strict Fact Grounding: Verify which product owns each metric before citing it—NEVER misattribute Product A's stars/users to Product B. Respect Detected Signals (when true, NEVER claim that element is missing; critique its placement or strength instead). When visualImgCount=0 and videoCount=0, state clearly in plain English that the page has zero product screenshots/visuals (never print raw field names like visualImgCount).",
       ].join("\n");
 
   const angleExamples = isZh
@@ -504,7 +567,9 @@ H2s: ${snap.h2List.join(" | ") || "(none)"}
 Button/CTA Texts: ${snap.ctaTexts.join(" | ") || "(none)"}
 Detected Signals: ${JSON.stringify(snap.detectedSignals)}
 Media Stats: ${JSON.stringify(snap.mediaStats)}
-Visible Page Copy Excerpt:
+Thin HTML / Likely CSR SPA: ${snap.thinHtml}
+Has OG Image: ${Boolean(snap.ogImage)}
+Visible Page Copy (structured by block):
 ${snap.bodyText}
 
 ${pageTypeGuidance}
@@ -592,6 +657,8 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
     const report: LandingPageRoastReport = {
       url: finalUrl,
       pageType: resolvedPageType,
+      ogImage: snap.ogImage,
+      thinHtml: snap.thinHtml,
       clarityScore:
         typeof parsedReport.clarityScore === "number"
           ? Math.max(10, Math.min(99, Math.round(parsedReport.clarityScore)))

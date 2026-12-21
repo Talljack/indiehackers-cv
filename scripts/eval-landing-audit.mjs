@@ -174,6 +174,20 @@ function evaluate7Judges(item, resStatus, data, latencyMs) {
     fail("J4_signal_grounding", "forced SaaS refund policy onto portfolio_blog");
   }
   if (
+    sig.hasNewsletter &&
+    /(无邮件订阅|没有邮件订阅|缺少邮件订阅|no newsletter|missing newsletter)/i.test(gapIssues)
+  ) {
+    fail("J4_signal_grounding", "contradicts detectedSignals.hasNewsletter=true");
+  }
+  if (
+    item.url.includes("talljack.me") &&
+    /KeyBox[^。.\n]{0,25}200\+?\s*Stars/i.test(
+      JSON.stringify([r.trustGaps, r.heroRewrites, r.quickWins])
+    )
+  ) {
+    fail("J4_signal_grounding", "misattributed EchoType 200+ Stars to KeyBox");
+  }
+  if (
     sig.hasSocialProof &&
     /(完全没有(?:社会证明|用户背书|客户)|zero social proof|no social proof at all)/i.test(gapIssues)
   ) {

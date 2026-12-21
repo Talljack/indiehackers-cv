@@ -1229,6 +1229,17 @@ export function LaunchKitClient({
 
           {roastReport && (
             <div className="space-y-4">
+              {roastReport.thinHtml && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                  <span>
+                    {isZh
+                      ? "提示：该页面静态 HTML 文本极少（可能依赖客户端 JS 渲染），以下诊断仅基于首屏可抓取内容；建议同时检查 SSR / SEO 可索引性。"
+                      : "Note: Minimal static HTML text was returned (likely a client-rendered SPA). This audit reflects what crawlers see — consider checking SSR/SEO indexability."}
+                  </span>
+                </div>
+              )}
+
               {/* Score + Key Verdict + Detected Signals */}
               <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -1248,6 +1259,17 @@ export function LaunchKitClient({
                       </span>
                       <span className="mt-0.5 text-[10px] opacity-75">/ 100</span>
                     </div>
+                    {roastReport.ogImage && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={roastReport.ogImage}
+                        alt="Site OG preview"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                        className="hidden h-16 w-28 shrink-0 rounded-xl border border-zinc-200 object-cover sm:block dark:border-white/10"
+                      />
+                    )}
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
@@ -1357,22 +1379,29 @@ export function LaunchKitClient({
                       ["hasPricing", isZh ? "定价露出" : "Pricing", false],
                       ["hasDemoVisual", isZh ? "演示截图/视频" : "Visual Demo", true],
                       ["hasSocialProof", isZh ? "用户背书" : "Social Proof", true],
+                      ["hasNewsletter", isZh ? "邮件订阅" : "Newsletter", false],
                       ["hasRefundPolicy", isZh ? "退款保障" : "Refund Guarantee", false],
                       ["hasFaq", isZh ? "常见问题 FAQ" : "FAQ", false],
                     ] as const
                   )
                     .filter(([key, , alwaysShow]) => {
                       if (alwaysShow) return true;
+                      if (key === "hasNewsletter") {
+                        return (
+                          roastReport.pageType === "portfolio_blog" ||
+                          Boolean(roastReport.detectedSignals.hasNewsletter)
+                        );
+                      }
                       if (
                         roastReport.pageType === "portfolio_blog" ||
                         roastReport.pageType === "open_source_tool"
                       ) {
-                        return roastReport.detectedSignals[key];
+                        return Boolean(roastReport.detectedSignals[key]);
                       }
                       return true;
                     })
                     .map(([key, label]) => {
-                      const ok = roastReport.detectedSignals[key];
+                      const ok = Boolean(roastReport.detectedSignals[key]);
                       return (
                         <span
                           key={key}
