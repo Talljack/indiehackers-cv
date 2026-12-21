@@ -189,7 +189,7 @@ export const dictionaries = {
       step2Title: "2. 绑定 Stripe 与 GitHub",
       step2Desc: "使用只读 Key 自动核验真实 MRR，并同步近一年的代码交付热力图。",
       step3Title: "3. 出海工具箱与落地页体检",
-      step3Desc: "60+ 高权重导航站进度打卡、一键生成 6 平台首发文案，以及 5 秒落地页毒舌体检帮你提升首单转化。",
+      step3Desc: "60+ 高权重导航站进度打卡、一键生成 6 平台首发文案，以及 5 秒落地页转化诊断帮你提升首单转化。",
     },
     profile: {
       verifiedStripe: "Stripe 已验证",

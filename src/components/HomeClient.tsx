@@ -486,7 +486,7 @@ export function HomeClient({
                     )}
                   >
                     <Flame className="h-3.5 w-3.5 text-emerald-500" />
-                    <span>{isZh ? "5 秒测落地页" : "5s Page Roast"}</span>
+                    <span>{isZh ? "5 秒落地页诊断" : "5s Page Audit"}</span>
                     <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.2 font-mono text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
                       {isZh ? "免登录" : "Free"}
                     </span>
@@ -531,7 +531,7 @@ export function HomeClient({
                       type="submit"
                       className="group inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-5 text-sm font-bold text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-[0.98] dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_25px_rgba(52,211,153,0.3)] dark:hover:bg-emerald-300"
                     >
-                      <span>{isZh ? "免费毒舌体检" : "Roast My Page"}</span>
+                      <span>{isZh ? "免费转化诊断" : "Audit My Page"}</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                     </button>
                   </form>
@@ -744,7 +744,7 @@ export function HomeClient({
                             : "text-zinc-400 hover:text-zinc-200"
                         )}
                       >
-                        {isZh ? "5 秒体检" : "5s Roast"}
+                        {isZh ? "5 秒诊断" : "5s Audit"}
                       </button>
                       <button
                         type="button"

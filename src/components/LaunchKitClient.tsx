@@ -22,6 +22,7 @@ import {
   Send,
   Sparkles,
   Wrench,
+  X,
   Zap,
 } from "lucide-react";
 import type { LandingPageRoastReport } from "@/app/api/launch/roast/route";
@@ -160,13 +161,14 @@ export function LaunchKitClient({
   const [importingUrl, setImportingUrl] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
-  // Landing Page 5-Second Roast state
+  // Landing Page 5-Second Audit state
   const [roastUrl, setRoastUrl] = useState(initialUrl || "");
   const [roasting, setRoasting] = useState(false);
   const [roastError, setRoastError] = useState<string | null>(null);
   const [roastReport, setRoastReport] = useState<LandingPageRoastReport | null>(
     null
   );
+  const autoRanInitialRoast = React.useRef(false);
 
   const handleAutoFillFromUrl = async () => {
     const target = productUrl.trim();
@@ -222,9 +224,13 @@ export function LaunchKitClient({
     }
   };
 
-  const handleRunRoast = async () => {
-    const target = (roastUrl || productUrl).trim();
-    if (!target) return;
+  const handleRunRoast = async (overrideUrl?: string) => {
+    const raw = (overrideUrl ?? roastUrl).trim();
+    if (!raw) return;
+    const target = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    if (overrideUrl !== undefined) {
+      setRoastUrl(target);
+    }
     setRoasting(true);
     setRoastError(null);
     try {
@@ -237,8 +243,8 @@ export function LaunchKitClient({
         window.dispatchEvent(new CustomEvent("ihcv:open-auth"));
         setRoastError(
           isZh
-            ? "请先登录再使用落地页 5 秒毒舌体检（免费版每日 2 次）"
-            : "Please sign in to run a 5-second landing page roast (2 free/day)"
+            ? "免登录体验次数已用完，登录后免费用户每天可诊断 2 次。"
+            : "Guest trial used — sign in free for 2 landing page audits per day."
         );
         return;
       }
@@ -257,6 +263,19 @@ export function LaunchKitClient({
       setRoasting(false);
     }
   };
+
+  useEffect(() => {
+    if (
+      tab === "roast" &&
+      initialUrl &&
+      initialUrl.trim().length >= 4 &&
+      !autoRanInitialRoast.current
+    ) {
+      autoRanInitialRoast.current = true;
+      void handleRunRoast(initialUrl.trim());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, initialUrl]);
 
   // Paid DFY / Launch Kit Checkout state
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -1107,58 +1126,98 @@ export function LaunchKitClient({
         </div>
       )}
 
-      {/* TAB 3: $0 -> $1 Landing Page 5-Second Roast */}
+      {/* TAB 3: $0 -> $1 Landing Page 5-Second Audit */}
       {tab === "roast" && (
         <div className="mt-6 space-y-5">
           <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-600 dark:text-amber-300">
-                  <Flame className="h-3 w-3" />
-                  <span>{isZh ? "$0 → $1 转化诊断" : "$0 → $1 CONVERSION ROAST"}</span>
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
+                  <Sparkles className="h-3 w-3" />
+                  <span>{isZh ? "$0 → $1 转化诊断" : "$0 → $1 CONVERSION AUDIT"}</span>
                 </div>
                 <h2 className="mt-2 text-lg font-extrabold text-zinc-950 dark:text-white">
                   {isZh
-                    ? "落地页 5 秒毒舌体检：为什么来了流量没人付费？"
-                    : "5-Second Landing Page Roast: Why Visitors Leave Without Paying"}
+                    ? "落地页 5 秒转化诊断：为什么来了流量没人付费？"
+                    : "5-Second Landing Page Audit: Find Why Visitors Don't Convert"}
                 </h2>
                 <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                   {isZh
-                    ? "免登录即可免费体验 1 次！输入产品落地页网址，5 秒输出 3 套 Hero 重写 + 信任赤字清单 + 冷启动定价建议。"
-                    : "Try 1 free roast without signing in! Paste your landing page URL for a 5-second clarity score, 3 Hero rewrites, trust gaps & pricing advice."}
+                    ? "免登录即可免费体验 1 次！粘贴你的产品网址，输出首屏清晰度评分、3 套 Hero 改写、信任缺失清单与定价建议。"
+                    : "Try 1 free audit without signing in. Paste your URL for a 5-second clarity score, 3 Hero rewrites, trust gaps & pricing advice."}
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-              <input
-                type="url"
-                value={roastUrl || productUrl}
-                onChange={(e) => setRoastUrl(e.target.value)}
-                placeholder="https://yourproduct.com"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
-              />
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleRunRoast();
+              }}
+              className="mt-4 flex flex-col gap-2.5 sm:flex-row"
+            >
+              <div className="relative flex min-w-0 flex-1 items-center">
+                <input
+                  type="text"
+                  inputMode="url"
+                  value={roastUrl}
+                  onChange={(e) => setRoastUrl(e.target.value)}
+                  placeholder="https://yourproduct.com"
+                  aria-label={isZh ? "产品落地页网址" : "Landing page URL"}
+                  className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3.5 pr-9 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
+                />
+                {roastUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRoastUrl("");
+                      setRoastError(null);
+                    }}
+                    aria-label={isZh ? "清空网址" : "Clear URL"}
+                    className="absolute right-2.5 inline-flex h-6 w-6 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
               <button
-                type="button"
-                onClick={handleRunRoast}
-                disabled={roasting || !(roastUrl || productUrl).trim()}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(52,211,153,0.28)] hover:bg-emerald-300 disabled:opacity-50"
+                type="submit"
+                disabled={roasting || !roastUrl.trim()}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(52,211,153,0.28)] transition-colors hover:bg-emerald-300 disabled:opacity-50"
               >
                 {roasting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Flame className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4" />
                 )}
                 <span>
                   {roasting
                     ? isZh
-                      ? "正在抓页面并毒舌分析..."
-                      : "Roasting your page..."
+                      ? "正在抓取并诊断页面..."
+                      : "Auditing your page..."
                     : isZh
-                      ? "开始 5 秒毒舌体检"
-                      : "Roast My Landing Page"}
+                      ? "开始 5 秒转化诊断"
+                      : "Run 5s Page Audit"}
                 </span>
               </button>
+            </form>
+
+            {/* Quick 1-click sample URLs */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+              <span>{isZh ? "快速试测：" : "Try a sample:"}</span>
+              {["https://linear.app", "https://cal.com", "https://indiehackers.cv"].map(
+                (sample) => (
+                  <button
+                    key={sample}
+                    type="button"
+                    disabled={roasting}
+                    onClick={() => void handleRunRoast(sample)}
+                    className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] text-zinc-600 transition-colors hover:border-emerald-500/40 hover:text-emerald-700 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-emerald-300"
+                  >
+                    {sample.replace(/^https:\/\//, "")}
+                  </button>
+                )
+              )}
             </div>
 
             {roastError && (
@@ -1170,7 +1229,7 @@ export function LaunchKitClient({
 
           {roastReport && (
             <div className="space-y-4">
-              {/* Score + Blunt Verdict + Detected Signals */}
+              {/* Score + Key Verdict + Detected Signals */}
               <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-4">
@@ -1191,7 +1250,7 @@ export function LaunchKitClient({
                     </div>
                     <div>
                       <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        {isZh ? "毒舌诊断结论" : "BLUNT VERDICT"}
+                        {isZh ? "核心转化诊断" : "KEY CONVERSION VERDICT"}
                       </div>
                       <p className="mt-1 text-sm font-bold text-zinc-950 dark:text-white">
                         {roastReport.verdict}
@@ -1216,8 +1275,8 @@ export function LaunchKitClient({
                         }
                         const shortVerdict = roastReport.verdict.slice(0, 95);
                         const tweetText = isZh
-                          ? `刚用 indiehackers.cv 测了 ${host} 的落地页，5 秒清晰度拿了 ${roastReport.clarityScore}/100 分。\n\nAI 毒舌诊断：「${shortVerdict}」\n\n免费免登录测测你的落地页：https://indiehackers.cv/launch?tab=roast`
-                          : `Just ran ${host} through the 5-second landing page roast on indiehackers.cv — scored ${roastReport.clarityScore}/100.\n\nBlunt verdict: "${shortVerdict}"\n\nTry roasting yours free (no login): https://indiehackers.cv/launch?tab=roast`;
+                          ? `刚用 indiehackers.cv 测了 ${host} 的落地页，5 秒清晰度拿了 ${roastReport.clarityScore}/100 分。\n\n核心诊断：「${shortVerdict}」\n\n免费免登录测测你的落地页：https://indiehackers.cv/launch?tab=roast`
+                          : `Just ran ${host} through the 5-second landing page audit on indiehackers.cv — scored ${roastReport.clarityScore}/100.\n\nKey verdict: "${shortVerdict}"\n\nAudit yours free (no login): https://indiehackers.cv/launch?tab=roast`;
                         window.open(
                           `https://x.com/intent/tweet?text=${encodeURIComponent(tweetText)}`,
                           "_blank",
