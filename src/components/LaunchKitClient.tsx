@@ -1249,8 +1249,29 @@ export function LaunchKitClient({
                       <span className="mt-0.5 text-[10px] opacity-75">/ 100</span>
                     </div>
                     <div>
-                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        {isZh ? "核心转化诊断" : "KEY CONVERSION VERDICT"}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                          {isZh ? "核心转化诊断" : "KEY CONVERSION VERDICT"}
+                        </span>
+                        {roastReport.pageType && (
+                          <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            {roastReport.pageType === "portfolio_blog"
+                              ? isZh
+                                ? "个人主页 / 作品集"
+                                : "Portfolio & Blog"
+                              : roastReport.pageType === "open_source_tool"
+                                ? isZh
+                                  ? "开源 / 免费工具"
+                                  : "Open-Source Tool"
+                                : roastReport.pageType === "mobile_app"
+                                  ? isZh
+                                    ? "原生 App 官网"
+                                    : "Native App"
+                                  : isZh
+                                    ? "SaaS 产品页"
+                                    : "SaaS Product"}
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 text-sm font-bold text-zinc-950 dark:text-white">
                         {roastReport.verdict}
@@ -1329,33 +1350,44 @@ export function LaunchKitClient({
                   </div>
                 </div>
 
-                {/* 5 Detected Conversion Signals */}
+                {/* Detected Conversion Signals (hide SaaS-only signals on non-SaaS portfolio/OSS pages when absent) */}
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
                   {(
                     [
-                      ["hasPricing", isZh ? "定价露出" : "Pricing"],
-                      ["hasDemoVisual", isZh ? "演示截图/视频" : "Visual Demo"],
-                      ["hasSocialProof", isZh ? "用户背书" : "Social Proof"],
-                      ["hasRefundPolicy", isZh ? "退款保障" : "Refund Guarantee"],
-                      ["hasFaq", isZh ? "常见问题 FAQ" : "FAQ"],
+                      ["hasPricing", isZh ? "定价露出" : "Pricing", false],
+                      ["hasDemoVisual", isZh ? "演示截图/视频" : "Visual Demo", true],
+                      ["hasSocialProof", isZh ? "用户背书" : "Social Proof", true],
+                      ["hasRefundPolicy", isZh ? "退款保障" : "Refund Guarantee", false],
+                      ["hasFaq", isZh ? "常见问题 FAQ" : "FAQ", false],
                     ] as const
-                  ).map(([key, label]) => {
-                    const ok = roastReport.detectedSignals[key];
-                    return (
-                      <span
-                        key={key}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold",
-                          ok
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                            : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                        )}
-                      >
-                        <span>{ok ? "✓" : "✕"}</span>
-                        <span>{label}</span>
-                      </span>
-                    );
-                  })}
+                  )
+                    .filter(([key, , alwaysShow]) => {
+                      if (alwaysShow) return true;
+                      if (
+                        roastReport.pageType === "portfolio_blog" ||
+                        roastReport.pageType === "open_source_tool"
+                      ) {
+                        return roastReport.detectedSignals[key];
+                      }
+                      return true;
+                    })
+                    .map(([key, label]) => {
+                      const ok = roastReport.detectedSignals[key];
+                      return (
+                        <span
+                          key={key}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold",
+                            ok
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                          )}
+                        >
+                          <span>{ok ? "✓" : "✕"}</span>
+                          <span>{label}</span>
+                        </span>
+                      );
+                    })}
                 </div>
               </div>
 
@@ -1449,7 +1481,14 @@ export function LaunchKitClient({
                 <div className="space-y-4 lg:col-span-5">
                   <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
                     <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-amber-500">
-                      {isZh ? "💰 冷启动定价建议" : "💰 Cold-Start Pricing Advice"}
+                      {roastReport.pageType === "portfolio_blog" ||
+                      roastReport.pageType === "open_source_tool"
+                        ? isZh
+                          ? "🎯 变现与导流建议"
+                          : "🎯 Funnel & Monetization Advice"
+                        : isZh
+                          ? "💰 冷启动定价建议"
+                          : "💰 Cold-Start Pricing Advice"}
                     </h3>
                     <p className="mt-2.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
                       {roastReport.pricingAdvice}
