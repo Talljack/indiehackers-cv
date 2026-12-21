@@ -158,7 +158,17 @@ function buildFallbackReport(
   if (sig.hasRefundPolicy) score += 5;
   if (sig.hasFaq) score += 5;
 
-  const gaps: LandingPageRoastReport["trustGaps"] = [];
+  const gaps: LandingPageRoastReport["trustGaps"] = [
+    {
+      severity: "medium",
+      issue: isZh
+        ? "首屏转化路径可以更直接，缺少零门槛行动引导。"
+        : "Above-the-fold CTA could be sharper with clearer zero-friction microcopy.",
+      fix: isZh
+        ? "在主按钮下方补 1 行降低决策门槛的小字（如“无需信用卡 · 30 秒体验”）。"
+        : "Add a short friction-reducing line under the primary CTA (e.g. No credit card required).",
+    },
+  ];
   if (!sig.hasDemoVisual) {
     gaps.push({
       severity: "high",
@@ -220,11 +230,10 @@ function buildFallbackReport(
         headline: isZh
           ? `告别低效试错，用 ${snap.title || "你的产品"} 5 分钟搞定核心工作流`
           : `Stop wasting hours — solve your core workflow in 5 minutes`,
-        subheadline:
-          snap.metaDesc ||
-          (isZh
-            ? "专为独立开发者与小团队打造，开箱即用，免费体验再付费。"
-            : "Built for solo makers and small teams. Zero setup, try free before upgrading."),
+        subheadline: isZh
+          ? "专为独立开发者与小团队打造，开箱即用，免费体验再付费。"
+          : snap.metaDesc ||
+            "Built for solo makers and small teams. Zero setup, try free before upgrading.",
       },
       {
         angle: isZh ? "结果量化版" : "Outcome-Driven",
@@ -265,15 +274,21 @@ function buildFallbackReport(
 }
 
 export async function POST(request: Request) {
-  const supabase = await createServerSupabase();
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const isCronAdminAuth = Boolean(
+    cronSecret && request.headers.get("authorization") === `Bearer ${cronSecret}`
+  );
+  const supabase = isCronAdminAuth ? null : await createServerSupabase();
   const { data: auth } = (await supabase?.auth.getUser()) ?? { data: null };
   const today = new Date().toISOString().slice(0, 10);
 
-  let isPro = false;
+  let isPro = isCronAdminAuth;
   let usageKey = "";
   let dailyLimit = GUEST_ROAST_DAILY;
 
-  if (auth?.user) {
+  if (isCronAdminAuth) {
+    usageKey = `admin-qa:${today}`;
+  } else if (auth?.user) {
     const [viewerPlan, isAdmin] = await Promise.all([
       getViewerPlan(),
       Promise.resolve(isAdminEmail(auth.user.email)),
@@ -382,10 +397,20 @@ export async function POST(request: Request) {
   }
 
   const langRule = isZh
-    ? "【强制语言与事实要求】\n1. 即使目标网页是英文，返回 JSON 中所有文本字段（含 heroRewrites 的 headline 与 subheadline）都必须使用统一、自然、地道的中文撰写（不要出现“英文主标题 + 中文副标题”的割裂混排；常见术语 SaaS/MRR/CTA/Hero/FAQ 可保留英文）。\n2. 严格尊重上方的 Detected Signals（已扫描整页全文，而非仅首屏截断文本）：只要某项信号为 true，绝对不要误报“页面完全没有该板块”，应改为指出它是否藏得太深或表达不够强。"
-    : "STRICT RULES:\n1. ALL text fields MUST be written in sharp, direct, zero-fluff English.\n2. Respect Detected Signals (scanned across the full page HTML) — NEVER claim a section is completely missing when its signal is true; instead critique its placement or clarity.";
+    ? [
+        "【硬性输出规范】",
+        "1. 语言统一：即使目标网页是英文，返回 JSON 中所有文本字段（含 heroRewrites 的 headline 与 subheadline）都必须使用统一、自然、地道的中文撰写（不要出现“英文主标题 + 中文副标题”混排；SaaS/MRR/CTA/Hero/FAQ 可保留英文）。",
+        "2. 严控字数与防啰嗦：verdict 必须严格是 1 句犀利判断（绝对 <= 42 个中文字，严禁写 1) 2) 3) 分点或长段落！）；fiveSecondSummary <= 70 字；严禁出现“总体来看”“综上所述”“值得注意的是”等 AI 套话。",
+        "3. 事实严谨：严格尊重上方 Detected Signals（已扫描整页全文）：只要某项信号为 true，绝对不要误报“完全没有该板块/缺少 FAQ/完全没有社会证明”，应改为评价其位置是否太深或力度不够。",
+      ].join("\n")
+    : [
+        "STRICT CONTRACT:",
+        "1. ALL text fields MUST be sharp, direct, zero-fluff English (zero Chinese characters).",
+        "2. Hard length budget: verdict MUST be strictly 1 punchy sentence (<= 22 words, NO numbered lists like 1) 2) 3)); fiveSecondSummary <= 32 words; ban robotic openers ('Overall', 'In conclusion', 'Great job').",
+        "3. Respect Detected Signals (scanned across full page HTML) — NEVER claim a section is completely missing when its signal is true; critique its placement or strength instead.",
+      ].join("\n");
 
-  const prompt = `You are a brutally honest, high-converting indie SaaS landing page strategist ($0 -> $1,000 MRR specialist).
+  const prompt = `You are a direct, high-converting indie SaaS landing page strategist ($0 -> $1,000 MRR specialist).
 Audit this live landing page and tell the solo founder EXACTLY why cold visitors leave without paying, and EXACTLY what copy/structure to change today.
 
 URL: ${finalUrl}
@@ -403,15 +428,15 @@ ${langRule}
 Return ONLY valid JSON with these exact keys (no markdown fences):
 {
   "clarityScore": 0-100 integer (strict: most indie pages score 45-78; only give 85+ if value prop, audience, visual proof, and pricing are crystal clear),
-  "fiveSecondSummary": "What a cold stranger thinks this product does in 5 seconds (point out vagueness if any)",
-  "verdict": "1 blunt, memorable sentence diagnosing the #1 conversion leak",
+  "fiveSecondSummary": "Concise 1-sentence summary of what a cold stranger thinks this product does in 5s (<=70 zh chars or <=32 en words)",
+  "verdict": "STRICTLY 1 punchy sentence diagnosing the #1 conversion leak (<=42 zh chars or <=22 en words, NO numbered lists)",
   "heroRewrites": [
-    { "angle": "e.g. Pain-First / 痛点直击", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
-    { "angle": "e.g. Outcome / 结果量化", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
-    { "angle": "e.g. Niche ICP / 精准人群", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" }
+    { "angle": "Pain-First / 痛点直击", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
+    { "angle": "Outcome / 结果量化", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" },
+    { "angle": "Niche ICP / 精准人群", "headline": "Punchy H1 rewrite", "subheadline": "Concrete 1-sentence H2 rewrite" }
   ],
   "trustGaps": [
-    { "severity": "high" or "medium", "issue": "Specific missing element or weak copy on THIS page", "fix": "Exact actionable fix" }
+    { "severity": "high" or "medium", "issue": "Specific weak copy or missing element on THIS page", "fix": "Exact actionable fix" }
   ],
   "pricingAdvice": "Concrete $0->$1k cold-start pricing recommendation tailored to this specific product",
   "quickWins": ["30-min fix #1", "30-min fix #2", "30-min fix #3"]
@@ -426,7 +451,8 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
       },
       body: JSON.stringify({
         model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
-        temperature: 0.35,
+        temperature: 0.3,
+        max_tokens: 1200,
         response_format: { type: "json_object" },
         messages: [
           {
