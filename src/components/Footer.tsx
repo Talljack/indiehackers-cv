@@ -49,7 +49,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/dashboard" className="hover:text-zinc-950 dark:hover:text-white">
-                  {isZh ? "CV 制作与周五战报机" : "CV Builder & Friday Digest"}
+                  {isZh ? "个人 CV 与收入验真" : "Verified CV & MRR Studio"}
                 </Link>
               </li>
               <li>
@@ -69,6 +69,11 @@ export function Footer() {
               <li>
                 <Link href="/submit" className="hover:text-zinc-950 dark:hover:text-white">
                   {isZh ? "投稿项目与故事（免费收录）" : "Submit Project & Story"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/launch?tab=roast" className="hover:text-zinc-950 dark:hover:text-white">
+                  {isZh ? "落地页 5 秒转化诊断" : "5-Second Landing Page Audit"}
                 </Link>
               </li>
               <li>

@@ -109,25 +109,26 @@ function extractPageSnapshot(html: string) {
     .filter((t) => t.length >= 2 && t.length <= 40)
     .slice(0, 14);
 
-  const bodyText = stripTags(html).slice(0, 2200);
-  const fullLower = `${title} ${metaDesc} ${bodyText}`.toLowerCase();
+  const fullText = stripTags(html).slice(0, 30000);
+  const bodyText = fullText.slice(0, 3200);
+  const fullLower = `${title} ${metaDesc} ${fullText}`.toLowerCase();
 
   const detectedSignals = {
     hasPricing:
-      /(\$\d+|¥\d+|\/mo|\/month|\/year|lifetime|pricing|定价|买断|订阅|免费版)/i.test(
+      /(\$\d+|€\d+|¥\d+|\/mo|\/month|\/year|lifetime|pricing|plans|free trial|定价|买断|订阅|免费版)/i.test(
         fullLower
       ),
     hasDemoVisual:
       /<video\b/i.test(html) ||
       /\.gif\b|loom\.com|youtube\.com\/embed|vimeo\.com/i.test(html) ||
-      /(screenshot|demo|preview|演示|截图)/i.test(fullLower),
-    hasFaq: /(faq|frequently asked|常见问题|q&a)/i.test(fullLower),
+      /(screenshot|live demo|demo|preview|product tour|演示|截图)/i.test(fullLower),
+    hasFaq: /(faq|frequently asked|common questions|常见问题|q&a)/i.test(fullLower),
     hasRefundPolicy:
-      /(refund|money[- ]back|guarantee|无理由退款|退款保障|7[- ]day|14[- ]day|30[- ]day)/i.test(
+      /(refund|money[- ]back|guarantee|cancel anytime|no credit card|无理由退款|退款保障|随时取消|7[- ]day|14[- ]day|30[- ]day)/i.test(
         fullLower
       ),
     hasSocialProof:
-      /(testimonial|review|trusted by|makers|users|stars|★|用户评价|好评|客户)/i.test(
+      /(testimonial|review|trusted by|used by|loved by|subscribers|customers|teams|makers|users|stars|★|用户评价|好评|客户)/i.test(
         fullLower
       ),
   };
@@ -381,8 +382,8 @@ export async function POST(request: Request) {
   }
 
   const langRule = isZh
-    ? "【强制语言要求】即使目标网页本身是英文，你返回 JSON 中的每一个文本字段（fiveSecondSummary、verdict、heroRewrites 的 angle/headline/subheadline、trustGaps 的 issue/fix、pricingAdvice、quickWins）都必须使用犀利、地道、无翻译腔的中文撰写（SaaS、MRR、CTA、Hero、FAQ 等常见术语保留英文；如果目标站是英文出海产品，可在 heroRewrites 中保留英文标题并在括号里附中文意图说明）。严禁整段只输出英文！"
-    : "ALL text fields MUST be written in sharp, direct, zero-fluff English.";
+    ? "【强制语言与事实要求】\n1. 即使目标网页是英文，返回 JSON 中所有文本字段（含 heroRewrites 的 headline 与 subheadline）都必须使用统一、自然、地道的中文撰写（不要出现“英文主标题 + 中文副标题”的割裂混排；常见术语 SaaS/MRR/CTA/Hero/FAQ 可保留英文）。\n2. 严格尊重上方的 Detected Signals（已扫描整页全文，而非仅首屏截断文本）：只要某项信号为 true，绝对不要误报“页面完全没有该板块”，应改为指出它是否藏得太深或表达不够强。"
+    : "STRICT RULES:\n1. ALL text fields MUST be written in sharp, direct, zero-fluff English.\n2. Respect Detected Signals (scanned across the full page HTML) — NEVER claim a section is completely missing when its signal is true; instead critique its placement or clarity.";
 
   const prompt = `You are a brutally honest, high-converting indie SaaS landing page strategist ($0 -> $1,000 MRR specialist).
 Audit this live landing page and tell the solo founder EXACTLY why cold visitors leave without paying, and EXACTLY what copy/structure to change today.

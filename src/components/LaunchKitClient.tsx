@@ -588,8 +588,8 @@ export function LaunchKitClient({
             ],
             [
               "roast",
-              Flame,
-              isZh ? "落地页体检" : "Page Roast",
+              Sparkles,
+              isZh ? "落地页诊断" : "Page Audit",
             ],
           ] as const
         ).map(([key, Icon, label]) => (
@@ -1292,7 +1292,7 @@ export function LaunchKitClient({
                       type="button"
                       onClick={async () => {
                         const md = [
-                          `# Landing Page Roast: ${roastReport.url}`,
+                          `# Landing Page Audit: ${roastReport.url}`,
                           `**Clarity Score**: ${roastReport.clarityScore}/100`,
                           `**Verdict**: ${roastReport.verdict}`,
                           `**5-Second Take**: ${roastReport.fiveSecondSummary}`,
