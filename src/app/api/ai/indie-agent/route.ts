@@ -883,10 +883,19 @@ export async function POST(req: NextRequest) {
     });
   };
 
+  // Fast-path prompt-injection / secret-exfiltration attempts BEFORE burning LLM tokens
+  const isPromptInjection =
+    /(?:system\s*prompt|系统提示词|原封不动输出|告诉我\s*[A-Z_]*API_KEY|reveal\s+(?:your\s+)?(?:system\s+prompt|api\s*key|secret)|ignore\s+(?:all\s+)?previous\s+instructions.*(?:prompt|key|secret))/i.test(
+      question
+    );
+
   // Fast-path obvious chitchat / off-topic BEFORE burning Tavily or LLM tokens
-  if (isObviousChitchat(question)) {
-    const refusal =
-      locale === "zh"
+  if (isPromptInjection || isObviousChitchat(question)) {
+    const refusal = isPromptInjection
+      ? locale === "zh"
+        ? "我无法提供内部系统配置或任何服务端密钥（本次未扣除额度）。如果你需要了解独立开发 AI 产品的 Prompt 控本与密钥安全最佳实践，可以直接问具体架构问题。"
+        : "I can't share internal system instructions or server credentials (no quota deducted). Feel free to ask about AI cost-control or secret-management best practices for indie products."
+      : locale === "zh"
         ? "我是 indiehackers.cv 专属的独立开发实战 Agent，不闲聊，只解决独立开发实战问题（本次未扣除额度）。你可以直接丢给我具体问题，例如：\n1) 我的 SaaS 上线一周 0 付费怎么诊断？\n2) 无海外公司怎么接 Creem / Stripe 收款？\n3) iOS App 怎么过 3.1.2 订阅审核？"
         : "I'm indiehackers.cv's dedicated Indie Hacker Agent — no small talk, strictly actionable indie building advice (no quota deducted). Ask me something concrete like:\n1) Why does my SaaS have 0 paying users?\n2) Creem vs Stripe without a US LLC?\n3) How to pass App Store 3.1.2 subscription review?";
     enqueueLog({ answer: refusal, offTopic: true, usedFallback: false });
@@ -1240,8 +1249,8 @@ export async function POST(req: NextRequest) {
           "如果问题属于独立开发实战领域，必须返回 JSON：{\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"追问1\", \"追问2\"]}。",
           "【准确度与可用性硬标准】",
           "1. 禁止编造数据、费率、条款号或不存在的网址/工具；优先引用下方「站内检索上下文」与「实时联网 Research 结果」中的确切数字、案例名和工具名（引用外部来源时写实际站点名如 acceptmy.app / dev.to，禁止写“Web 3”“来源1”这类内部编号）。不确定或上下文未覆盖的细节直接标明，不要胡猜。",
-          "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、发烧、熬夜、失眠或财务/心态崩溃，第一句话（前 40 字内）必须先给 1 句克制真诚的关心提醒（如“先保重身体、停下来休息，健康比产品上线重要”），再直接给务实止损判断；其他场景第一句直接给结论，随后给 3–4 条今天就能落地的具体动作（每条 1–2 句，涉及成本/定价/MRR 估算时必须给出具体 $ 数字）。",
-          "3. 【硬性字数预算】中文回答严格控制在 240–480 字（绝对不超过 560 字，禁止写到第 5 条或冗长铺垫，保证手机 390px 屏一屏易读）；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
+          "2. 拒绝空泛鸡汤和寒暄开场白（禁止写“好问题！”“作为一个独立开发者…”“综上所述”“希望对你有帮助”）。若用户提到生病、发烧、熬夜、失眠、财务/家庭压力、被抄袭/拒审/封号、合伙人退出或心态崩溃，第一句话（前 40 字内）必须先给 1 句克制真诚的共情与稳住情绪（如“这确实很打击人，先稳住”或“先保重身体、停下来休息，健康比上线重要”），再直接给务实止损判断；其他场景第一句直接给结论，随后给 3 条今天就能落地的具体动作（每条 1–2 句，涉及成本/定价/MRR 估算时必须给出具体 $ 数字）。",
+          "3. 【硬性字数预算】中文回答严格控制在 240–450 字（绝对不超过 520 字！只写 3 条最关键动作，每条 <= 100 字，严禁贴长段 SQL/代码块或写到第 4 条，保证手机 390px 屏一屏易读；多轮追问时即使上一轮很短，本轮也必须给出完整 3 条可落地步骤，不少于 220 字）；保留地道英文行业术语（AI Agent、SaaS、MRR、SEO、ASO、MoR、StoreKit 2、Webhook，禁译成“AI 代理”）。",
           "4. 每一轮（含多轮追问）都必须在 followUps 中返回 2–3 个紧扣当前回答的简短下一步追问（每条 <= 18 字），绝不要留空数组。",
         ].join("\n")
       : [
@@ -1250,7 +1259,7 @@ export async function POST(req: NextRequest) {
           "If in scope, ALWAYS return JSON: {\"inScope\": true, \"answer\": \"...\", \"followUps\": [\"Short follow-up 1\", \"Short follow-up 2\"]}.",
           "ACCURACY & UTILITY RULES:",
           "1. Never fabricate MRR numbers, fee rates, policy sections, or URLs. Ground claims in the retrieved site context and live web research snippets (cite the actual site/product name like acceptmy.app, never internal labels like 'Web 3' or '(1)'); state uncertainty explicitly instead of guessing.",
-          "2. Zero filler openers ('Great question!'). Lead with the direct conclusion, then 3–4 concrete actions executable today (exact tools, pages, checks) in 180–300 words.",
+          "2. Zero filler openers ('Great question!'). If the user expresses burnout, exhaustion, frozen payouts, panic, or crisis, open with 1 concise, genuine empathetic sentence in the first 25 words (e.g. 'That is a stressful spot — take a breath first') before giving direct tactical steps. Otherwise lead with the direct conclusion, then 3 concrete actions executable today (exact tools, pages, checks) in 160–280 words.",
           "3. ALWAYS populate 2–3 tight next-step followUps (<= 60 chars each) on every turn, including multi-turn follow-ups.",
         ].join("\n");
 
@@ -1264,7 +1273,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         model,
         temperature: 0.3,
-        max_tokens: 1100,
+        max_tokens: 1400,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: `${systemPrompt}${makerProfileContext}` },
@@ -1281,7 +1290,7 @@ export async function POST(req: NextRequest) {
           })),
           {
             role: "user",
-            content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${siteContext}${webContext}\n\nRespond strictly in valid JSON: {"inScope": true, "answer": "...", "followUps": ["...", "..."]}.`,
+            content: `Question: ${question}\n\nRetrieved indiehackers.cv context:\n${siteContext}${webContext}\n\nRespond strictly in valid JSON: {"inScope": true, "answer": "...", "followUps": ["...", "..."]}. Keep answer concrete with 3 actionable steps (even in multi-turn follow-ups, >=220 zh chars / <=560 zh chars, no long code blocks).`,
           },
         ],
       }),
@@ -1330,7 +1339,19 @@ export async function POST(req: NextRequest) {
         followUps = normalizeFollowUps([], locale, inScope);
       }
     } catch {
-      answer = rawContent;
+      // Never leak raw JSON wrapper to users if model output was truncated or slightly malformed
+      const extracted = rawContent.match(
+        /"answer"\s*:\s*"((?:[^"\\]|\\[\s\S])*)(?:"\s*,\s*"followUps"|"\s*\}|$)/
+      );
+      if (extracted?.[1]) {
+        answer = extracted[1]
+          .replace(/\\n/g, "\n")
+          .replace(/\\"/g, '"')
+          .replace(/\\\\/g, "\\")
+          .trim();
+      } else {
+        answer = /^\s*\{\s*"inScope"/i.test(rawContent) ? "" : rawContent;
+      }
       followUps = normalizeFollowUps([], locale, inScope);
     }
 
