@@ -217,26 +217,69 @@ function extractPageSnapshot(html: string, baseUrl: string) {
       ),
   };
 
-  // Detect page archetype so personal portfolios, OSS tools, and mobile apps get relevant audits
+  // Detect page archetype so personal portfolios, OSS tools, and native apps get relevant audits
   const headerLower = `${title} ${metaDesc} ${h1List.join(" ")} ${h2List.join(" ")}`.toLowerCase();
+  const ctaLower = ctaTexts.join(" ").toLowerCase();
+  const topCopyLower = `${headerLower} ${fullLower.slice(0, 800)}`;
+  const hasPricingNav =
+    /<a\b[^>]*href=["'][^"']*\/pricing[^"']*["']/i.test(html) ||
+    ctaTexts.some((t) => /^pricing$|^定价$|^价格$/i.test(t.trim()));
+
+  const isWritingOrNoteApp =
+    /(writing\s+app|markdown\s+editor|note[- ]taking\s+app|notes\s+app|for\s+mac,\s+iphone|macos,\s+ios)/i.test(
+      topCopyLower
+    );
+
   const hasPortfolioSignals =
-    /(independent builder|indie developer|indie hacker|personal site|portfolio|构建笔记|博客|作品集|个人主页|我是\s+[a-z0-9\u4e00-\u9fff]|正在交付的产品|recent posts|latest posts|writing|essays)/i.test(
-      headerLower
-    ) &&
-    /(blog|博客|文章|笔记|posts|about|关于)/i.test(fullLower);
-  const hasMobileAppSignals =
+    !isWritingOrNoteApp &&
+    !hasPricingNav &&
+    (
+      /(independent builder|indie developer|indie hacker|personal site|portfolio|构建笔记|个人博客|作品集|个人主页|我是\s+[a-z0-9\u4e00-\u9fff]|正在交付的产品|recent posts|latest posts|essays|my writing|hi,\s*i['’]?m\s+|hello,\s*i['’]?m\s+|hey,\s*i\s+am\s+|hey,\s*i['’]?m\s+|open\s+sourceror|网络日志|技术博客)/i.test(
+        topCopyLower
+      ) ||
+      (/(blog|博客|文章|笔记|posts|essays|talks)/i.test(`${headerLower} ${ctaLower}`) &&
+        /(about|关于|projects|项目|talks|sponsors|github|twitter|x\.com)/i.test(fullLower) &&
+        !/(component\s+library|build\s+tool|web\s+framework|javascript\s+runtime|orm\b|database|postgres)/i.test(
+          topCopyLower
+        ))
+    );
+
+  const hasHeroAppStoreOrDesktopCta =
+    /(download\s+for\s+(?:mac|macos|windows|ios|iphone|ipad|linux)|download\s+(?:arc|zed|obsidian|bear|raycast|cleanshot)|get\s+cleanshot|buy\s+cleanshot|meet\s+arc|the\s+browser\s+company|for\s+mac(?:os)?\b|mac,\s+iphone|iphone,\s+ipad|apple\s+watch|mac\s+app\s+store|\.dmg\b|apple\s+silicon|native\s+(?:mac|macos|ios)\s+app|screen\s+capturing\s+app|writing\s+app|code\s+editor)/i.test(
+      `${headerLower} ${ctaLower} ${fullLower.slice(0, 1200)}`
+    );
+
+  const hasAppStoreLinkInTop =
     /(apps\.apple\.com|play\.google\.com|testflight\.apple\.com)/i.test(html) &&
-    !hasPortfolioSignals;
+    !hasPricingNav &&
+    !/(scheduling|calendar\s+infrastructure|payment\s+infrastructure|merchant\s+of\s+record|stripe|billing)/i.test(
+      topCopyLower
+    );
+
+  const hasNativeAppSignals =
+    !hasPortfolioSignals && (hasHeroAppStoreOrDesktopCta || hasAppStoreLinkInTop);
+
+  const hasPureOssFrameworkHeader =
+    /(component\s+library|ui\s+components|build\s+tool|javascript\s+runtime|web\s+framework|all-in-one\s+web\s+framework|css\s+framework|re-usable\s+components|copy\s+and\s+paste|foundation\s+for\s+your\s+design\s+system|typescript\s+orm|headless\s+typescript\s+orm|mit\s+license)/i.test(
+      topCopyLower
+    );
+
   const hasOssSignals =
-    /(open[- ]source|开源|mit license|apache[- ]2\.0|npm install|brew install|pip install|cargo install)/i.test(
-      fullLower
-    ) &&
-    !detectedSignals.hasPricing &&
-    !hasPortfolioSignals;
+    !hasPortfolioSignals &&
+    !hasNativeAppSignals &&
+    (
+      hasPureOssFrameworkHeader ||
+      (!hasPricingNav &&
+        (/(open[- ]source|开源)/i.test(topCopyLower) ||
+          (!detectedSignals.hasPricing &&
+            /(npm install|npx\s+|pnpm\s+add|brew install|pip install|cargo install|curl\s+-fsSL|github\.com\/)/i.test(
+              fullLower
+            ))))
+    );
 
   const detectedPageType: AuditPageType = hasPortfolioSignals
     ? "portfolio_blog"
-    : hasMobileAppSignals
+    : hasNativeAppSignals
       ? "mobile_app"
       : hasOssSignals
         ? "open_source_tool"
@@ -319,7 +362,10 @@ function buildFallbackReport(
         : "Add 2–3 early beta quotes, founder note with avatar, or real GitHub/App Store proof.",
     });
   }
-  if (!sig.hasRefundPolicy || !sig.hasFaq) {
+  if (
+    snap.detectedPageType === "saas_product" &&
+    (!sig.hasRefundPolicy || !sig.hasFaq)
+  ) {
     gaps.push({
       severity: "medium",
       issue: isZh
@@ -470,17 +516,24 @@ export async function POST(request: Request) {
     const res = await fetch(safeUrl.toString(), {
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (compatible; indiehackers.cv-roaster/1.0; +https://indiehackers.cv)",
-        Accept: "text/html,application/xhtml+xml",
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": isZh ? "zh-CN,zh;q=0.9,en;q=0.8" : "en-US,en;q=0.9",
       },
-      signal: AbortSignal.timeout(8500),
+      signal: AbortSignal.timeout(9500),
     });
     if (!res.ok) {
+      const isWaf = res.status === 403 || res.status === 429;
       return NextResponse.json(
         {
           error: isZh
-            ? `目标网页返回 HTTP ${res.status}，请确认网址可公开访问。`
-            : `Target page returned HTTP ${res.status}. Make sure the URL is publicly accessible.`,
+            ? isWaf
+              ? `该网站开启了防爬虫/WAF 保护（HTTP ${res.status}），暂不支持自动抓取。`
+              : `目标网页返回 HTTP ${res.status}，请确认网址可公开访问。`
+            : isWaf
+              ? `Target site has bot/WAF protection enabled (HTTP ${res.status}) and blocks automated audits.`
+              : `Target page returned HTTP ${res.status}. Make sure the URL is publicly accessible.`,
         },
         { status: 400 }
       );
@@ -520,8 +573,8 @@ export async function POST(request: Request) {
     switch (snap.detectedPageType) {
       case "portfolio_blog":
         return isZh
-          ? "【页面类型适配：个人主页 / 独立开发者作品集与博客】这不是单一付费 SaaS 收银台，严禁强迫在首页加“退款保障”“SaaS 定价表”，也严禁建议“把其他产品全折叠/隐藏/删掉”。个人主页应该保留作品矩阵，但给 1–2 个旗舰产品加 Featured 视觉高亮与截图。请重点诊断：① 5 秒个人定位是否具体有记忆点；② 作品矩阵中旗舰代表作是否一眼可见；③ 首页是否缺少真实产品截图/视觉预览；④ 博客/作品到邮件订阅（注意 hasNewsletter，如果为 true 切勿说“没有订阅入口”，改为评价其位置太靠页尾/钩子不够强）、X 或旗舰产品的导流路径。pricingAdvice 字段请输出「变现与导流建议」。"
-          : "[PAGE ARCHETYPE: Personal Portfolio / Indie Builder Hub & Blog] This is NOT a single-product SaaS checkout page. NEVER tell the founder to add a SaaS refund policy, checkout FAQ, or hide/collapse/delete their other projects. Recommend keeping the portfolio visible while spotlighting 1-2 flagship products with Featured cards & real screenshots. Check hasNewsletter: if true, NEVER claim there is no newsletter form—critique its placement or hook instead. Use pricingAdvice for Monetization & Funnel Strategy.";
+          ? "【页面类型适配：个人主页 / 独立开发者作品集与博客】这不是单一付费 SaaS 收银台！严禁吐槽“首页不是产品落地页/找不到可购买的商品”，严禁强迫加“退款保障”“SaaS 定价表”，也严禁建议“把其他产品全折叠/隐藏/删掉”。个人主页应该保留作品矩阵，但给 1–2 个旗舰产品加 Featured 视觉高亮与截图。请重点诊断：① 5 秒个人定位是否具体有记忆点；② 作品矩阵中旗舰代表作是否一眼可见；③ 首页是否缺少真实产品截图/视觉预览；④ 博客/作品到邮件订阅（若下方已检测到邮件订阅，切勿说“没有订阅入口”，改为评价其位置太靠页尾或钩子不够强）、X 或旗舰产品的导流路径。pricingAdvice 字段请输出「变现与导流建议」。"
+          : "[PAGE ARCHETYPE: Personal Portfolio / Indie Builder Hub & Blog] This is NOT a single-product SaaS checkout page! NEVER complain that 'this is a personal bio instead of a product landing page' or 'nothing to buy'. NEVER tell the founder to add a SaaS refund policy, checkout FAQ, or hide/collapse/delete their other projects. Recommend keeping the portfolio visible while spotlighting 1-2 flagship products with Featured cards & real screenshots. If newsletter/email subscription is already detected below, NEVER claim it is missing—critique its placement or hook instead. Use pricingAdvice for Monetization & Funnel Strategy.";
       case "open_source_tool":
         return isZh
           ? "【页面类型适配：开源 / 免费开发者工具】严禁强行要求加“7 天退款保障”或复杂 SaaS 定价表。请重点诊断：5 秒能不能看懂解决什么工程痛点、是否有一行安装命令或实时演示、信任背书（Stars/对比数据/真实输出）以及赞助/Pro 托管版转化入口。pricingAdvice 字段请输出「商业化与开源变现建议」。"
@@ -542,7 +595,7 @@ export async function POST(request: Request) {
         "【硬性输出规范】",
         "1. 语言统一：即使目标网页是英文，返回 JSON 中所有文本字段（含 heroRewrites 的 angle、headline 与 subheadline）都必须使用统一、自然、地道的中文撰写（不要出现“英文主标题 + 中文副标题”或“Pain-First / 痛点直击”这种双语斜杠混排；SaaS/MRR/CTA/Hero/FAQ/App Store 等常见词可保留英文）。",
         "2. 严控字数与防啰嗦：verdict 必须严格是 1 句犀利判断（绝对 <= 42 个中文字，严禁写 1) 2) 3) 分点或长段落！）；fiveSecondSummary <= 70 字；严禁出现“总体来看”“综上所述”“值得注意的是”等 AI 套话。",
-        "3. 事实严谨（红线）：严格核对正文每行归属，绝不把 A 产品的数据张冠李戴到 B 产品上（例如原文写着 EchoType 有 200+ Stars，绝对不能写到 KeyBox 头上！）；严格尊重 Detected Signals（某项为 true 时绝不误报“没有/缺失”，改为评价其位置太深或力度不够）；当 visualImgCount=0 且 videoCount=0 时，用自然中文指出“首页 0 张产品截图”，禁止输出 visualImgCount/videoCount 等字段名。",
+        "3. 事实严谨（红线）：严格核对正文每行归属，绝不把 A 产品的数据张冠李戴到 B 产品上（例如原文写着 EchoType 有 200+ Stars，绝对不能写到 KeyBox 头上！）；严格尊重已检测信号（某项已存在时绝不误报“没有/缺失”，改为评价其位置太深或力度不够）；当页面视觉图片和视频均为 0 时，用自然中文指出“首页 0 张产品截图”，禁止在输出中出现任何英文程序变量名。",
       ].join("\n")
     : [
         "STRICT CONTRACT:",
@@ -565,8 +618,8 @@ Meta Description: ${snap.metaDesc || "(missing)"}
 H1: ${snap.h1List.join(" | ") || "(none)"}
 H2s: ${snap.h2List.join(" | ") || "(none)"}
 Button/CTA Texts: ${snap.ctaTexts.join(" | ") || "(none)"}
-Detected Signals: ${JSON.stringify(snap.detectedSignals)}
-Media Stats: ${JSON.stringify(snap.mediaStats)}
+Detected Signals: pricing=${snap.detectedSignals.hasPricing}, visualDemo=${snap.detectedSignals.hasDemoVisual}, socialProof=${snap.detectedSignals.hasSocialProof}, newsletter=${snap.detectedSignals.hasNewsletter}, faq=${snap.detectedSignals.hasFaq}, refundPolicy=${snap.detectedSignals.hasRefundPolicy}
+Page Media: ${snap.mediaStats.visualImgCount} product images (${snap.mediaStats.totalImgCount} total img tags), ${snap.mediaStats.videoCount} videos
 Thin HTML / Likely CSR SPA: ${snap.thinHtml}
 Has OG Image: ${Boolean(snap.ogImage)}
 Visible Page Copy (structured by block):
@@ -579,7 +632,7 @@ ${langRule}
 Return ONLY valid JSON with these exact keys (no markdown fences):
 {
   "pageType": "saas_product" | "portfolio_blog" | "open_source_tool" | "mobile_app",
-  "clarityScore": 0-100 integer (strict: most indie pages score 45-78; only give 85+ if value prop, audience, visual proof, and conversion path are crystal clear),
+  "clarityScore": 0-100 integer calibrated across the full scale (avoid clustering at 62/68/72! Use exact integers like 43, 57, 64, 79, 86: 25-49 = unclear/thin/zero CTA or visuals; 50-67 = understandable but major conversion leaks; 68-81 = solid page with clear positioning + visuals/proof; 82-93 = benchmark-grade high-converting page like Stripe/Linear/CleanShot),
   "fiveSecondSummary": "Concise 1-sentence summary of what a cold stranger thinks this page offers in 5s (<=70 zh chars or <=32 en words)",
   "verdict": "STRICTLY 1 punchy sentence diagnosing the #1 conversion leak (<=42 zh chars or <=22 en words, NO numbered lists)",
   "heroRewrites": [
@@ -594,6 +647,27 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
   "quickWins": ["30-min fix #1", "30-min fix #2", "30-min fix #3"]
 }`;
 
+  const systemPrompt = (() => {
+    if (snap.detectedPageType === "portfolio_blog") {
+      return isZh
+        ? "你是一位直率、一针见血的独立开发者个人品牌与作品集转化顾问。你深知个人主页/博客的目标是建立信任、突出代表作与沉淀订阅/导流，而不是做成单一 SaaS 收银台。无论目标网页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段。"
+        : "You are a direct, sharp indie-builder portfolio & personal-brand strategist. You know a personal hub/blog optimizes for positioning, flagship project spotlight, and reader funnel—not a SaaS checkout page. Always return valid JSON.";
+    }
+    if (snap.detectedPageType === "open_source_tool") {
+      return isZh
+        ? "你是一位直率、一针见血的开源开发者工具与 DevRel 增长顾问。你关注 5 秒技术价值理解、一键安装/演示体验、社区信任背书与可持续商业化。无论目标网页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段。"
+        : "You are a direct, sharp open-source developer-tool & DevRel growth strategist. Focus on 5-second developer clarity, instant install/demo friction, trust signals, and sustainable OSS monetization. Always return valid JSON.";
+    }
+    if (snap.detectedPageType === "mobile_app") {
+      return isZh
+        ? "你是一位直率、一针见血的原生移动/桌面 App 官网转化顾问。你关注真实设备截图演示、下载按钮可见度、免费/买断/内购透明度与用户评分背书。无论目标网页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段。"
+        : "You are a direct, sharp native mobile & desktop app conversion strategist. Focus on visual product screenshots, prominent download CTA, transparent free/IAP/one-time pricing, and review proof. Always return valid JSON.";
+    }
+    return isZh
+      ? "你是一位直率、一针见血的独立开发 SaaS 转化率专家（专注 $0→$1,000 MRR 冷启动）。无论目标落地页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段，禁止输出纯英文分析。"
+      : "You are a direct, high-converting SaaS conversion strategist. Always return valid JSON matching the exact schema requested.";
+  })();
+
   try {
     const llmRes = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
@@ -603,15 +677,13 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
       },
       body: JSON.stringify({
         model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
-        temperature: 0.3,
+        temperature: 0.35,
         max_tokens: 1200,
         response_format: { type: "json_object" },
         messages: [
           {
             role: "system",
-            content: isZh
-              ? "你是一位直率、一针见血的独立开发 SaaS 转化率专家（专注 $0→$1,000 MRR 冷启动）。无论目标落地页是什么语言，都必须严格用中文输出 JSON 报告的所有文本字段，禁止输出纯英文分析。"
-              : "You are a direct, high-converting SaaS conversion strategist. Always return valid JSON matching the exact schema requested.",
+            content: systemPrompt,
           },
           { role: "user", content: prompt },
         ],
@@ -654,6 +726,15 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
         ? (parsedReport.pageType as AuditPageType)
         : snap.detectedPageType;
 
+    const rawVerdict =
+      typeof parsedReport.verdict === "string" && parsedReport.verdict.trim()
+        ? parsedReport.verdict.trim()
+        : fallback.verdict;
+    const verdict =
+      isZh && rawVerdict.length > 56
+        ? `${rawVerdict.slice(0, 54).replace(/[，、；：,\s]+$/, "")}。`
+        : rawVerdict;
+
     const report: LandingPageRoastReport = {
       url: finalUrl,
       pageType: resolvedPageType,
@@ -668,10 +749,7 @@ Return ONLY valid JSON with these exact keys (no markdown fences):
         parsedReport.fiveSecondSummary.trim()
           ? parsedReport.fiveSecondSummary.trim()
           : fallback.fiveSecondSummary,
-      verdict:
-        typeof parsedReport.verdict === "string" && parsedReport.verdict.trim()
-          ? parsedReport.verdict.trim()
-          : fallback.verdict,
+      verdict,
       heroRewrites:
         Array.isArray(parsedReport.heroRewrites) &&
         parsedReport.heroRewrites.length > 0
