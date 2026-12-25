@@ -45,11 +45,13 @@ function GitHubIcon({ className }: { className?: string }) {
 
 export function AuthPanel({
   nextPath = "/dashboard",
+  claimHandle,
   initialError,
   compact = false,
   onSuccess,
 }: {
   nextPath?: string;
+  claimHandle?: string | null;
   initialError?: string | null;
   compact?: boolean;
   onSuccess?: (email: string) => void;
@@ -195,13 +197,22 @@ export function AuthPanel({
     >
       {!compact && (
         <div className="text-center">
+          {claimHandle && (
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <span>indiehackers.cv/{claimHandle}</span>
+            </div>
+          )}
           <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
             {isZh ? "登录 indiehackers.cv" : "Sign in to indiehackers.cv"}
           </h1>
           <p className="mt-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-            {isZh
-              ? "支持 Google、GitHub 或邮箱验证码免密登录，30 秒发布你的公开履历"
-              : "Sign in with Google, GitHub, or email verification code"}
+            {claimHandle
+              ? isZh
+                ? `登录后即可认领专属短链 indiehackers.cv/${claimHandle} 并发布你的公开履历`
+                : `Sign in to claim indiehackers.cv/${claimHandle} and publish your public CV`
+              : isZh
+                ? "支持 Google、GitHub 或邮箱验证码免密登录，30 秒发布你的公开履历"
+                : "Sign in with Google, GitHub, or email verification code"}
           </p>
         </div>
       )}
@@ -263,7 +274,7 @@ export function AuthPanel({
           <button
             type="submit"
             disabled={sending || !email.trim()}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-colors hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:shadow-none dark:bg-emerald-500 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(16,185,129,0.25)] dark:hover:bg-emerald-400 dark:disabled:bg-white/10 dark:disabled:text-zinc-500"
           >
             {sending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -311,7 +322,7 @@ export function AuthPanel({
             <button
               type="submit"
               disabled={verifying || otpCode.trim().length < 6}
-              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-bold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400 dark:disabled:bg-white/10 dark:disabled:text-zinc-500"
             >
               {verifying ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

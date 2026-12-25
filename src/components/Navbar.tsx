@@ -24,11 +24,38 @@ import { cn } from "@/lib/utils";
 
 const AuthPanel = dynamic(
   () => import("@/components/AuthPanel").then((m) => m.AuthPanel),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-3 py-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+          <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+        </div>
+        <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+        <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+      </div>
+    ),
+  }
 );
 const SubmitClient = dynamic(
   () => import("@/components/SubmitClient").then((m) => m.SubmitClient),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-3.5 py-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+          <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+          <div className="h-10 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+        </div>
+        <div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.06]" />
+      </div>
+    ),
+  }
 );
 
 export function Navbar() {
@@ -248,13 +275,25 @@ export function Navbar() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              href="/submit"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                "rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
+                pathname.startsWith("/submit")
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
+              )}
+            >
+              {locale === "zh" ? "投稿上榜" : "Submit Story"}
+            </Link>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-200/80 pt-3 dark:border-white/[0.08]">
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
             >
               {theme === "dark" ? (
                 <Sun className="h-3.5 w-3.5 text-amber-400" />
@@ -264,40 +303,22 @@ export function Navbar() {
               <span>
                 {theme === "dark"
                   ? locale === "zh"
-                    ? "浅色"
-                    : "Light"
+                    ? "切换浅色"
+                    : "Light Mode"
                   : locale === "zh"
-                    ? "深色"
-                    : "Dark"}
+                    ? "切换深色"
+                    : "Dark Mode"}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "zh" : "en")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
             >
               <Languages className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
               <span>{locale === "en" ? "切换中文" : "English"}</span>
             </button>
-
-            <Link
-              href="/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 text-xs font-bold text-white dark:bg-emerald-400 dark:text-zinc-950"
-            >
-              {userEmail ? (
-                <>
-                  <LayoutDashboard className="h-3.5 w-3.5" />
-                  <span>{locale === "zh" ? "工作台" : "Dashboard"}</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{dict.nav.claimCta}</span>
-                </>
-              )}
-            </Link>
           </div>
         </div>
       )}

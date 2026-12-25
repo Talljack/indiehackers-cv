@@ -7,29 +7,56 @@ function toAsciiFallback(input: string): string {
   return input.replace(/[^\x20-\x7E]/g, "").trim();
 }
 
+const cjkFontCache = new Map<string, ArrayBuffer>();
+
+async function fetchCjkFontFromHost(
+  host: string,
+  uniqueChars: string,
+  signal: AbortSignal
+): Promise<ArrayBuffer> {
+  const cssUrl = `${host}/css2?family=Noto+Sans+SC:wght@700&text=${encodeURIComponent(uniqueChars)}`;
+  const cssRes = await fetch(cssUrl, {
+    signal,
+    headers: {
+      // Older Safari UA ensures Google Fonts / mirrors serve a .ttf URL compatible with Satori
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1",
+    },
+  });
+  if (!cssRes.ok) throw new Error(`CSS ${cssRes.status}`);
+  const css = await cssRes.text();
+  const match = css.match(
+    /src:\s*url\(([^)]+)\)\s*format\(['"](?:truetype|opentype)['"]\)/
+  );
+  if (!match?.[1]) throw new Error("No TTF URL");
+  const fontUrl =
+    host.includes("loli.net")
+      ? match[1].replace("fonts.gstatic.com", "gstatic.loli.net")
+      : match[1];
+  const fontRes = await fetch(fontUrl, { signal });
+  if (!fontRes.ok) throw new Error(`Font ${fontRes.status}`);
+  return fontRes.arrayBuffer();
+}
+
 async function loadCjkFont(text: string): Promise<ArrayBuffer | null> {
   if (!/[^\x00-\x7F]/.test(text)) return null;
-  const uniqueChars = Array.from(new Set(text)).join("").slice(0, 320);
+  const uniqueChars = Array.from(new Set(text)).sort().join("").slice(0, 320);
+  const cached = cjkFontCache.get(uniqueChars);
+  if (cached) return cached;
+
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
+  const timer = setTimeout(() => controller.abort(), 2000);
   try {
-    const cssUrl = `https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@700&text=${encodeURIComponent(uniqueChars)}`;
-    const cssRes = await fetch(cssUrl, {
-      signal: controller.signal,
-      headers: {
-        // Older Safari UA ensures Google Fonts serves a .ttf URL compatible with Satori
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1",
-      },
-    });
-    if (!cssRes.ok) return null;
-    const css = await cssRes.text();
-    const match = css.match(
-      /src:\s*url\(([^)]+)\)\s*format\(['"](?:truetype|opentype)['"]\)/
-    );
-    if (!match?.[1]) return null;
-    const fontRes = await fetch(match[1], { signal: controller.signal });
-    return fontRes.ok ? await fontRes.arrayBuffer() : null;
+    const buf = await Promise.any([
+      fetchCjkFontFromHost("https://fonts.googleapis.com", uniqueChars, controller.signal),
+      fetchCjkFontFromHost("https://fonts.loli.net", uniqueChars, controller.signal),
+    ]);
+    if (cjkFontCache.size > 40) {
+      const oldest = cjkFontCache.keys().next().value;
+      if (oldest) cjkFontCache.delete(oldest);
+    }
+    cjkFontCache.set(uniqueChars, buf);
+    return buf;
   } catch {
     return null;
   } finally {
@@ -111,9 +138,11 @@ export async function GET(
       maker?.tagline.zh ||
       "Independent software maker building in public.";
 
-  const visibleProducts = (maker?.products ?? [])
-    .filter((p) => !p.hidden)
-    .slice(0, 4);
+  const allVisibleProducts = (maker?.products ?? []).filter(
+    (p) => !p.hidden && p.status !== "graveyard"
+  );
+  const totalShippedCount = allVisibleProducts.length;
+  const visibleProducts = allVisibleProducts.slice(0, 4);
 
   const mrr = Number(maker?.totalMrr ?? 0);
   const showMrr = !maker?.shipModeEnabled && mrr > 0;
@@ -521,8 +550,8 @@ export async function GET(
             >
               <span style={{ fontSize: "18px", fontWeight: 700, color: "#A1A1AA" }}>
                 {hasCjkFont
-                  ? `代表作品集 (${visibleProducts.length})`
-                  : `SHIPPED PORTFOLIO (${visibleProducts.length})`}
+                  ? `代表作品集 (${totalShippedCount || visibleProducts.length})`
+                  : `SHIPPED PORTFOLIO (${totalShippedCount || visibleProducts.length})`}
               </span>
               {techStack.length > 0 && (
                 <div style={{ display: "flex", gap: "8px", fontSize: "14px", color: "#71717A" }}>
@@ -911,7 +940,7 @@ export async function GET(
               >
                 {showMrr
                   ? formatMrr(mrr)
-                  : `${productNames.length || maker?.products.length || 0}`}
+                  : `${totalShippedCount || productNames.length || 0}`}
               </span>
               <span style={{ fontSize: "24px", color: "#A1A1AA" }}>
                 {showMrr ? "/mo" : "shipped"}

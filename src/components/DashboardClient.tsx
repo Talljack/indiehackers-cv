@@ -1868,9 +1868,9 @@ export function DashboardClient() {
   // Strict Auth Gate (Scheme A): unauthenticated visitors see a centered sign-in modal, never the editable studio
   if (supabaseReady && !authChecked) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center bg-[#050507] px-4 text-zinc-400">
+      <div className="flex min-h-[70vh] items-center justify-center bg-zinc-50 px-4 text-zinc-500 dark:bg-[#050507] dark:text-zinc-400">
         <div className="flex items-center gap-2.5 font-mono text-xs">
-          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-500 dark:text-emerald-400" />
           <span>{isZh ? "正在验证登录状态…" : "Checking session…"}</span>
         </div>
       </div>
@@ -1882,19 +1882,19 @@ export function DashboardClient() {
       ? `/dashboard?claim=${encodeURIComponent(claimParam)}`
       : "/dashboard";
     return (
-      <div className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/60 p-4 backdrop-blur-sm dark:bg-black/80">
         <div
-          className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-[#0B0B0F] p-6 text-zinc-100 shadow-2xl"
+          className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/15 dark:bg-[#0B0B0F] dark:text-zinc-100"
           role="dialog"
           aria-modal="true"
           aria-label={isZh ? "登录进入 Maker Studio" : "Sign in to Maker Studio"}
         >
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-white">
+              <h1 className="text-lg font-bold text-zinc-950 dark:text-white">
                 {isZh ? "登录进入工作台" : "Sign in to Maker Studio"}
               </h1>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+              <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {claimParam
                   ? isZh
                     ? `登录后即可认领专属短链 indiehackers.cv/${slugifyUsername(claimParam)} 并发布你的作品集。`
@@ -1908,7 +1908,7 @@ export function DashboardClient() {
               href="/"
               aria-label={isZh ? "返回首页" : "Back to home"}
               title={isZh ? "返回首页" : "Back to home"}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 hover:bg-white/10 hover:text-white"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <X className="h-4 w-4" />
             </Link>
@@ -1927,7 +1927,7 @@ export function DashboardClient() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100">
+    <div className="dark min-h-screen bg-[#050507] text-zinc-100">
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">

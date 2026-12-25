@@ -276,7 +276,13 @@ export function BentoProfileClient({
   const [themeOverride, setThemeOverride] = useState<ProfileTheme | null>(null);
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [ogCardLoaded, setOgCardLoaded] = useState(false);
   const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
+
+  // Reset manual preview override whenever visitor toggles the global Navbar Light/Dark button
+  useEffect(() => {
+    setThemeOverride(null);
+  }, [siteTheme]);
 
   useEffect(() => {
     if (initialProfile) return;
@@ -336,13 +342,13 @@ export function BentoProfileClient({
     );
   }
 
-  // Unclaimed curated profiles automatically follow visitor siteTheme unless manually preview-switched
+  // Follow visitor siteTheme cleanly (preserving "paper" when opted in on Light Mode) unless manually preview-switched
   const defaultProfileTheme: ProfileTheme =
-    profile.isCurated && !profile.isClaimed
-      ? siteTheme === "light"
-        ? "minimal"
-        : "terminal"
-      : profile.theme ?? (siteTheme === "light" ? "minimal" : "terminal");
+    siteTheme === "light"
+      ? profile.theme === "paper"
+        ? "paper"
+        : "minimal"
+      : "terminal";
   const activeTheme: ProfileTheme = themeOverride ?? defaultProfileTheme;
   const isDark = activeTheme === "terminal";
   const isPaper = activeTheme === "paper";
@@ -384,6 +390,19 @@ export function BentoProfileClient({
 
   const ogCardUrl = `/api/og/${encodeURIComponent(profile.username)}?name=${encodeURIComponent(profile.name)}&mrr=${profile.totalMrr}&commits=${profile.githubStats.contributionsLastYear}&tagline=${encodeURIComponent(profile.tagline.en)}&verified=${profile.revenueSource !== "public_reported"}&products=${encodeURIComponent(profile.products.slice(0, 4).map((p) => p.name).join(","))}`;
   const badgeUrl = `/api/badge/${encodeURIComponent(profile.username)}?mrr=${profile.totalMrr}`;
+
+  // Pre-warm Share Modal OG poster & SVG badge during idle time so opening Share Modal is instant
+  useEffect(() => {
+    setOgCardLoaded(false);
+    const timer = setTimeout(() => {
+      const ogImg = new window.Image();
+      ogImg.onload = () => setOgCardLoaded(true);
+      ogImg.src = ogCardUrl;
+      const badgeImg = new window.Image();
+      badgeImg.src = badgeUrl;
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [ogCardUrl, badgeUrl]);
 
   const handleCopyBadgeMarkdown = async () => {
     const origin = window.location.origin;
@@ -1776,12 +1795,29 @@ export function BentoProfileClient({
               </button>
             </div>
 
-            <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-white/10 dark:bg-black">
+            <div className="relative mt-4 aspect-[1200/630] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-white/10 dark:bg-zinc-900">
+              {!ogCardLoaded && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 animate-pulse bg-zinc-100 text-xs font-mono text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+                  <Sparkles className="h-5 w-5 text-emerald-500" />
+                  <span>
+                    {isZh ? "正在生成 1200×630 高清分享卡片…" : "Rendering 1200×630 share card…"}
+                  </span>
+                </div>
+              )}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                ref={(el) => {
+                  if (el && el.complete && el.naturalWidth > 0 && !ogCardLoaded) {
+                    setOgCardLoaded(true);
+                  }
+                }}
                 src={ogCardUrl}
                 alt={`${profile.name} X share card`}
-                className="aspect-[1200/630] w-full object-cover"
+                onLoad={() => setOgCardLoaded(true)}
+                className={cn(
+                  "h-full w-full object-cover transition-opacity duration-200",
+                  ogCardLoaded ? "opacity-100" : "opacity-0"
+                )}
               />
             </div>
 
