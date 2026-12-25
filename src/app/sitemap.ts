@@ -49,21 +49,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getMergedStories(),
   ]);
 
-  const profileRoutes: MetadataRoute.Sitemap = allMakers.map((m) => {
-    const url = `${baseUrl}/${encodeURIComponent(m.username)}`;
-    return {
-      url,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-      alternates: {
-        languages: {
-          en: url,
-          "zh-CN": `${url}?lang=zh`,
+  const profileRoutes: MetadataRoute.Sitemap = allMakers
+    .filter(
+      (m) =>
+        m.isCurated ||
+        m.totalMrr > 0 ||
+        m.products.some((p) => !p.hidden) ||
+        m.githubStats.contributionsLastYear > 0
+    )
+    .map((m) => {
+      const url = `${baseUrl}/${encodeURIComponent(m.username)}`;
+      return {
+        url,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.85,
+        alternates: {
+          languages: {
+            en: url,
+            "zh-CN": `${url}?lang=zh`,
+          },
         },
-      },
-    };
-  });
+      };
+    });
 
   const storyRoutes: MetadataRoute.Sitemap = mergedStories.map(({ story }) => {
     const url = `${baseUrl}/stories/${story.slug}`;

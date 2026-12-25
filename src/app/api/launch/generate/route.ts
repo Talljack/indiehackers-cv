@@ -76,9 +76,6 @@ export async function POST(request: Request) {
       { status: 402 }
     );
   }
-  if (!isPro) {
-    dailyCopyUsage.set(todayKey, used + 1);
-  }
 
   try {
     const json = await request.json();
@@ -88,6 +85,10 @@ export async function POST(request: Request) {
         { error: "Please enter a product name and short tagline." },
         { status: 400 }
       );
+    }
+
+    if (!isPro) {
+      dailyCopyUsage.set(todayKey, used + 1);
     }
 
     const input = parsed.data;

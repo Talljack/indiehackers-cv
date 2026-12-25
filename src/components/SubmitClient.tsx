@@ -60,7 +60,9 @@ export function SubmitClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Submission failed.");
+        setError(
+          data.error || (isZh ? "提交失败，请检查填写内容。" : "Submission failed.")
+        );
       } else {
         setSubmitted(true);
       }
@@ -72,7 +74,7 @@ export function SubmitClient({
   };
 
   const fieldClass =
-    "mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-100 dark:placeholder:text-zinc-600";
+    "mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none sm:text-sm dark:border-white/10 dark:bg-black/50 dark:text-zinc-100 dark:placeholder:text-zinc-500";
 
   if (submitted) {
     return (
@@ -98,13 +100,6 @@ export function SubmitClient({
               {isZh ? "免费认领 Maker CV（即时上线）" : "Claim Free Maker CV (Instant)"}
             </span>
             <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-          <Link
-            href="/pricing"
-            onClick={onClose}
-            className="inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
-          >
-            {isZh ? "首页 Sponsor 精选曝光" : "Homepage Sponsor Slot"}
           </Link>
           {onClose && (
             <button
@@ -167,17 +162,6 @@ export function SubmitClient({
                 : "Want instant product visibility? Claim Free Maker CV →"}
             </span>
           </Link>
-          <Link
-            href="/pricing"
-            onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-300/80 bg-white/80 px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
-          >
-            <span>
-              {isZh
-                ? "获取首页置顶 + DoFollow 外链 →"
-                : "Homepage Sponsor + DoFollow Backlink →"}
-            </span>
-          </Link>
         </div>
       </div>
 
@@ -207,10 +191,11 @@ export function SubmitClient({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label htmlFor="ih-maker-name" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               {isZh ? "开发者姓名 / 昵称 *" : "Maker Name *"}
             </label>
             <input
+              id="ih-maker-name"
               type="text"
               required
               value={makerName}
@@ -226,29 +211,31 @@ export function SubmitClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label htmlFor="ih-maker-handle" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               {isZh ? "建议短链 Handle *" : "Suggested Handle *"}
             </label>
             <div className="mt-1.5 flex items-center rounded-xl border border-zinc-200 bg-white px-3 dark:border-white/10 dark:bg-black/50">
-              <span className="font-mono text-xs text-zinc-400">
+              <span className="shrink-0 font-mono text-xs text-zinc-400">
                 indiehackers.cv/
               </span>
               <input
+                id="ih-maker-handle"
                 type="text"
                 required
                 value={username}
                 onChange={(e) => setUsername(slugifyUsername(e.target.value))}
                 placeholder="marclou"
-                className="h-10 w-full bg-transparent font-mono text-sm font-semibold text-emerald-600 focus:outline-none dark:text-emerald-300"
+                className="h-10 min-w-0 w-full bg-transparent font-mono text-base font-semibold text-emerald-700 focus:outline-none sm:text-sm dark:text-emerald-300"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label htmlFor="ih-maker-site" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               {isZh ? "代表产品 / 个人官网" : "Main Product / Website"}
             </label>
             <input
+              id="ih-maker-site"
               type="url"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
@@ -258,10 +245,11 @@ export function SubmitClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label htmlFor="ih-maker-mrr" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               {isZh ? "公开月收入估算 (MRR)" : "Public MRR / Milestone"}
             </label>
             <input
+              id="ih-maker-mrr"
               type="text"
               value={mrrEstimate}
               onChange={(e) => setMrrEstimate(e.target.value)}
@@ -271,10 +259,11 @@ export function SubmitClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              X (Twitter) Handle
+            <label htmlFor="ih-maker-x" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              {isZh ? "X (Twitter) 账号" : "X (Twitter) Handle"}
             </label>
             <input
+              id="ih-maker-x"
               type="text"
               value={xHandle}
               onChange={(e) => setXHandle(e.target.value.replace(/^@/, ""))}
@@ -284,10 +273,11 @@ export function SubmitClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              GitHub Handle
+            <label htmlFor="ih-maker-gh" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              {isZh ? "GitHub 账号" : "GitHub Handle"}
             </label>
             <input
+              id="ih-maker-gh"
               type="text"
               value={githubHandle}
               onChange={(e) =>
@@ -299,12 +289,13 @@ export function SubmitClient({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label htmlFor="ih-story-pitch" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               {isZh
                 ? "为什么值得推荐？核心产品与增长亮点 *"
                 : "Why feature this maker? Products & growth highlights *"}
             </label>
             <textarea
+              id="ih-story-pitch"
               required
               rows={4}
               value={storyPitch}
@@ -314,15 +305,16 @@ export function SubmitClient({
                   ? "简单聊聊 TA 做了哪些产品、怎么赚到第一笔收入，或者有哪些特别值得新手学习的增长打法..."
                   : "Share their key products, how they made their first dollar, or what makes their growth playbook worth studying..."
               }
-              className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-100 dark:placeholder:text-zinc-600"
+              className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white p-3 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none sm:text-sm dark:border-white/10 dark:bg-black/50 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              {isZh ? "你的联系方式或 X Handle（选填）" : "Your X Handle or Email (optional)"}
+            <label htmlFor="ih-submitted-by" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              {isZh ? "你的联系方式或 X 账号（选填）" : "Your X Handle or Email (optional)"}
             </label>
             <input
+              id="ih-submitted-by"
               type="text"
               value={submittedBy}
               onChange={(e) => setSubmittedBy(e.target.value)}
@@ -339,20 +331,24 @@ export function SubmitClient({
         )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
-            <span>
-              {isZh
-                ? "想立刻生成自己的 Bento CV？"
-                : "Want your own Bento CV right now?"}{" "}
-              <Link
-                href="/dashboard"
-                className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
-              >
-                {isZh ? "直接去创作者工作台 →" : "Open Maker Studio →"}
-              </Link>
-            </span>
-          </p>
+          {!compact ? (
+            <p className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
+              <span>
+                {isZh
+                  ? "想立刻生成自己的 Bento CV？"
+                  : "Want your own Bento CV right now?"}{" "}
+                <Link
+                  href="/dashboard"
+                  className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+                >
+                  {isZh ? "直接去创作者工作台 →" : "Open Maker Studio →"}
+                </Link>
+              </span>
+            </p>
+          ) : (
+            <span />
+          )}
 
           <button
             type="submit"

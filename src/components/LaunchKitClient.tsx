@@ -126,18 +126,14 @@ export function LaunchKitClient({
   }, [tabParam]);
   const [userSignedIn, setUserSignedIn] = useState(false);
 
-  // Shared product metadata across all 3 tabs
-  const [productName, setProductName] = useState("My Product");
-  const [productUrl, setProductUrl] = useState("https://yourproduct.com");
-  const [tagline, setTagline] = useState(
-    "One-sentence value prop explaining what problem your product solves."
-  );
-  const [targetAudience, setTargetAudience] = useState(
-    "Indie hackers, solo founders, and small teams"
-  );
-  const [pricingText, setPricingText] = useState("Free tier + $19/mo Pro");
+  // Shared product metadata across all tabs (clean placeholders instead of pre-filled dummy English text)
+  const [productName, setProductName] = useState("");
+  const [productUrl, setProductUrl] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [targetAudience, setTargetAudience] = useState("");
+  const [pricingText, setPricingText] = useState("");
   const [story, setStory] = useState("");
-  const [makerName, setMakerName] = useState("Maker");
+  const [makerName, setMakerName] = useState("");
 
   // Directory tracker state
   const [regionFilter, setRegionFilter] = useState<"all" | DirectoryRegion>(
@@ -169,6 +165,22 @@ export function LaunchKitClient({
     null
   );
   const autoRanInitialRoast = React.useRef(false);
+  const modeTabsRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Keep active mode tab centered inside horizontal mobile tab strip
+  useEffect(() => {
+    const container = modeTabsRef.current;
+    if (!container) return;
+    const activeBtn = container.querySelector<HTMLButtonElement>(
+      `button[data-tab="${tab}"]`
+    );
+    if (!activeBtn) return;
+    const targetLeft =
+      activeBtn.offsetLeft -
+      container.clientWidth / 2 +
+      activeBtn.offsetWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, [tab]);
 
   const handleAutoFillFromUrl = async () => {
     const target = productUrl.trim();
@@ -282,7 +294,7 @@ export function LaunchKitClient({
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [dfyEmail, setDfyEmail] = useState("");
 
-  // Load tracker state from localStorage + Supabase if logged in
+  // Load tracker state from localStorage once on mount, then debounce cloud sync per productName
   useEffect(() => {
     try {
       const raw = localStorage.getItem(LOCAL_TRACKER_KEY);
@@ -300,25 +312,32 @@ export function LaunchKitClient({
       if (data.user) {
         setUserSignedIn(true);
         if (data.user.email) setDfyEmail(data.user.email);
-        fetch(
-          `/api/launch/submissions?product=${encodeURIComponent(productName)}`
-        )
-          .then((r) => (r.ok ? r.json() : null))
-          .then((res) => {
-            if (Array.isArray(res?.submissions) && res.submissions.length > 0) {
-              setStatusMap((prev) => {
-                const next = { ...prev };
-                for (const row of res.submissions) {
-                  next[row.directory_id] = row.status as SubmissionStatus;
-                }
-                return next;
-              });
-            }
-          })
-          .catch(() => {});
       }
     });
-  }, [productName]);
+  }, []);
+
+  useEffect(() => {
+    if (!userSignedIn || !productName.trim()) return;
+    const timer = setTimeout(() => {
+      fetch(
+        `/api/launch/submissions?product=${encodeURIComponent(productName.trim())}`
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (Array.isArray(res?.submissions)) {
+            const next: Record<string, SubmissionStatus> = {};
+            for (const row of res.submissions) {
+              next[row.directory_id] = row.status as SubmissionStatus;
+            }
+            if (Object.keys(next).length > 0) {
+              setStatusMap((prev) => ({ ...prev, ...next }));
+            }
+          }
+        })
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [userSignedIn, productName]);
 
   const updateDirStatus = (dirId: string, nextStatus: SubmissionStatus) => {
     setStatusMap((prev) => {
@@ -336,7 +355,7 @@ export function LaunchKitClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          productName,
+          productName: productName.trim() || "My Product",
           directoryId: dirId,
           status: nextStatus,
         }),
@@ -399,12 +418,23 @@ export function LaunchKitClient({
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `${productName.toLowerCase().replace(/\s+/g, "-")}-launch-directories.csv`;
+    const slugName = (productName.trim() || "my-product")
+      .toLowerCase()
+      .replace(/\s+/g, "-");
+    link.download = `${slugName}-launch-directories.csv`;
     link.click();
   };
 
   const handleGenerateCopy = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!productName.trim() || !tagline.trim()) {
+      setCopyError(
+        isZh
+          ? "请先填写上方「当前发布产品」与「一句话定位」（或粘贴官网地址点击「抓取」自动填充）。"
+          : "Please enter your product name and one-line tagline above (or paste a URL and click Fetch)."
+      );
+      return;
+    }
     setGeneratingCopy(true);
     setCopyError(null);
     try {
@@ -412,13 +442,19 @@ export function LaunchKitClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          productName,
-          url: productUrl,
-          tagline,
-          targetAudience,
-          pricing: pricingText,
-          story,
-          makerName,
+          productName: productName.trim(),
+          url: productUrl.trim() || undefined,
+          tagline: tagline.trim(),
+          targetAudience:
+            targetAudience.trim() ||
+            (isZh
+              ? "独立开发者、创业者与小团队"
+              : "Indie hackers, solo founders, and small teams"),
+          pricing:
+            pricingText.trim() ||
+            (isZh ? "免费体验 + Pro 订阅" : "Free tier + Pro"),
+          story: story.trim(),
+          makerName: makerName.trim() || "Maker",
         }),
       });
       const data = await res.json();
@@ -555,13 +591,19 @@ export function LaunchKitClient({
             className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-500/15 dark:text-emerald-300"
           >
             <Sparkles className="h-4 w-4 text-emerald-500" />
-            <span>{isZh ? "问独立开发 Agent (⌘K)" : "Ask Indie Agent (⌘K)"}</span>
+            <span>
+              {isZh ? "问独立开发 Agent" : "Ask Indie Agent"}
+              <span className="hidden sm:inline"> (⌘K)</span>
+            </span>
           </button>
         )}
       </div>
 
       {/* Mode Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-zinc-200 pb-3 dark:border-white/[0.08]">
+      <div
+        ref={modeTabsRef}
+        className="-mx-4 mt-6 flex items-center gap-1.5 overflow-x-auto border-b border-zinc-200 px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 dark:border-white/[0.08]"
+      >
         {(
           [
             [
@@ -588,7 +630,7 @@ export function LaunchKitClient({
             ],
             [
               "roast",
-              Sparkles,
+              Flame,
               isZh ? "落地页诊断" : "Page Audit",
             ],
           ] as const
@@ -596,9 +638,10 @@ export function LaunchKitClient({
           <button
             key={key}
             type="button"
+            data-tab={key}
             onClick={() => setTab(key)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
+              "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:px-4",
               tab === key
                 ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
                 : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
@@ -634,7 +677,8 @@ export function LaunchKitClient({
                 type="text"
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-bold text-zinc-950 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
+                placeholder={isZh ? "例如：EchoType" : "e.g. EchoType"}
+                className="mt-1 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-base font-bold text-zinc-950 placeholder:text-xs placeholder:font-normal placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:h-9 sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
               />
             </div>
             <div>
@@ -646,14 +690,15 @@ export function LaunchKitClient({
                   type="url"
                   value={productUrl}
                   onChange={(e) => setProductUrl(e.target.value)}
-                  className="h-9 min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
+                  placeholder="https://yourproduct.com"
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 font-mono text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:h-9 sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-zinc-200 dark:placeholder:text-zinc-500"
                 />
                 <button
                   type="button"
                   onClick={handleAutoFillFromUrl}
                   disabled={importingUrl || !productUrl.trim()}
                   title={isZh ? "抓取落地页自动填表" : "Auto-fill from URL"}
-                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
+                  className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-50 sm:h-9 dark:text-emerald-300"
                 >
                   {importingUrl ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -672,7 +717,12 @@ export function LaunchKitClient({
                 type="text"
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-200"
+                placeholder={
+                  isZh
+                    ? "用一句话说明帮谁解决什么痛点"
+                    : "One-sentence value prop solving a painful problem"
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:h-9 sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-zinc-200 dark:placeholder:text-zinc-500"
               />
             </div>
           </div>
@@ -687,6 +737,28 @@ export function LaunchKitClient({
       {/* TAB 1: 60+ High-DR Launch Directories */}
       {tab === "directories" && (
         <div className="mt-6">
+          {checkoutNotice && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-200">
+              <span>{checkoutNotice}</span>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/pricing"
+                  className="inline-flex h-8 items-center rounded-xl bg-amber-400 px-3.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+                >
+                  {isZh ? "查看 Pro 方案 →" : "Upgrade to Pro →"}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setCheckoutNotice(null)}
+                  aria-label="Dismiss notice"
+                  className="rounded-lg p-1 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Quick-Fill Copy Capsule */}
           <div className="mb-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-4">
             <div>
@@ -698,22 +770,30 @@ export function LaunchKitClient({
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {(
                   [
-                    ["cap_name", isZh ? "产品名" : "Name", productName],
-                    ["cap_url", isZh ? "官网 URL" : "URL", productUrl],
+                    [
+                      "cap_name",
+                      isZh ? "产品名" : "Name",
+                      productName.trim() || (isZh ? "未填写产品名" : "My Product"),
+                    ],
+                    [
+                      "cap_url",
+                      isZh ? "官网 URL" : "URL",
+                      productUrl.trim() || "https://yourproduct.com",
+                    ],
                     [
                       "cap_short",
                       isZh ? "40字短标语" : "Short Tagline (40c)",
-                      tagline.slice(0, 60),
+                      (tagline.trim() || productName.trim()).slice(0, 60),
                     ],
                     [
                       "cap_med",
                       isZh ? "140字简介" : "Pitch (140c)",
-                      `${productName} — ${tagline}. Built for ${targetAudience}. Pricing: ${pricingText}.`,
+                      `${productName.trim() || "Product"} — ${tagline.trim() || "Indie SaaS"}. ${isZh ? "面向" : "Built for"} ${targetAudience.trim() || (isZh ? "独立开发者与团队" : "indie hackers & teams")}. ${isZh ? "定价：" : "Pricing: "}${pricingText.trim() || (isZh ? "免费版 + Pro" : "Free + Pro")}.`,
                     ],
                     [
                       "cap_long",
                       isZh ? "500字详述" : "Full Description",
-                      `${productName} (${productUrl})\n\n${tagline}\n\nWho it's for: ${targetAudience}\nPricing: ${pricingText}\nStory: ${story}`,
+                      `${productName.trim() || "Product"}${productUrl.trim() ? ` (${productUrl.trim()})` : ""}\n\n${tagline.trim()}\n\n${isZh ? "适用人群：" : "Who it's for: "}${targetAudience.trim() || (isZh ? "独立开发者与小团队" : "Indie hackers & small teams")}\n${isZh ? "定价模式：" : "Pricing: "}${pricingText.trim() || (isZh ? "免费体验 + Pro" : "Free tier + Pro")}${story.trim() ? `\n${isZh ? "创作背景：" : "Story: "}${story.trim()}` : ""}`,
                     ],
                   ] as const
                 ).map(([key, label, value]) => (
@@ -799,7 +879,7 @@ export function LaunchKitClient({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={isZh ? "搜索渠道名或关键词..." : "Filter directories..."}
-                className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-8 pr-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-[#0B0B0F] dark:text-white"
+                className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-8 pr-3 text-base text-zinc-900 placeholder:text-xs focus:border-emerald-500/50 focus:outline-none sm:h-9 sm:text-xs dark:border-white/10 dark:bg-[#0B0B0F] dark:text-white"
               />
             </div>
           </div>
@@ -995,7 +1075,12 @@ export function LaunchKitClient({
                 type="text"
                 value={targetAudience}
                 onChange={(e) => setTargetAudience(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+                placeholder={
+                  isZh
+                    ? "例如：独立开发者、出海创业者与小团队"
+                    : "e.g. Indie hackers, solo founders, and small teams"
+                }
+                className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -1007,7 +1092,10 @@ export function LaunchKitClient({
                   type="text"
                   value={pricingText}
                   onChange={(e) => setPricingText(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+                  placeholder={
+                    isZh ? "例如：免费版 + $9/月 Pro" : "e.g. Free tier + $19/mo Pro"
+                  }
+                  className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
                 />
               </div>
               <div>
@@ -1018,7 +1106,8 @@ export function LaunchKitClient({
                   type="text"
                   value={makerName}
                   onChange={(e) => setMakerName(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-900 dark:border-white/10 dark:bg-black/50 dark:text-white"
+                  placeholder={isZh ? "例如：Talljack" : "e.g. Alex"}
+                  className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
                 />
               </div>
             </div>
@@ -1038,7 +1127,7 @@ export function LaunchKitClient({
                     ? "例如：我每次发新产品都要花一整天整理 50 个导航站和写不同平台的文案，于是用 Next.js + DeepSeek 做了一键发布神器..."
                     : "e.g., Every launch took me 2 days of copy-pasting forms across directories, so I automated the whole workflow..."
                 }
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-900 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white"
+                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
               />
             </div>
 
@@ -1053,7 +1142,7 @@ export function LaunchKitClient({
               <button
                 type="submit"
                 disabled={generatingCopy}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(52,211,153,0.3)] hover:bg-emerald-300 disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-zinc-950 px-5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:shadow-none dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_20px_rgba(52,211,153,0.3)] dark:hover:bg-emerald-300 dark:disabled:bg-white/10 dark:disabled:text-zinc-500"
               >
                 {generatingCopy ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1164,7 +1253,7 @@ export function LaunchKitClient({
                   onChange={(e) => setRoastUrl(e.target.value)}
                   placeholder="https://yourproduct.com"
                   aria-label={isZh ? "产品落地页网址" : "Landing page URL"}
-                  className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3.5 pr-9 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
+                  className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3.5 pr-9 font-mono text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
                 />
                 {roastUrl && (
                   <button
@@ -1183,7 +1272,7 @@ export function LaunchKitClient({
               <button
                 type="submit"
                 disabled={roasting || !roastUrl.trim()}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-xs font-bold text-zinc-950 shadow-[0_0_24px_rgba(52,211,153,0.28)] transition-colors hover:bg-emerald-300 disabled:opacity-50"
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:shadow-none dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_24px_rgba(52,211,153,0.28)] dark:hover:bg-emerald-300 dark:disabled:bg-white/10 dark:disabled:text-zinc-500"
               >
                 {roasting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

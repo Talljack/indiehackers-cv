@@ -42,7 +42,7 @@ export default function TermsPage() {
 
         <section>
           <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-            3. Subscriptions, Sponsor Slots &amp; Refunds · 订阅与退款
+            3. Subscriptions &amp; Refunds · 订阅与退款
           </h2>
           <p className="mt-2">
             Pro subscriptions renew automatically until canceled via Stripe

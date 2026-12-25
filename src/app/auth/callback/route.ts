@@ -19,7 +19,7 @@ export async function GET(request: Request) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) {
         return NextResponse.redirect(
-          `${origin}/login?error=${encodeURIComponent(error.message)}`
+          `${origin}/login?error=${encodeURIComponent(error.message)}&next=${encodeURIComponent(next)}`
         );
       }
     } else if (tokenHash && type) {
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
       });
       if (error) {
         return NextResponse.redirect(
-          `${origin}/login?error=${encodeURIComponent(error.message)}`
+          `${origin}/login?error=${encodeURIComponent(error.message)}&next=${encodeURIComponent(next)}`
         );
       }
     }

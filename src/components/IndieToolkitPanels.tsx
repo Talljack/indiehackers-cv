@@ -353,10 +353,14 @@ export function IndieRoadmapPanel({
 
                     const askAgentForTask = () => {
                       const prod = productName?.trim();
+                      const hasRealProd =
+                        Boolean(prod) &&
+                        prod !== "My Micro-SaaS" &&
+                        prod !== "My Product";
                       const title = isZh ? task.title.zh : task.title.en;
                       const prompt = isZh
-                        ? `我正在执行「${stage.level} ${title}」${prod && prod !== "My Micro-SaaS" ? `（产品：${prod}）` : ""}，请结合站内案例与工具箱给我 3 条可直接落地的执行步骤和避坑点。`
-                        : `I'm working on "${stage.level} ${title}"${prod && prod !== "My Micro-SaaS" ? ` for "${prod}"` : ""}. Give me 3 concrete action steps and pitfalls grounded in indiehackers.cv cases & toolkit.`;
+                        ? `我正在执行「${stage.level} ${title}」${hasRealProd ? `（产品：${prod}）` : ""}，请结合站内案例与工具箱给我 3 条可直接落地的执行步骤和避坑点。`
+                        : `I'm working on "${stage.level} ${title}"${hasRealProd ? ` for "${prod}"` : ""}. Give me 3 concrete action steps and pitfalls grounded in indiehackers.cv cases & toolkit.`;
                       window.dispatchEvent(
                         new CustomEvent("ihcv:open-agent", { detail: { prompt } })
                       );

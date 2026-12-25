@@ -107,7 +107,12 @@ export function LaunchTrophiesWall({
             {isZh ? "发布与推广战绩墙" : "Launch & Distribution Trophies"} ({trophies.length})
           </h2>
           {apiVerifiedCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold",
+                isDark ? "text-emerald-400" : "text-emerald-700"
+              )}
+            >
               <CheckCircle2 className="h-3 w-3" />
               {isZh
                 ? `${apiVerifiedCount} 项官方 API 验真`
@@ -151,14 +156,19 @@ export function LaunchTrophiesWall({
                       <span>{st.label}</span>
                     </span>
                     {isApi ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-emerald-400">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold",
+                          isDark ? "text-emerald-400" : "text-emerald-700"
+                        )}
+                      >
                         <CheckCircle2 className="h-2.5 w-2.5" />
                         VERIFIED
                       </span>
                     ) : (
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[9.5px] font-medium",
+                          "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-medium",
                           isDark
                             ? "border-white/10 bg-white/[0.04] text-zinc-400"
                             : "border-zinc-200 bg-white text-zinc-500"
@@ -169,7 +179,7 @@ export function LaunchTrophiesWall({
                       </span>
                     )}
                   </div>
-                  <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-400" />
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-500" />
                 </div>
 
                 <p className="mt-2.5 line-clamp-2 text-sm font-semibold leading-snug">
@@ -177,7 +187,12 @@ export function LaunchTrophiesWall({
                 </p>
               </div>
 
-              <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-white/[0.06] pt-2.5">
+              <div
+                className={cn(
+                  "mt-3 flex items-baseline justify-between gap-2 border-t pt-2.5",
+                  isDark ? "border-white/[0.06]" : "border-zinc-200/80"
+                )}
+              >
                 <span
                   className={cn(
                     "font-mono text-xs font-bold",

@@ -18,46 +18,41 @@ export default function RefundPage() {
 
       <div className="mt-8 space-y-6 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
         <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-emerald-900 dark:text-emerald-200">
-          <strong>7-Day Money-Back Guarantee：</strong> If Pro or Lifetime isn&apos;t
-          worth 10x what you paid, email us within 7 days of purchase for a 100%
-          refund — no hoops, no awkward questions.
+          <strong>7 天无理由全额退款承诺（7-Day Money-Back Guarantee）：</strong>{" "}
+          如果你在购买 Pro 会员或早鸟终身版后的 7 天内觉得对你的独立开发没有足够帮助，发送收据邮件即可 100% 原路退回，无需繁琐理由。
         </div>
 
         <section>
           <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-            1. Pro &amp; Lifetime Memberships
+            1. Pro &amp; Lifetime Memberships · Pro 订阅与终身买断
           </h2>
           <p className="mt-2">
+            首次购买后 7 个自然日内可申请 100% 全额退款。按月/按年订阅也可随时在工作台的账单门户（Stripe Billing Portal）一键取消自动续费，绝无隐藏扣款。
+          </p>
+          <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
             Eligible for a full 100% refund within 7 calendar days of initial
             purchase. Subscriptions can also be canceled anytime in one click
-            from your Dashboard Billing Portal so you are never charged again.
+            from your Dashboard Billing Portal.
           </p>
         </section>
 
         <section>
           <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-            2. Sponsor Slots &amp; Done-For-You Submissions
+            2. How to Request a Refund · 如何申请退款
           </h2>
           <p className="mt-2">
-            Full refund available anytime before your sponsor slot goes live or
-            before manual directory submission work begins.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-            3. How to Request a Refund
-          </h2>
-          <p className="mt-2">
-            Send your Stripe receipt email to{" "}
+            将你的付款邮箱或收据发至{" "}
             <a
               href="mailto:support@indiehackers.cv"
               className="font-mono text-emerald-600 underline dark:text-emerald-400"
             >
               support@indiehackers.cv
             </a>{" "}
-            and refunds are processed within 24–48 hours back to your original
-            payment method.
+            ，我们会在 24–48 小时内将款项原路退回至你的支付账户。
+          </p>
+          <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+            Email your receipt to support@indiehackers.cv and refunds are
+            processed within 24–48 hours back to your original payment method.
           </p>
         </section>
       </div>

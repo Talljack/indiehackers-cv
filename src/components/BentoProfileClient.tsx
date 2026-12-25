@@ -113,6 +113,7 @@ function InteractiveRevenueChart({
               key={c.month}
               className="cursor-pointer"
               onMouseEnter={() => onHoverIndex(idx)}
+              onClick={() => onHoverIndex(activeIndex === idx ? null : idx)}
             >
               <rect
                 x={c.x - 24}
@@ -149,11 +150,14 @@ function InteractiveRevenueChart({
             key={d.month}
             type="button"
             onMouseEnter={() => onHoverIndex(idx)}
+            onClick={() => onHoverIndex(activeIndex === idx ? null : idx)}
             className={cn(
               "transition-colors",
               activeIndex === idx
-                ? "font-bold text-emerald-400"
-                : "opacity-45 hover:opacity-80"
+                ? dark
+                  ? "font-bold text-emerald-400"
+                  : "font-bold text-emerald-700"
+                : "opacity-55 hover:opacity-90"
             )}
           >
             {d.month}
@@ -215,6 +219,7 @@ function InteractiveGithubHeatmap({
             <div
               key={item.date || i}
               onMouseEnter={() => setHovered(item)}
+              onClick={() => setHovered(item)}
               className={cn(
                 "aspect-square rounded-[3px] transition-transform duration-150 hover:scale-125",
                 palette[Math.min(4, Math.max(0, item.level))]
@@ -228,8 +233,8 @@ function InteractiveGithubHeatmap({
           {hovered === null
             ? hasExactDays
               ? isZh
-                ? "近 26 周真实 GitHub 提交热力图（悬停看每日次数）"
-                : "Last 26 weeks real GitHub contributions (hover for exact count)"
+                ? "近 26 周真实 GitHub 提交热力图（悬停/点击看每日次数）"
+                : "Last 26 weeks real GitHub contributions (hover/tap for count)"
               : isZh
                 ? "近 12 周交付活跃度"
                 : "Last 12 weeks shipping pulse"
@@ -242,11 +247,11 @@ function InteractiveGithubHeatmap({
                 : `${hovered.level * 3}–${hovered.level * 5} commits`}
         </span>
         <div className="flex items-center gap-1">
-          <span>Less</span>
+          <span>{isZh ? "少" : "Less"}</span>
           {[0, 1, 2, 3, 4].map((l) => (
             <span key={l} className={cn("h-2 w-2 rounded-[2px]", palette[l])} />
           ))}
-          <span>More</span>
+          <span>{isZh ? "多" : "More"}</span>
         </div>
       </div>
     </div>
@@ -271,7 +276,13 @@ export function BentoProfileClient({
   const [themeOverride, setThemeOverride] = useState<ProfileTheme | null>(null);
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [ogCardLoaded, setOgCardLoaded] = useState(false);
   const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
+
+  // Reset manual preview override whenever visitor toggles the global Navbar Light/Dark button
+  useEffect(() => {
+    setThemeOverride(null);
+  }, [siteTheme]);
 
   useEffect(() => {
     if (initialProfile) return;
@@ -300,15 +311,16 @@ export function BentoProfileClient({
   if (!profile) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
           <Sparkles className="h-6 w-6" />
         </div>
         <h1 className="mt-4 font-mono text-2xl font-bold text-zinc-950 dark:text-white">
           indiehackers.cv/{requestedUsername}
         </h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          This handle is currently available! Claim it now and publish your
-          Bento Proof-of-Work CV in 2 minutes.
+          {isZh
+            ? "该短链尚未被占用！现在即可免费认领，2 分钟发布你的 Bento 作品与收入履历。"
+            : "This handle is currently available! Claim it now and publish your Bento Proof-of-Work CV in 2 minutes."}
         </p>
         <div className="mt-6 flex items-center justify-center gap-3">
           <Link
@@ -323,17 +335,21 @@ export function BentoProfileClient({
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Back</span>
+            <span>{isZh ? "返回首页" : "Back"}</span>
           </Link>
         </div>
       </div>
     );
   }
 
-  const activeTheme: ProfileTheme =
-    themeOverride ??
-    profile.theme ??
-    (siteTheme === "light" ? "minimal" : "terminal");
+  // Follow visitor siteTheme cleanly (preserving "paper" when opted in on Light Mode) unless manually preview-switched
+  const defaultProfileTheme: ProfileTheme =
+    siteTheme === "light"
+      ? profile.theme === "paper"
+        ? "paper"
+        : "minimal"
+      : "terminal";
+  const activeTheme: ProfileTheme = themeOverride ?? defaultProfileTheme;
   const isDark = activeTheme === "terminal";
   const isPaper = activeTheme === "paper";
 
@@ -375,6 +391,19 @@ export function BentoProfileClient({
   const ogCardUrl = `/api/og/${encodeURIComponent(profile.username)}?name=${encodeURIComponent(profile.name)}&mrr=${profile.totalMrr}&commits=${profile.githubStats.contributionsLastYear}&tagline=${encodeURIComponent(profile.tagline.en)}&verified=${profile.revenueSource !== "public_reported"}&products=${encodeURIComponent(profile.products.slice(0, 4).map((p) => p.name).join(","))}`;
   const badgeUrl = `/api/badge/${encodeURIComponent(profile.username)}?mrr=${profile.totalMrr}`;
 
+  // Pre-warm Share Modal OG poster & SVG badge during idle time so opening Share Modal is instant
+  useEffect(() => {
+    setOgCardLoaded(false);
+    const timer = setTimeout(() => {
+      const ogImg = new window.Image();
+      ogImg.onload = () => setOgCardLoaded(true);
+      ogImg.src = ogCardUrl;
+      const badgeImg = new window.Image();
+      badgeImg.src = badgeUrl;
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [ogCardUrl, badgeUrl]);
+
   const handleCopyBadgeMarkdown = async () => {
     const origin = window.location.origin;
     const md = `[![${profile.name} on indiehackers.cv](${origin}${badgeUrl})](${origin}/${profile.username})`;
@@ -406,7 +435,9 @@ export function BentoProfileClient({
 
   const handleShareX = () => {
     const url = `${window.location.origin}/${profile.username}`;
-    const text = `Check out ${profile.name}'s Indie Hacker CV (${formatMrr(profile.totalMrr)}/mo MRR, ${profile.products.length} shipped products) on indiehackers.cv`;
+    const text = isZh
+      ? `来看看 ${profile.name} 在 indiehackers.cv 的独立开发者验真履历（${formatMrr(profile.totalMrr)}/月 MRR · ${profile.products.length} 款已上线作品）`
+      : `Check out ${profile.name}'s Indie Hacker CV (${formatMrr(profile.totalMrr)}/mo MRR, ${profile.products.length} shipped products) on indiehackers.cv`;
     trackProfileEvent({
       username: profile.username,
       eventType: "share_click",
@@ -476,7 +507,7 @@ export function BentoProfileClient({
             {/* Theme preview switcher */}
             <div
               className={cn(
-                "mr-1.5 hidden rounded-xl border p-0.5 font-mono text-[11px] font-medium sm:inline-flex",
+                "mr-1 inline-flex rounded-xl border p-0.5 font-mono text-[10px] font-medium sm:mr-1.5 sm:text-[11px]",
                 isDark
                   ? "border-white/10 bg-white/[0.04]"
                   : "border-zinc-200 bg-white"
@@ -484,9 +515,9 @@ export function BentoProfileClient({
             >
               {(
                 [
-                  ["terminal", "Obsidian"],
-                  ["minimal", "Minimal"],
-                  ["paper", "Paper"],
+                  ["terminal", isZh ? "暗黑" : "Obsidian"],
+                  ["minimal", isZh ? "极简白" : "Minimal"],
+                  ["paper", isZh ? "暖纸" : "Paper"],
                 ] as const
               ).map(([t, label]) => (
                 <button
@@ -494,7 +525,7 @@ export function BentoProfileClient({
                   type="button"
                   onClick={() => setThemeOverride(t)}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 transition-colors",
+                    "rounded-lg px-2 py-1 transition-colors sm:px-2.5",
                     activeTheme === t
                       ? isDark
                         ? "bg-emerald-400 font-bold text-zinc-950"
@@ -579,7 +610,7 @@ export function BentoProfileClient({
 
             <button
               type="button"
-              onClick={() => setShareModalOpen(true)}
+              onClick={handleShareX}
               aria-label={dict.profile.shareOnX}
               className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-400 px-3 text-xs font-bold text-zinc-950 shadow-[0_0_18px_rgba(52,211,153,0.3)] transition-colors hover:bg-emerald-300"
             >
@@ -623,20 +654,33 @@ export function BentoProfileClient({
                       <h1 className="text-2xl font-bold tracking-tight">
                         {profile.name}
                       </h1>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold",
+                          isDark ? "text-emerald-400" : "text-emerald-700"
+                        )}
+                      >
                         <BadgeCheck className="h-3.5 w-3.5" />
                         {profile.revenueSource === "stripe_verified"
                           ? dict.profile.verifiedStripe
                           : profile.revenueSource === "lemonsqueezy_verified"
                             ? dict.profile.verifiedLemon
                             : profile.revenueSource === "polar_verified"
-                              ? "Polar Verified"
+                              ? isZh
+                                ? "Polar 已验真"
+                                : "Polar Verified"
                               : profile.revenueSource === "paddle_verified"
-                                ? "Paddle Verified"
+                                ? isZh
+                                  ? "Paddle 已验真"
+                                  : "Paddle Verified"
                                 : profile.revenueSource === "revenuecat_verified"
-                                  ? "RevenueCat Verified"
+                                  ? isZh
+                                    ? "RevenueCat 已验真"
+                                    : "RevenueCat Verified"
                                   : profile.revenueSource === "creem_verified"
-                                    ? "Creem Verified"
+                                    ? isZh
+                                      ? "Creem 已验真"
+                                      : "Creem Verified"
                                     : dict.profile.publicReported}
                       </span>
                     </div>
@@ -667,8 +711,13 @@ export function BentoProfileClient({
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-current/10 pt-4">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+              <span
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold",
+                  isDark ? "text-emerald-400" : "text-emerald-700"
+                )}
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#34D399] dark:bg-emerald-400" />
                 {dict.profile.statusLabels[profile.status]}
               </span>
 
@@ -718,7 +767,7 @@ export function BentoProfileClient({
                       cardClass
                     )}
                   >
-                    <span className="font-bold text-orange-400">P</span>
+                    <span className={cn("font-bold", isDark ? "text-orange-400" : "text-orange-600")}>P</span>
                     <span>@{profile.producthuntHandle}</span>
                   </a>
                 )}
@@ -743,7 +792,7 @@ export function BentoProfileClient({
                       cardClass
                     )}
                   >
-                    <span className="font-bold text-sky-400">in</span>
+                    <span className={cn("font-bold", isDark ? "text-sky-400" : "text-sky-600")}>in</span>
                     <span>{profile.linkedinHandle}</span>
                   </a>
                 )}
@@ -794,7 +843,7 @@ export function BentoProfileClient({
                       cardClass
                     )}
                   >
-                    <span className="font-bold text-blue-400">AS</span>
+                    <span className={cn("font-bold", isDark ? "text-blue-400" : "text-blue-600")}>AS</span>
                     <span>App Store</span>
                   </a>
                 )}
@@ -820,7 +869,7 @@ export function BentoProfileClient({
                       cardClass
                     )}
                   >
-                    <span className="font-bold text-yellow-400">即</span>
+                    <span className={cn("font-bold", isDark ? "text-yellow-400" : "text-amber-700")}>即</span>
                     <span>{isZh ? "即刻" : "Jike"}</span>
                   </a>
                 )}
@@ -846,7 +895,7 @@ export function BentoProfileClient({
                       cardClass
                     )}
                   >
-                    <span className="font-bold text-rose-400">红</span>
+                    <span className={cn("font-bold", isDark ? "text-rose-400" : "text-rose-600")}>红</span>
                     <span>{isZh ? "小红书" : "RedNote"}</span>
                   </a>
                 )}
@@ -881,7 +930,18 @@ export function BentoProfileClient({
                           cardClass
                         )}
                       >
-                        <span className={cn("font-bold", isBili ? "text-pink-400" : "text-red-400")}>
+                        <span
+                          className={cn(
+                            "font-bold",
+                            isBili
+                              ? isDark
+                                ? "text-pink-400"
+                                : "text-pink-600"
+                              : isDark
+                                ? "text-red-400"
+                                : "text-red-600"
+                          )}
+                        >
                           {isBili ? "B" : "▶"}
                         </span>
                         <span>{isBili ? "B站" : "YouTube"}</span>
@@ -928,7 +988,12 @@ export function BentoProfileClient({
                       ? `${displayedMonthLabel} MRR`
                       : dict.profile.totalMrr}
                   </span>
-                  <span className="font-mono text-xs font-semibold text-emerald-400">
+                  <span
+                    className={cn(
+                      "font-mono text-xs font-semibold",
+                      isDark ? "text-emerald-400" : "text-emerald-700"
+                    )}
+                  >
                     {dict.profile.arrEstimate}: {formatMrr(displayedMrr * 12)}
                   </span>
                 </div>
@@ -953,8 +1018,12 @@ export function BentoProfileClient({
                       const stale = diffHrs > 24 * 30;
                       const ago =
                         diffHrs < 24
-                          ? `${diffHrs}h ago`
-                          : `${Math.floor(diffHrs / 24)}d ago`;
+                          ? isZh
+                            ? `${diffHrs} 小时前`
+                            : `${diffHrs}h ago`
+                          : isZh
+                            ? `${Math.floor(diffHrs / 24)} 天前`
+                            : `${Math.floor(diffHrs / 24)}d ago`;
                       return stale
                         ? isZh
                           ? `⚠ 验真快照已超过 30 天（${ago}）`
@@ -1007,7 +1076,12 @@ export function BentoProfileClient({
                   >
                     {isZh ? "已上线作品概览" : "Shipped Portfolio"}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold",
+                      isDark ? "text-emerald-400" : "text-emerald-700"
+                    )}
+                  >
                     <Sparkles className="h-3 w-3" />
                     <span>{isZh ? "持续发布中" : "Shipping Live"}</span>
                   </span>
@@ -1108,12 +1182,22 @@ export function BentoProfileClient({
                   {dict.profile.githubActivity}
                 </span>
                 {profile.githubHeatmapIsReal && (
-                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-500 dark:text-emerald-300">
+                  <span
+                    className={cn(
+                      "rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold",
+                      isDark ? "text-emerald-300" : "text-emerald-700"
+                    )}
+                  >
                     GraphQL LIVE
                   </span>
                 )}
               </div>
-              <span className="font-mono text-sm font-bold text-emerald-500 dark:text-emerald-400">
+              <span
+                className={cn(
+                  "font-mono text-sm font-bold",
+                  isDark ? "text-emerald-400" : "text-emerald-700"
+                )}
+              >
                 {formatNumber(profile.githubStats.contributionsLastYear)}{" "}
                 {dict.profile.contributions}
               </span>
@@ -1123,15 +1207,20 @@ export function BentoProfileClient({
               typeof profile.githubStats.longestStreak === "number") && (
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
-                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                  <div className={cn("font-mono text-[11px]", mutedText)}>
                     {isZh ? "🔥 当前连更" : "🔥 Current Streak"}
                   </div>
-                  <div className="font-mono text-xs font-bold text-emerald-500 dark:text-emerald-300">
+                  <div
+                    className={cn(
+                      "font-mono text-xs font-bold",
+                      isDark ? "text-emerald-300" : "text-emerald-700"
+                    )}
+                  >
                     {profile.githubStats.currentStreak ?? 0}d
                   </div>
                 </div>
                 <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
-                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                  <div className={cn("font-mono text-[11px]", mutedText)}>
                     {isZh ? "🏆 最长连更" : "🏆 Best Streak"}
                   </div>
                   <div className="font-mono text-xs font-bold">
@@ -1139,7 +1228,7 @@ export function BentoProfileClient({
                   </div>
                 </div>
                 <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
-                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                  <div className={cn("font-mono text-[11px]", mutedText)}>
                     {isZh ? "📅 年活跃天" : "📅 Active Days"}
                   </div>
                   <div className="font-mono text-xs font-bold">
@@ -1147,7 +1236,7 @@ export function BentoProfileClient({
                   </div>
                 </div>
                 <div className="rounded-xl border border-current/10 bg-current/[0.03] px-2.5 py-1.5">
-                  <div className={cn("font-mono text-[9px] uppercase", mutedText)}>
+                  <div className={cn("font-mono text-[11px]", mutedText)}>
                     {isZh ? "⚡ 单日峰值" : "⚡ Peak Day"}
                   </div>
                   <div className="font-mono text-xs font-bold">
@@ -1189,7 +1278,10 @@ export function BentoProfileClient({
                   setTimeout(() => setCopiedHeatmap(false), 1800);
                 }}
                 aria-label={isZh ? "复制 README 发光热力图 Markdown" : "Copy README Heatmap SVG Markdown"}
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors hover:bg-emerald-500/20",
+                  isDark ? "text-emerald-300" : "text-emerald-700"
+                )}
               >
                 {copiedHeatmap ? (
                   <>
@@ -1250,9 +1342,19 @@ export function BentoProfileClient({
                 className="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 transition-all hover:border-emerald-400/50 hover:bg-emerald-500/15"
               >
                 <div className="flex items-start gap-3">
-                  <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                  <BookOpen
+                    className={cn(
+                      "mt-0.5 h-5 w-5 shrink-0",
+                      isDark ? "text-emerald-400" : "text-emerald-700"
+                    )}
+                  />
                   <div>
-                    <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                    <div
+                      className={cn(
+                        "font-mono text-[11px] font-semibold uppercase tracking-wider",
+                        isDark ? "text-emerald-400" : "text-emerald-700"
+                      )}
+                    >
                       {dict.profile.founderStoryCta}
                     </div>
                     <div className="mt-0.5 text-sm font-bold leading-snug">
@@ -1260,7 +1362,12 @@ export function BentoProfileClient({
                     </div>
                   </div>
                 </div>
-                <ArrowUpRight className="h-5 w-5 shrink-0 text-emerald-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                <ArrowUpRight
+                  className={cn(
+                    "h-5 w-5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5",
+                    isDark ? "text-emerald-400" : "text-emerald-700"
+                  )}
+                />
               </Link>
             )}
           </div>
@@ -1404,21 +1511,35 @@ export function BentoProfileClient({
 
                       <div className="shrink-0 text-right">
                         {product.mrr > 0 ? (
-                          <div className="font-mono text-base font-bold text-emerald-400">
+                          <div
+                            className={cn(
+                              "font-mono text-base font-bold",
+                              isDark ? "text-emerald-400" : "text-emerald-700"
+                            )}
+                          >
                             {formatMrr(product.mrr)}
                             <span className="text-[11px] font-normal opacity-65">
                               {dict.profile.perMonth}
                             </span>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold",
+                              isDark ? "text-emerald-400" : "text-emerald-700"
+                            )}
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
                             <span>
                               {product.url?.includes("apps.apple.com")
                                 ? "App Store"
                                 : product.url?.includes("github.com")
-                                  ? "Open Source"
-                                  : "Live"}
+                                  ? isZh
+                                    ? "开源"
+                                    : "Open Source"
+                                  : isZh
+                                    ? "已上线"
+                                    : "Live"}
                             </span>
                           </span>
                         )}
@@ -1465,7 +1586,12 @@ export function BentoProfileClient({
                     cardClass
                   )}
                 >
-                  <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">
+                  <div
+                    className={cn(
+                      "flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest",
+                      isDark ? "text-emerald-400" : "text-emerald-700"
+                    )}
+                  >
                     <Trophy className="h-4 w-4" />
                     <span>{dict.profile.acquiredProducts}</span>
                   </div>
@@ -1486,7 +1612,12 @@ export function BentoProfileClient({
                             <span>{p.name}</span>
                           </div>
                           {p.exitPrice && (
-                            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-300">
+                            <span
+                              className={cn(
+                                "rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-xs font-bold",
+                                isDark ? "text-emerald-300" : "text-emerald-800"
+                              )}
+                            >
                               {dict.profile.exitedFor} {p.exitPrice}
                             </span>
                           )}
@@ -1545,7 +1676,12 @@ export function BentoProfileClient({
                           {tText(p.tagline)}
                         </p>
                         {p.lesson && (
-                          <p className="mt-2 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+                          <p
+                            className={cn(
+                              "mt-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs",
+                              isDark ? "text-amber-300" : "text-amber-800"
+                            )}
+                          >
                             💡 {tText(p.lesson)}
                           </p>
                         )}
@@ -1584,7 +1720,12 @@ export function BentoProfileClient({
                         {m.year}
                       </span>
                       {m.metric && (
-                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-400">
+                        <span
+                          className={cn(
+                            "rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold",
+                            isDark ? "text-emerald-400" : "text-emerald-700"
+                          )}
+                        >
                           {m.metric}
                         </span>
                       )}
@@ -1610,7 +1751,10 @@ export function BentoProfileClient({
             </span>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-emerald-500 hover:underline dark:text-emerald-400"
+              className={cn(
+                "inline-flex items-center gap-1 font-mono text-[11px] font-bold hover:underline",
+                isDark ? "text-emerald-400" : "text-emerald-700"
+              )}
             >
               <span>
                 {isZh ? "免费认领我的主页 →" : "Claim your handle free →"}
@@ -1620,14 +1764,16 @@ export function BentoProfileClient({
         )}
       </div>
 
-      {/* Tactile X Share Card Modal */}
+      {/* Tactile X Share Card Modal (Dual-Theme Adaptive) */}
       {shareModalOpen && (
         <div
-          className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-[100] flex min-h-dvh items-center justify-center bg-black/65 p-4 backdrop-blur-md dark:bg-black/80"
+          role="dialog"
+          aria-modal="true"
           onClick={() => setShareModalOpen(false)}
         >
           <div
-            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0C0C11] p-5 text-white shadow-2xl sm:p-6"
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-5 text-zinc-950 shadow-2xl sm:p-6 dark:border-white/15 dark:bg-[#0C0C11] dark:text-white"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -1635,7 +1781,7 @@ export function BentoProfileClient({
                 <h3 className="text-base font-bold">
                   {dict.profile.downloadCard}
                 </h3>
-                <p className="font-mono text-xs text-zinc-400">
+                <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                   indiehackers.cv/{profile.username} · 1200×630 PNG
                 </p>
               </div>
@@ -1643,26 +1789,43 @@ export function BentoProfileClient({
                 type="button"
                 onClick={() => setShareModalOpen(false)}
                 aria-label="Close modal"
-                className="rounded-xl p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                className="rounded-xl p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black">
+            <div className="relative mt-4 aspect-[1200/630] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-white/10 dark:bg-zinc-900">
+              {!ogCardLoaded && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 animate-pulse bg-zinc-100 text-xs font-mono text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+                  <Sparkles className="h-5 w-5 text-emerald-500" />
+                  <span>
+                    {isZh ? "正在生成 1200×630 高清分享卡片…" : "Rendering 1200×630 share card…"}
+                  </span>
+                </div>
+              )}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                ref={(el) => {
+                  if (el && el.complete && el.naturalWidth > 0 && !ogCardLoaded) {
+                    setOgCardLoaded(true);
+                  }
+                }}
                 src={ogCardUrl}
                 alt={`${profile.name} X share card`}
-                className="aspect-[1200/630] w-full object-cover"
+                onLoad={() => setOgCardLoaded(true)}
+                className={cn(
+                  "h-full w-full object-cover transition-opacity duration-200",
+                  ogCardLoaded ? "opacity-100" : "opacity-0"
+                )}
               />
             </div>
 
             {/* Live GitHub README / Website SVG Badge */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex items-center gap-3">
-                <span className="font-mono text-[11px] text-zinc-400">
-                  GitHub / Site Badge
+                <span className="font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+                  {isZh ? "GitHub / 网站认证徽章" : "GitHub / Site Badge"}
                 </span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -1674,21 +1837,29 @@ export function BentoProfileClient({
               <button
                 type="button"
                 onClick={handleCopyBadgeMarkdown}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 font-mono text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 font-mono text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
               >
                 {copiedBadge ? (
                   <Check className="h-3 w-3" />
                 ) : (
                   <Copy className="h-3 w-3" />
                 )}
-                <span>{copiedBadge ? "Copied MD!" : "Copy README MD"}</span>
+                <span>
+                  {copiedBadge
+                    ? isZh
+                      ? "已复制 Markdown!"
+                      : "Copied MD!"
+                    : isZh
+                      ? "复制 README 徽章"
+                      : "Copy README MD"}
+                </span>
               </button>
             </div>
 
             {/* Live 1-Line Website Embed Widget */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
               <div>
-                <div className="font-mono text-[11px] font-semibold text-zinc-200">
+                <div className="font-mono text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
                   {isZh
                     ? "1 行代码官网 Live Proof 悬浮挂件"
                     : "1-Line Website Live Proof Widget"}
@@ -1700,7 +1871,7 @@ export function BentoProfileClient({
               <button
                 type="button"
                 onClick={handleCopyWidgetSnippet}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 font-mono text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 font-mono text-[11px] font-semibold text-cyan-700 hover:bg-cyan-500/20 dark:text-cyan-300"
               >
                 {copiedWidget ? (
                   <Check className="h-3 w-3" />
@@ -1723,10 +1894,10 @@ export function BentoProfileClient({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
               >
                 {copied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -1736,7 +1907,7 @@ export function BentoProfileClient({
               <a
                 href={ogCardUrl}
                 download={`${profile.username}-indiehackers-cv.png`}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>{isZh ? "16:9 横版" : "16:9 PNG"}</span>
@@ -1745,7 +1916,7 @@ export function BentoProfileClient({
               <a
                 href={`/api/og/${encodeURIComponent(profile.username)}?ratio=3x4&lang=${isZh ? "zh" : "en"}`}
                 download={`${profile.username}-vertical-3x4.png`}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 text-xs font-semibold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>{isZh ? "3:4 小红书/即刻竖版" : "3:4 Vertical"}</span>

@@ -68,18 +68,36 @@ export function GuideDetailClient({
   const [lessonCompleted, setLessonCompleted] = useState(false);
 
   useEffect(() => {
+    let localSteps: string[] = [];
     try {
       const raw = localStorage.getItem(ROADMAP_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          const allDone = guide.taskIds.every((id) => parsed.includes(id));
-          setLessonCompleted(allDone);
+          localSteps = parsed;
+          setLessonCompleted(guide.taskIds.every((id) => parsed.includes(id)));
         }
       }
     } catch {
       // ignore
     }
+
+    fetch("/api/bookmarks")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.signedIn && Array.isArray(d.bookmarks?.roadmapSteps)) {
+          const merged = Array.from(
+            new Set([...d.bookmarks.roadmapSteps, ...localSteps])
+          );
+          setLessonCompleted(guide.taskIds.every((id) => merged.includes(id)));
+          try {
+            localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
   }, [guide.taskIds]);
 
   const toggleLessonComplete = () => {
@@ -96,6 +114,11 @@ export function GuideDetailClient({
         setLessonCompleted(true);
       }
       localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(next));
+      fetch("/api/bookmarks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roadmapSteps: next }),
+      }).catch(() => {});
     } catch {
       setLessonCompleted((v) => !v);
     }
@@ -229,7 +252,10 @@ export function GuideDetailClient({
             <div className="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-300">
               <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
               <span>
-                {isZh ? guide.comparison.badTitle.zh : guide.comparison.badTitle.en}
+                {(isZh
+                  ? guide.comparison.badTitle.zh
+                  : guide.comparison.badTitle.en
+                ).replace(/^[❌✅✗✓]\s*/, "")}
               </span>
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
@@ -241,7 +267,10 @@ export function GuideDetailClient({
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
               <span>
-                {isZh ? guide.comparison.goodTitle.zh : guide.comparison.goodTitle.en}
+                {(isZh
+                  ? guide.comparison.goodTitle.zh
+                  : guide.comparison.goodTitle.en
+                ).replace(/^[❌✅✗✓]\s*/, "")}
               </span>
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
@@ -305,8 +334,8 @@ export function GuideDetailClient({
                     {tpl.content.split("\n").slice(0, 3).join("\n") + "\n/* ... Pro Template Locked ... */"}
                   </pre>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] px-4 py-3">
-                    <div className="flex items-center gap-2 text-xs text-amber-200">
-                      <Crown className="h-4 w-4 shrink-0 text-amber-400" />
+                    <div className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
+                      <Crown className="h-4 w-4 shrink-0 text-amber-500 dark:text-amber-400" />
                       <span>
                         {isZh
                           ? "Lv.3–Lv.6 高阶实战代码与 SOP 模板包仅限 Pro 会员一键复制（正文永久免费阅读）"
@@ -314,7 +343,7 @@ export function GuideDetailClient({
                       </span>
                     </div>
                     <Link
-                      href="/pricing?checkout=lifetime"
+                      href="/pricing"
                       className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
                     >
                       <span>{isZh ? "$29/年 或 $39 终身解锁" : "Unlock · $29/yr or $39"}</span>
@@ -364,8 +393,8 @@ export function GuideDetailClient({
                   );
                 }
                 return (
-                  <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-emerald-200/95">
-                    {tpl.content.split("\n").slice(0, 3).join("\n") + "\n/* ... Pro Template Locked ... */"}
+                  <pre className="overflow-x-auto bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-emerald-200/95 dark:bg-[#09090D]">
+                    {tpl.content}
                   </pre>
                 );
               })()}

@@ -671,22 +671,25 @@ export function CommandPalette() {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isZh ? "全站搜索与独立开发 Agent" : "Global Search and Indie Agent"}
       className="fixed inset-0 z-[100] flex min-h-dvh items-start justify-center bg-black/60 px-3 pt-[4dvh] backdrop-blur-sm sm:px-4 sm:pt-[10vh] dark:bg-black/75"
       onClick={() => setOpen(false)}
     >
       <div
-        className={`flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 transition-all dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80 ${
+        className={`flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/20 transition-colors dark:border-white/15 dark:bg-[#0D0D12] dark:shadow-black/80 ${
           wideDrawer && mode === "agent" ? "max-w-4xl" : "max-w-2xl"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mode Switcher Bar */}
-        <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.02]">
           <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-0.5 dark:border-white/10 dark:bg-black/40">
             <button
               type="button"
               onClick={() => setMode("search")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors sm:px-3 ${
                 mode === "search"
                   ? "bg-zinc-900 text-white dark:bg-white/15 dark:text-white"
                   : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
@@ -703,7 +706,7 @@ export function CommandPalette() {
                   setAgentInput(query.trim());
                 }
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors sm:px-3 ${
                 mode === "agent"
                   ? "bg-emerald-600 text-white dark:bg-emerald-500/25 dark:text-emerald-300"
                   : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
@@ -714,7 +717,7 @@ export function CommandPalette() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {mode === "agent" && agentMessages.length > 0 && (
               <button
                 type="button"
@@ -727,27 +730,27 @@ export function CommandPalette() {
                   setAgentWebSources([]);
                   setAgentError(null);
                 }}
-                className="rounded-lg border border-zinc-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-500 hover:text-zinc-900 dark:border-white/10 dark:text-zinc-400 dark:hover:text-white"
+                className="rounded-lg border border-zinc-200 px-2 py-1 font-mono text-[10px] font-semibold text-zinc-500 hover:text-zinc-900 dark:border-white/10 dark:text-zinc-400 dark:hover:text-white"
               >
                 {isZh ? "新对话" : "Reset"}
               </button>
             )}
             {mode === "agent" && agentQuota && (
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 sm:px-2.5 dark:text-emerald-300">
                 {agentQuota.isPro
                   ? isZh
-                    ? "Pro · 无限次"
-                    : "Pro · Unlimited"
+                    ? "Pro 无限"
+                    : "Pro"
                   : isZh
-                    ? `今日剩余 ${agentQuota.remaining}/${agentQuota.limit}`
-                    : `${agentQuota.remaining}/${agentQuota.limit} left today`}
+                    ? `${agentQuota.remaining}/${agentQuota.limit}`
+                    : `${agentQuota.remaining}/${agentQuota.limit}`}
               </span>
             )}
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close command palette"
-              className="rounded-lg p-1 text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-zinc-100"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-zinc-100"
             >
               <X className="h-4 w-4" />
             </button>
@@ -765,10 +768,10 @@ export function CommandPalette() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
                 isZh
-                  ? "搜开发者、赚钱项目、收款/出海/iOS/控本工具箱，或输入用户名抢注..."
-                  : "Search makers, projects, Stripe/ASO/AI cost toolkit, or handle to claim..."
+                  ? "搜项目、开发者、收款/出海工具箱，或输入短链..."
+                  : "Search makers, projects, toolkit, or handle..."
               }
-              className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="w-full bg-transparent text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:outline-none sm:text-sm sm:placeholder:text-sm dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
           </div>
         ) : (
@@ -787,10 +790,10 @@ export function CommandPalette() {
               onChange={(e) => setAgentInput(e.target.value)}
               placeholder={
                 isZh
-                  ? "问任何独立开发实战问题（结合本站真实案例与工具箱回答）..."
-                  : "Ask any indie hacking question (grounded in our stories & toolkit)..."
+                  ? "输入你的独立开发实战问题..."
+                  : "Ask any indie hacking question..."
               }
-              className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="w-full bg-transparent text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:outline-none sm:text-sm sm:placeholder:text-sm dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
             <button
               type="button"
@@ -935,7 +938,11 @@ export function CommandPalette() {
                       </div>
                     </div>
                     <span className="shrink-0 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      {m.totalMrr > 0 ? `${formatMrr(m.totalMrr)}/mo` : "Builder"}
+                      {m.totalMrr > 0
+                        ? `${formatMrr(m.totalMrr)}${isZh ? "/月" : "/mo"}`
+                        : isZh
+                          ? "创作者"
+                          : "Builder"}
                     </span>
                   </button>
                 ))}
