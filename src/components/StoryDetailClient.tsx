@@ -50,6 +50,7 @@ export function StoryDetailClient({
       const data = await res.json();
       if (res.status === 401) {
         try {
+          sessionStorage.setItem("ihcv_pending_checkout", plan);
           localStorage.setItem("ihcv_pending_checkout", plan);
         } catch {
           // ignore
@@ -78,6 +79,32 @@ export function StoryDetailClient({
       setUpgrading(null);
     }
   };
+
+  React.useEffect(() => {
+    const valid = new Set(["monthly", "yearly", "lifetime"]);
+    const resume = () => {
+      let pending: string | null = null;
+      try {
+        pending =
+          sessionStorage.getItem("ihcv_pending_checkout") ||
+          localStorage.getItem("ihcv_pending_checkout");
+      } catch {
+        pending = null;
+      }
+      if (pending && valid.has(pending)) {
+        try {
+          sessionStorage.removeItem("ihcv_pending_checkout");
+          localStorage.removeItem("ihcv_pending_checkout");
+        } catch {
+          // ignore
+        }
+        void handleQuickUnlock(pending as "monthly" | "yearly" | "lifetime");
+      }
+    };
+    window.addEventListener("ihcv:auth-success", resume);
+    return () => window.removeEventListener("ihcv:auth-success", resume);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const articleJsonLd = {
     "@context": "https://schema.org",
@@ -208,9 +235,9 @@ export function StoryDetailClient({
             <h2>{dict.stories.growthPlaybook}</h2>
           </div>
           {!canReadFull && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-600 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
               <Lock className="h-3 w-3" />
-              <span>PRO PLAYBOOK</span>
+              <span>{isZh ? "PRO 深度拆解" : "PRO PLAYBOOK"}</span>
             </span>
           )}
         </div>
@@ -239,18 +266,18 @@ export function StoryDetailClient({
 
         {!canReadFull && (
           <div className="mt-6 rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/[0.10] via-emerald-500/[0.08] to-transparent p-5 text-center">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 font-mono text-[11px] font-bold text-amber-600 dark:text-amber-300">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300">
               <Crown className="h-3.5 w-3.5" />
               <span>
                 {isZh
-                  ? "解锁全部 24+ 独立开发者深度拆解 & 赚钱项目数据库"
-                  : "Unlock All 24+ Deep Growth Playbooks & Profitable Projects DB"}
+                  ? "解锁全部 35+ 独立开发者深度拆解 & 赚钱项目数据库"
+                  : "Unlock All 35+ Deep Growth Playbooks & Profitable Projects DB"}
               </span>
             </div>
             <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
               {isZh
-                ? "一次升级，立即查看全部冷启动渠道拆解、可直接照搬的新手动作、无限周五自动战报机与自定义域名 CV。"
-                : "Unlock full growth playbooks, beginner blueprints, Friday Auto-Digest Machine, and Pro Verified CV in one membership."}
+                ? "一次升级，立即查看全部冷启动渠道拆解、可直接照搬的新手动作、无限独立开发 Agent 与自定义域名 CV。"
+                : "Unlock full growth playbooks, beginner blueprints, unlimited Indie Agent, and Pro Verified CV in one membership."}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               <button
@@ -360,12 +387,14 @@ export function StoryDetailClient({
                     </a>
                   )}
                 </div>
-                <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
                   {p.status === "acquired"
                     ? `${dict.profile.exitedFor} ${p.exitPrice ?? ""}`
                     : p.status === "graveyard"
-                      ? "Retired"
-                      : `${formatMrr(p.mrr)}/mo`}
+                      ? isZh
+                        ? "已停更"
+                        : "Retired"
+                      : `${formatMrr(p.mrr)}${dict.profile.perMonth}`}
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
@@ -382,16 +411,16 @@ export function StoryDetailClient({
       </div>
 
       {/* Bottom CTA */}
-      <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-3xl border border-emerald-500/25 bg-gradient-to-r from-[#0D1613] to-[#0B0E14] p-7 text-white sm:flex-row sm:items-center">
+      <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-3xl border border-emerald-500/25 bg-gradient-to-r from-emerald-50/90 via-white to-cyan-50/60 p-7 text-zinc-950 sm:flex-row sm:items-center dark:from-[#0D1613] dark:via-[#0B1112] dark:to-[#0B0E14] dark:text-white">
         <div>
           <h3 className="text-lg font-bold">{dict.stories.buildYoursTitle}</h3>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             {dict.stories.buildYoursDesc}
           </p>
         </div>
         <Link
           href="/dashboard"
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-400 px-5 text-sm font-bold text-zinc-950 hover:bg-emerald-300"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-zinc-950 px-5 text-sm font-bold text-white hover:bg-zinc-800 dark:bg-emerald-400 dark:text-zinc-950 dark:hover:bg-emerald-300"
         >
           <span>{dict.hero.claimBtn}</span>
           <ArrowRight className="h-4 w-4" />

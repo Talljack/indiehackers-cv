@@ -30,8 +30,9 @@ export function SpotlightCard({
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setOpacity(1)}
       onMouseLeave={() => setOpacity(0)}
+      onTouchEnd={() => setOpacity(0)}
       className={cn(
-        "bento-card relative overflow-hidden rounded-3xl border border-zinc-200/90 bg-white/95 shadow-xs backdrop-blur-md hover:border-emerald-500/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#0B0B0F]/90 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] dark:hover:border-emerald-500/35",
+        "bento-card relative overflow-hidden rounded-3xl border border-zinc-200/90 bg-white/95 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 hover:border-emerald-500/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#0B0B0F]/95 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] dark:hover:border-emerald-500/35",
         className
       )}
       {...props}

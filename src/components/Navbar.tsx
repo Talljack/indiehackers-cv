@@ -339,10 +339,17 @@ export function Navbar() {
             </div>
             <AuthPanel
               compact
-              nextPath={pathname === "/login" ? "/dashboard" : pathname}
+              nextPath={
+                pathname === "/login"
+                  ? "/dashboard"
+                  : `${pathname}${typeof window !== "undefined" ? window.location.search : ""}`
+              }
               onSuccess={(email) => {
                 setUserEmail(email);
                 setAuthModalOpen(false);
+                window.dispatchEvent(
+                  new CustomEvent("ihcv:auth-success", { detail: { email } })
+                );
                 if (pathname === "/login") {
                   router.push("/dashboard");
                 } else {

@@ -65,28 +65,10 @@ type TabKey =
   | "profile"
   | "products"
   | "verify"
-  | "digest"
   | "curate"
-  | "inbox"
   | "analytics"
   | "share"
   | "settings";
-
-interface InquiryRecord {
-  id: string;
-  profile_username: string;
-  sender_name: string;
-  sender_email: string;
-  intent: "hire" | "acquire" | "sponsor" | "collab";
-  budget: string | null;
-  message: string;
-  product_name?: string | null;
-  nda_accepted?: boolean;
-  buyer_social?: string | null;
-  funding_type?: string | null;
-  status: "new" | "replied" | "archived";
-  created_at: string;
-}
 
 function createDefaultProfile(username: string): MakerProfile {
   const clean = slugifyUsername(username) || "alex";
@@ -245,9 +227,6 @@ export function DashboardClient() {
   const [hasShared, setHasShared] = useState(false);
   const [onboardingHidden, setOnboardingHidden] = useState(false);
 
-  // Business Leads Inbox state
-  const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
-  const [inquiriesLoading, setInquiriesLoading] = useState(false);
   const [copiedJsonApi, setCopiedJsonApi] = useState(false);
 
   // Live Proof Embed Widget state
@@ -297,12 +276,6 @@ export function DashboardClient() {
   } | null>(null);
 
   const [saveStripeAutoSync, setSaveStripeAutoSync] = useState(false);
-  const [waitlistEntries, setWaitlistEntries] = useState<
-    { email: string; note?: string; productName?: string; createdAt: string }[]
-  >([]);
-  const [waitlistEnabled, setWaitlistEnabled] = useState(true);
-  const [waitlistHeadline, setWaitlistHeadline] = useState("");
-  const [waitlistSaving, setWaitlistSaving] = useState(false);
   const [shipModeEnabled, setShipModeEnabled] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
   const [activePlatforms, setActivePlatforms] = useState<MakerPlatform[]>([
@@ -466,44 +439,6 @@ export function DashboardClient() {
     );
   };
 
-  const handleSaveWaitlistSettings = async (
-    nextEnabled: boolean,
-    nextHeadline: string
-  ) => {
-    setWaitlistSaving(true);
-    try {
-      await fetch("/api/waitlist", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          waitlistEnabled: nextEnabled,
-          waitlistHeadline: nextHeadline,
-        }),
-      });
-    } finally {
-      setWaitlistSaving(false);
-    }
-  };
-
-  const handleExportWaitlistCsv = () => {
-    const rows = [
-      ["Email", "Product", "JoinedAt"],
-      ...waitlistEntries.map((e) => [
-        e.email,
-        e.productName || "",
-        e.createdAt,
-      ]),
-    ];
-    const csv = rows
-      .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${profile.username}-waitlist.csv`;
-    a.click();
-  };
-
   useEffect(() => {
     try {
       const raw = localStorage.getItem(LOCAL_PROFILES_KEY);
@@ -638,13 +573,16 @@ export function DashboardClient() {
             : undefined,
           weeklyDigestEnabled: Boolean(row.weekly_digest_enabled),
           githubStats: {
-            contributionsLastYear: Number(row.github_contributions || 420),
-            publicRepos: Number(row.github_repos || 12),
-            totalStars: Number(row.github_stars || 85),
-            heatmap: generateHeatmap(
-              String(row.username || "maker").length * 37 + 7,
-              0.72
-            ),
+            contributionsLastYear: Number(row.github_contributions || 0),
+            publicRepos: Number(row.github_repos || 0),
+            totalStars: Number(row.github_stars || 0),
+            heatmap:
+              Number(row.github_contributions || 0) > 0
+                ? generateHeatmap(
+                    String(row.username || "maker").length * 37 + 7,
+                    0.72
+                  )
+                : [],
           },
           techStack: Array.isArray(row.tech_stack)
             ? (row.tech_stack as string[])
@@ -683,18 +621,33 @@ export function DashboardClient() {
         const metaAvatar = (meta.avatar_url as string) || (meta.picture as string) || "";
         const suggestedHandle = slugifyUsername(claimParam || metaGh || metaName);
 
+        const defaultHandle = slugifyUsername(claimParam || "alex");
         setProfile((prev) => ({
           ...prev,
           username:
-            prev.username === "alex" && suggestedHandle
+            (prev.username === "alex" || prev.username === defaultHandle) &&
+            suggestedHandle
               ? suggestedHandle
               : prev.username,
-          name: prev.name === "Alex" && metaName ? metaName : prev.name,
+          name:
+            (prev.name === "Alex" ||
+              prev.name.toLowerCase() === defaultHandle) &&
+            metaName
+              ? metaName
+              : prev.name,
           avatarUrl: prev.avatarUrl || metaAvatar || undefined,
-          xHandle: prev.xHandle === "alex" ? "" : prev.xHandle,
+          xHandle:
+            prev.xHandle === "alex" || prev.xHandle === defaultHandle
+              ? ""
+              : prev.xHandle,
           githubHandle:
-            prev.githubHandle === "alex" ? metaGh || "" : prev.githubHandle,
-          totalMrr: prev.username === "alex" ? 0 : prev.totalMrr,
+            prev.githubHandle === "alex" || prev.githubHandle === defaultHandle
+              ? metaGh || ""
+              : prev.githubHandle,
+          totalMrr:
+            prev.username === "alex" || prev.username === defaultHandle
+              ? 0
+              : prev.totalMrr,
           products:
             prev.products.length === 1 &&
             prev.products[0].name === "My First Micro-SaaS"
@@ -1338,20 +1291,6 @@ export function DashboardClient() {
     }
   };
 
-  const handleUpdateInquiryStatus = async (
-    id: string,
-    status: "new" | "replied" | "archived"
-  ) => {
-    setInquiries((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item))
-    );
-    await fetch("/api/inquiries", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    }).catch(() => {});
-  };
-
   const addMilestone = () => {
     setProfile((prev) => ({
       ...prev,
@@ -1454,7 +1393,9 @@ export function DashboardClient() {
         }));
         setStripeMsg({
           type: "ok",
-          text: `${labelMap[stripeProvider]} verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions.${data.hasInvoiceHistory ? " Real 6-month billing curve synced." : ""}${data.autoSyncSaved ? " Encrypted auto-sync enabled for Friday Digest." : ""}`,
+          text: isZh
+            ? `${labelMap[stripeProvider]} 验真成功！当前活跃 MRR：${formatMrr(data.mrr)}/月（共 ${data.activeSubscriptions} 笔活跃订阅）。${data.hasInvoiceHistory ? " 已同步真实 6 个月账单曲线。" : ""}${data.autoSyncSaved ? " 已开启加密自动同步。" : ""}`
+            : `${labelMap[stripeProvider]} verified! Active MRR: ${formatMrr(data.mrr)}/mo across ${data.activeSubscriptions} active subscriptions.${data.hasInvoiceHistory ? " Real 6-month billing curve synced." : ""}${data.autoSyncSaved ? " Encrypted auto-sync enabled." : ""}`,
         });
       }
     } catch {
@@ -2336,8 +2277,7 @@ export function DashboardClient() {
       {/* Primary navigation: 3 focused core sections (Settings & Admin live in header icon buttons) */}
       {(() => {
         const homeTabs: TabKey[] = ["profile", "products"];
-        const growthTabs: TabKey[] = ["analytics", "inbox", "digest", "share"];
-        const newInquiries = inquiries.filter((i) => i.status === "new").length;
+        const growthTabs: TabKey[] = ["analytics", "share"];
         const groups: { key: string; label: string; tab: TabKey; active: boolean; badge?: number }[] = [
           {
             key: "home",
@@ -2356,7 +2296,6 @@ export function DashboardClient() {
             label: isZh ? "增长中心" : "Growth",
             tab: "analytics",
             active: growthTabs.includes(activeTab),
-            badge: newInquiries,
           },
         ];
         const homeSub: [TabKey, string][] = [
@@ -2373,8 +2312,6 @@ export function DashboardClient() {
               products: "管理你做过的产品：支持 App Store / 官网 / GitHub 一键导入、排序或隐藏。",
               verify: "同步 GitHub 26 周热力图、添加多平台发布战绩墙，或接入只读 Key 验真收入。",
               analytics: "实时查看你的主页浏览量、产品外链点击和访客来源。",
-              inbox: "访客通过主页发来的合作、收购、赞助意向。",
-              digest: "每周生成本周开发进展战报海报与社媒文案。",
               share: "复制主页链接、生成分享卡片，或把实时徽章嵌入你的网站 / GitHub README。",
               settings: "私密模式、本人所有权认领、数据导出与账号管理。",
               curate: "管理员：AI 采集与审核投稿。",
@@ -2384,8 +2321,6 @@ export function DashboardClient() {
               products: "Manage shipped products: 1-click import, reorder, or hide with the eye icon.",
               verify: "Sync your 26-week GitHub heatmap, add Launch Trophies, or verify revenue.",
               analytics: "Track who viewed your page, clicked your products, and where they came from.",
-              inbox: "Hire / acquire / sponsor requests sent from your page.",
-              digest: "Generate weekly shipping recap posters & social copy.",
               share: "Copy your link, generate share cards, or embed live badges in your README.",
               settings: "Privacy mode, ownership verification, data export & account settings.",
               curate: "Admin: AI curation & submission review.",

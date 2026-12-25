@@ -73,11 +73,11 @@ export function LiveCardPreview({
   return (
     <aside className="xl:sticky xl:top-20 xl:self-start">
       <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-          <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+        <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>{isZh ? "实时名片预览" : "Live Card Preview"}</span>
           {isDirty && (
-            <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-300">
+            <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
               {isZh ? "草稿" : "Draft"}
             </span>
           )}
@@ -92,10 +92,10 @@ export function LiveCardPreview({
             }}
             aria-label={isZh ? "复制主页链接" : "Copy profile URL"}
             title={isZh ? "复制主页链接" : "Copy profile URL"}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
@@ -105,7 +105,7 @@ export function LiveCardPreview({
             target="_blank"
             aria-label={isZh ? "打开完整主页" : "Open full page"}
             title={isZh ? "新标签打开完整主页" : "Open full page"}
-            className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-[11px] font-medium text-zinc-300 transition-colors hover:border-emerald-500/40 hover:text-white"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 text-[11px] font-medium text-zinc-700 transition-colors hover:border-emerald-500/40 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-white"
           >
             <span>{isZh ? "完整页" : "Full"}</span>
             <ExternalLink className="h-3 w-3" />
@@ -130,14 +130,14 @@ export function LiveCardPreview({
             )}
           >
             {privateMode ? (
-              <Lock className="h-2.5 w-2.5 shrink-0 text-amber-400" />
+              <Lock className={cn("h-2.5 w-2.5 shrink-0", isDark ? "text-amber-400" : "text-amber-600")} />
             ) : (
-              <Globe className="h-2.5 w-2.5 shrink-0 text-emerald-400" />
+              <Globe className={cn("h-2.5 w-2.5 shrink-0", isDark ? "text-emerald-400" : "text-emerald-600")} />
             )}
             <span className="truncate">indiehackers.cv/{profile.username || "yourname"}</span>
           </span>
-          <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-wider text-zinc-500">
-            {theme}
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            {theme === "terminal" ? "Obsidian" : theme === "paper" ? "Paper" : "Minimal"}
           </span>
         </div>
 
@@ -166,7 +166,7 @@ export function LiveCardPreview({
                 {profile.name || (isZh ? "你的名字" : "Your Name")}
               </h3>
               {profile.revenueSource !== "public_reported" && (
-                <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+                <BadgeCheck className={cn("h-4 w-4 shrink-0", isDark ? "text-emerald-400" : "text-emerald-600")} />
               )}
             </div>
             {profile.location && (
@@ -212,32 +212,32 @@ export function LiveCardPreview({
                 </span>
               )}
               {active.includes("producthunt") && (
-                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-orange-400")}>
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, isDark ? "text-orange-400" : "text-orange-700")}>
                   P @{profile.producthuntHandle || "maker"}
                 </span>
               )}
               {active.includes("linkedin") && (
-                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-sky-400")}>
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, isDark ? "text-sky-400" : "text-sky-700")}>
                   in/{profile.linkedinHandle || "your-name"}
                 </span>
               )}
               {active.includes("github") && (
-                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-emerald-400")}>
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, isDark ? "text-emerald-400" : "text-emerald-700")}>
                   GH/{profile.githubHandle || "username"}
                 </span>
               )}
               {active.includes("appstore") && (
-                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-blue-400")}>
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, isDark ? "text-blue-400" : "text-blue-700")}>
                   App Store
                 </span>
               )}
               {active.includes("jike") && (
-                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-yellow-400")}>
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, isDark ? "text-yellow-400" : "text-amber-700")}>
                   {isZh ? "即刻" : "Jike"}
                 </span>
               )}
               {active.includes("xiaohongshu") && (
-                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, "text-rose-400")}>
+                <span className={cn("rounded-lg border px-2 py-0.5", subCardClass, isDark ? "text-rose-400" : "text-rose-700")}>
                   {isZh ? "小红书" : "RedNote"}
                 </span>
               )}
@@ -246,7 +246,13 @@ export function LiveCardPreview({
                   className={cn(
                     "rounded-lg border px-2 py-0.5",
                     subCardClass,
-                    isBili ? "text-pink-400" : "text-red-400"
+                    isBili
+                      ? isDark
+                        ? "text-pink-400"
+                        : "text-pink-700"
+                      : isDark
+                        ? "text-red-400"
+                        : "text-red-700"
                   )}
                 >
                   {isBili ? "B站" : "▶ YT"}
@@ -266,13 +272,13 @@ export function LiveCardPreview({
           {shipModeEnabled || profile.totalMrr <= 0 ? (
             <>
               <div className="flex items-center gap-1.5 text-[11px] font-semibold">
-                <GitCommitHorizontal className="h-3.5 w-3.5 text-emerald-400" />
+                <GitCommitHorizontal className={cn("h-3.5 w-3.5", isDark ? "text-emerald-400" : "text-emerald-600")} />
                 <span>{isZh ? "交付活跃度" : "Proof of Work"}</span>
               </div>
-              <span className="font-mono text-xs font-bold text-emerald-400">
+              <span className={cn("font-mono text-xs font-bold", isDark ? "text-emerald-400" : "text-emerald-700")}>
                 {showGithubHeatmap && profile.githubStats.contributionsLastYear > 0
-                  ? `${profile.githubStats.contributionsLastYear.toLocaleString("en-US")} commits`
-                  : `${visibleProducts.length} ${isZh ? "作品" : "shipped"}`}
+                  ? `${profile.githubStats.contributionsLastYear.toLocaleString("en-US")} ${isZh ? "次提交" : "commits"}`
+                  : `${visibleProducts.length} ${isZh ? "款作品" : "shipped"}`}
               </span>
             </>
           ) : (
@@ -280,8 +286,8 @@ export function LiveCardPreview({
               <span className={cn("font-mono text-[10px] uppercase", mutedClass)}>
                 MRR
               </span>
-              <span className="font-mono text-sm font-black text-emerald-400">
-                {formatMrr(profile.totalMrr)}/mo
+              <span className={cn("font-mono text-sm font-black", isDark ? "text-emerald-400" : "text-emerald-700")}>
+                {formatMrr(profile.totalMrr)}{isZh ? "/月" : "/mo"}
               </span>
             </>
           )}
@@ -311,7 +317,7 @@ export function LiveCardPreview({
                   </div>
                 </div>
                 {p.mrr > 0 && !shipModeEnabled && (
-                  <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-400">
+                  <span className={cn("shrink-0 font-mono text-[10px] font-bold", isDark ? "text-emerald-400" : "text-emerald-700")}>
                     {formatMrr(p.mrr)}
                   </span>
                 )}

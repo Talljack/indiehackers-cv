@@ -479,15 +479,16 @@ export function HomeClient({
                       setHeroCardMode("roast");
                     }}
                     className={cn(
-                      "inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all sm:flex-none",
+                      "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3",
                       heroActionMode === "roast"
                         ? "bg-white text-zinc-950 shadow-sm dark:bg-emerald-500/20 dark:text-emerald-200"
                         : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                     )}
                   >
-                    <Flame className="h-3.5 w-3.5 text-emerald-500" />
-                    <span>{isZh ? "5 秒落地页诊断" : "5s Page Audit"}</span>
-                    <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.2 font-mono text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <Flame className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <span className="sm:hidden">{isZh ? "5 秒诊断" : "5s Audit"}</span>
+                    <span className="hidden sm:inline">{isZh ? "5 秒落地页诊断" : "5s Page Audit"}</span>
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold leading-none text-emerald-700 dark:text-emerald-300">
                       {isZh ? "免登录" : "Free"}
                     </span>
                   </button>
@@ -498,13 +499,13 @@ export function HomeClient({
                       setHeroCardMode("revenue");
                     }}
                     className={cn(
-                      "inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all sm:flex-none",
+                      "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3",
                       heroActionMode === "claim"
                         ? "bg-white text-zinc-950 shadow-sm dark:bg-emerald-500/20 dark:text-emerald-200"
                         : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                     )}
                   >
-                    <BadgeCheck className="h-3.5 w-3.5 text-cyan-500" />
+                    <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
                     <span>{isZh ? "抢注 CV 短链" : "Claim CV Link"}</span>
                   </button>
                 </div>
@@ -522,14 +523,14 @@ export function HomeClient({
                         type="text"
                         value={roastUrlInput}
                         onChange={(e) => setRoastUrlInput(e.target.value)}
-                        placeholder={isZh ? "粘贴你的产品网址，查为什么没人付费" : "yourproduct.com — find conversion leaks"}
+                        placeholder={isZh ? "粘贴产品网址，查为什么没人付费" : "yourproduct.com — find conversion leaks"}
                         aria-label="Product URL"
-                        className="ml-1 w-full bg-transparent font-mono text-sm font-medium text-zinc-900 placeholder:font-sans placeholder:text-xs placeholder:text-zinc-400 focus:outline-none dark:text-emerald-200 dark:placeholder:text-zinc-500"
+                        className="ml-1 w-full bg-transparent font-mono text-base font-medium text-zinc-900 placeholder:font-sans placeholder:text-xs placeholder:text-zinc-400 focus:outline-none sm:text-sm dark:text-emerald-200 dark:placeholder:text-zinc-500"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="group inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-5 text-sm font-bold text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-[0.98] dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_25px_rgba(52,211,153,0.3)] dark:hover:bg-emerald-300"
+                      className="group inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-zinc-800 active:scale-[0.98] dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_25px_rgba(52,211,153,0.3)] dark:hover:bg-emerald-300"
                     >
                       <span>{isZh ? "免费转化诊断" : "Audit My Page"}</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -550,12 +551,12 @@ export function HomeClient({
                         onChange={(e) => setClaimInput(e.target.value)}
                         placeholder={dict.hero.inputPlaceholder}
                         aria-label="Username"
-                        className="w-full bg-transparent font-mono text-sm font-bold text-emerald-700 placeholder:text-zinc-300 focus:outline-none dark:text-emerald-300 dark:placeholder:text-zinc-600"
+                        className="w-full bg-transparent font-mono text-base font-bold text-emerald-700 placeholder:text-zinc-400 focus:outline-none sm:text-sm dark:text-emerald-300 dark:placeholder:text-zinc-600"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="group inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-5 text-sm font-bold text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-[0.98] dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_25px_rgba(52,211,153,0.3)] dark:hover:bg-emerald-300"
+                      className="group inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-zinc-800 active:scale-[0.98] dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_25px_rgba(52,211,153,0.3)] dark:hover:bg-emerald-300"
                     >
                       <span>{dict.hero.claimBtn}</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -618,14 +619,14 @@ export function HomeClient({
               )}
 
               {/* 1-Line Agent Skill Install Strip ($0 -> $1 in Claude Code / Cursor) */}
-              <div className="mt-4 flex w-full max-w-xl flex-wrap items-center justify-between gap-2 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+              <div className="mt-4 flex w-full max-w-xl items-center justify-between gap-2 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
                 <div className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[11px] sm:text-xs">
-                  <Terminal className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                  <Terminal className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <code className="min-w-0 truncate text-zinc-700 dark:text-zinc-300">
                     npx skills add Talljack/skills --skill indie-first-dollar
                   </code>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -636,30 +637,31 @@ export function HomeClient({
                       setTimeout(() => setCopiedSkillCmd(false), 1800);
                     }}
                     aria-label={isZh ? "复制 Skill 安装命令" : "Copy Skill install command"}
-                    className="inline-flex h-6 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 font-mono text-[10px] font-semibold text-zinc-700 transition-colors hover:border-emerald-500/50 hover:text-emerald-700 dark:border-white/10 dark:bg-black/40 dark:text-zinc-200 dark:hover:text-emerald-300"
-                  >
-                    {copiedSkillCmd ? (
-                      <Check className="h-3 w-3 text-emerald-500" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                    <span>
-                      {copiedSkillCmd
+                    title={
+                      copiedSkillCmd
                         ? isZh
                           ? "已复制"
                           : "Copied"
                         : isZh
-                          ? "复制 Skill"
-                          : "Copy Skill"}
-                    </span>
+                          ? "复制 Skill 安装命令"
+                          : "Copy Skill install command"
+                    }
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-emerald-500/50 hover:text-emerald-700 dark:border-white/10 dark:bg-black/40 dark:text-zinc-300 dark:hover:text-emerald-300"
+                  >
+                    {copiedSkillCmd ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                   </button>
                   <a
                     href="/skill.md"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 font-mono text-[10px] font-medium text-zinc-500 transition-colors hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-300"
+                    aria-label="Open SKILL.md"
+                    className="inline-flex h-7 items-center gap-0.5 rounded-lg px-1.5 font-mono text-[10px] font-semibold text-zinc-500 transition-colors hover:text-emerald-700 dark:text-zinc-400 dark:hover:text-emerald-300"
                   >
-                    <span>SKILL.md</span>
+                    <span>SKILL</span>
                     <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </div>
@@ -697,40 +699,40 @@ export function HomeClient({
             {/* Right: Live Interactive Bento Preview Card */}
             <div className="min-w-0 lg:col-span-5">
               <div className="animate-float-subtle relative">
-                <div className="pointer-events-none absolute -inset-3 rounded-[32px] bg-gradient-to-tr from-emerald-500/20 via-transparent to-cyan-500/20 blur-xl" />
-                <div className="relative rounded-3xl border border-white/15 bg-[#0C0C11]/95 p-5 shadow-2xl shadow-black/80 backdrop-blur-xl">
+                <div className="pointer-events-none absolute -inset-3 rounded-[32px] bg-gradient-to-tr from-emerald-500/15 via-transparent to-cyan-500/15 blur-xl dark:from-emerald-500/20 dark:to-cyan-500/20" />
+                <div className="relative rounded-3xl border border-zinc-200/90 bg-white/95 p-5 shadow-xl shadow-zinc-950/[0.06] backdrop-blur-xl dark:border-white/15 dark:bg-[#0C0C11]/95 dark:shadow-2xl dark:shadow-black/80">
                   {/* Browser / terminal chrome */}
-                  <div className="mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3">
+                  <div className="mb-4 flex items-center justify-between border-b border-zinc-200/80 pb-3 dark:border-white/[0.08]">
                     <div className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
                     </div>
-                    <div className="rounded-md border border-white/10 bg-black/50 px-2.5 py-0.5 font-mono text-[11px] text-zinc-300">
+                    <div className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-zinc-700 dark:border-white/10 dark:bg-black/50 dark:text-zinc-300">
                       {heroCardMode === "roast" ? (
                         <>
                           indiehackers.cv/
-                          <span className="text-emerald-400">roast</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">launch</span>
                         </>
                       ) : (
                         <>
                           indiehackers.cv/
-                          <span className="text-emerald-400">{previewHandle}</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">{previewHandle}</span>
                         </>
                       )}
                     </div>
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      LIVE
+                    <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+                      {isZh ? "预览" : "Demo"}
                     </span>
                   </div>
 
-                  {/* Dual-Mode Toggle: 5s Page Roast Preview vs Verified CV */}
+                  {/* Dual-Mode Toggle: 5s Page Audit Preview vs Verified CV */}
                   <div className="mb-3.5 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                      {isZh ? "交互效果预览" : "Live Preview"}
+                    <span className="font-mono text-[11px] font-medium text-zinc-500">
+                      {isZh ? "交互效果预览" : "Interactive Preview"}
                     </span>
-                    <div className="inline-flex rounded-lg border border-white/10 bg-black/50 p-0.5 font-mono text-[10px]">
+                    <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100/90 p-0.5 font-mono text-[10px] dark:border-white/10 dark:bg-black/50">
                       <button
                         type="button"
                         onClick={() => {
@@ -740,8 +742,8 @@ export function HomeClient({
                         className={cn(
                           "rounded-md px-2 py-0.5 font-semibold transition-colors",
                           heroCardMode === "roast"
-                            ? "bg-emerald-500/25 text-emerald-300"
-                            : "text-zinc-400 hover:text-zinc-200"
+                            ? "bg-white text-emerald-700 shadow-2xs dark:bg-emerald-500/25 dark:text-emerald-300"
+                            : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
                         )}
                       >
                         {isZh ? "5 秒诊断" : "5s Audit"}
@@ -755,8 +757,8 @@ export function HomeClient({
                         className={cn(
                           "rounded-md px-2 py-0.5 font-semibold transition-colors",
                           heroCardMode === "revenue"
-                            ? "bg-cyan-500/25 text-cyan-300"
-                            : "text-zinc-400 hover:text-zinc-200"
+                            ? "bg-white text-cyan-700 shadow-2xs dark:bg-cyan-500/25 dark:text-cyan-300"
+                            : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
                         )}
                       >
                         {isZh ? "验真 CV" : "Verified CV"}
@@ -767,40 +769,40 @@ export function HomeClient({
                   {heroCardMode === "roast" ? (
                     <div className="space-y-3">
                       {/* Score & Diagnosis Header */}
-                      <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+                      <div className="flex items-center justify-between rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <div>
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                          <div className="font-mono text-[10px] font-medium text-zinc-500">
                             {isZh ? "5 秒首屏清晰度评分" : "5-Second Clarity Score"}
                           </div>
                           <div className="mt-1 flex items-baseline gap-2">
-                            <span className="font-mono text-2xl font-bold text-amber-400">
+                            <span className="font-mono text-2xl font-bold text-amber-600 dark:text-amber-400">
                               58
                             </span>
-                            <span className="font-mono text-xs text-zinc-500">→</span>
-                            <span className="font-mono text-2xl font-bold text-emerald-400">
+                            <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500">→</span>
+                            <span className="font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                               89
                             </span>
-                            <span className="font-mono text-[10px] text-emerald-300/90">
+                            <span className="font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300/90">
                               {isZh ? "改完 Hero 后" : "after rewrite"}
                             </span>
                           </div>
                         </div>
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-300">
+                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                           DeepSeek AI
                         </span>
                       </div>
 
                       {/* Hero Before / After Diff */}
-                      <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                      <div className="space-y-1.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                        <div className="font-mono text-[10px] font-medium text-zinc-500">
                           {isZh ? "Hero 标题直改建议" : "Hero Copy Rewrite"}
                         </div>
-                        <div className="rounded-lg bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-300/90 line-through">
+                        <div className="rounded-lg bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-700 line-through dark:text-red-300/90">
                           {isZh
                             ? "下一代 AI 驱动的智能效率工作流平台"
                             : "The next-gen AI-powered productivity workspace"}
                         </div>
-                        <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200">
+                        <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
                           {isZh
                             ? "3 分钟把长视频切成 10 条带字幕短视频，免费试 3 次"
                             : "Turn 1 podcast into 10 captioned shorts in 3 mins — free trial"}
@@ -808,15 +810,15 @@ export function HomeClient({
                       </div>
 
                       {/* Trust Gap + CTA */}
-                      <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-3 py-2 text-[11px]">
-                        <span className="truncate font-medium text-amber-200">
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] dark:border-amber-500/20 dark:bg-amber-500/[0.07]">
+                        <span className="truncate font-medium text-amber-800 dark:text-amber-200">
                           {isZh
                             ? "⚠️ 信任赤字：缺演示动图 + 7 天退款承诺"
                             : "⚠️ Trust gap: missing demo GIF & refund guarantee"}
                         </span>
                         <Link
                           href="/launch?tab=roast"
-                          className="shrink-0 font-mono text-[10px] font-bold text-emerald-400 hover:underline"
+                          className="shrink-0 font-mono text-[10px] font-bold text-emerald-700 hover:underline dark:text-emerald-400"
                         >
                           {isZh ? "去测我的 →" : "Try →"}
                         </Link>
@@ -831,36 +833,36 @@ export function HomeClient({
                             {previewHandle.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
-                            <div className="flex items-center gap-1.5 text-sm font-bold text-white">
+                            <div className="flex items-center gap-1.5 text-sm font-bold text-zinc-950 dark:text-white">
                               <span>@{previewHandle}</span>
-                              <BadgeCheck className="h-4 w-4 text-emerald-400" />
+                              <BadgeCheck className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
                             </div>
-                            <div className="text-[11px] text-zinc-400">
-                              Solo Founder · Building in Public
+                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                              {isZh ? "独立创始人 · 公开构建" : "Solo Founder · Building in Public"}
                             </div>
                           </div>
                         </div>
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                          Stripe Verified
+                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          {isZh ? "Stripe 已验真" : "Stripe Verified"}
                         </span>
                       </div>
 
                       {/* Mini Bento MRR + Heatmap Grid */}
                       <div className="mt-4 grid grid-cols-2 gap-3">
-                        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                            Verified MRR
+                        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                          <div className="font-mono text-[10px] font-medium text-zinc-500">
+                            {isZh ? "已验真月收" : "Verified MRR"}
                           </div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-emerald-400">
+                          <div className="mt-1 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                             $12.4k
                           </div>
-                          <div className="mt-1 font-mono text-[10px] text-emerald-300/80">
+                          <div className="mt-1 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300/80">
                             +24% MoM ↑
                           </div>
                         </div>
-                        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                            Shipping Streak
+                        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                          <div className="font-mono text-[10px] font-medium text-zinc-500">
+                            {isZh ? "持续提交热力" : "Shipping Streak"}
                           </div>
                           <div className="mt-2 grid grid-cols-7 gap-1">
                             {[
@@ -872,14 +874,14 @@ export function HomeClient({
                                 className={cn(
                                   "h-2.5 w-2.5 rounded-[2px]",
                                   lvl === 0
-                                    ? "bg-zinc-800"
+                                    ? "bg-zinc-200 dark:bg-zinc-800"
                                     : lvl === 1
-                                      ? "bg-emerald-950"
+                                      ? "bg-emerald-200 dark:bg-emerald-950"
                                       : lvl === 2
-                                        ? "bg-emerald-700"
+                                        ? "bg-emerald-400 dark:bg-emerald-700"
                                         : lvl === 3
                                           ? "bg-emerald-500"
-                                          : "bg-emerald-300"
+                                          : "bg-emerald-600 dark:bg-emerald-300"
                                 )}
                               />
                             ))}
@@ -889,19 +891,19 @@ export function HomeClient({
 
                       {/* Mini Shipped Products */}
                       <div className="mt-3 space-y-2">
-                        <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2">
-                          <span className="text-xs font-semibold text-zinc-200">
+                        <div className="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                          <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                             ⚡ ShipKit Pro
                           </span>
-                          <span className="font-mono text-xs font-bold text-emerald-400">
+                          <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                             $8.9k/mo
                           </span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2">
-                          <span className="text-xs font-semibold text-zinc-200">
+                        <div className="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                          <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                             📊 PulseMetrics
                           </span>
-                          <span className="font-mono text-xs font-bold text-emerald-400">
+                          <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                             $3.5k/mo
                           </span>
                         </div>
@@ -1014,7 +1016,7 @@ export function HomeClient({
         {/* Dedicated Search + Mode Toolbar */}
         <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           {directoryMode === "projects" ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {(() => {
                 const verifiedProjectCount = allProjects.filter(
                   (item) => item.maker.revenueSource !== "public_reported"
@@ -1045,7 +1047,7 @@ export function HomeClient({
                   type="button"
                   onClick={() => setProjectFilter(key)}
                   className={cn(
-                    "whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                    "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
                     projectFilter === key
                       ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
                       : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
@@ -1057,7 +1059,7 @@ export function HomeClient({
               })()}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {(() => {
                 const verifiedMakerCount = makers.filter(
                   (m) => m.revenueSource !== "public_reported"
@@ -1077,7 +1079,7 @@ export function HomeClient({
                   type="button"
                   onClick={() => setFilter(key)}
                   className={cn(
-                    "whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                    "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
                     filter === key
                       ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_16px_rgba(52,211,153,0.3)]"
                       : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
@@ -1098,7 +1100,7 @@ export function HomeClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isZh ? "搜索产品、开发者或技术栈..." : dict.home.searchPlaceholder}
-                className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:h-9 sm:text-xs dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
             </div>
 
@@ -1106,7 +1108,7 @@ export function HomeClient({
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("ihcv:open-submit"))}
-                className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 font-mono text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+                className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 font-mono text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-500/20 sm:h-9 dark:text-emerald-300"
               >
                 <span>{isZh ? "+ 提交项目" : "+ Submit"}</span>
               </button>
@@ -1115,7 +1117,7 @@ export function HomeClient({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
                 aria-label="Sort makers"
-                className="h-9 shrink-0 rounded-xl border border-zinc-200 bg-white px-2.5 font-mono text-[11px] font-medium text-zinc-700 focus:outline-none dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-300"
+                className="h-10 shrink-0 rounded-xl border border-zinc-200 bg-white px-2.5 font-mono text-[11px] font-medium text-zinc-700 focus:outline-none sm:h-9 dark:border-white/10 dark:bg-[#0C0C10] dark:text-zinc-300"
               >
                 <option value="mrr">
                   {locale === "zh" ? "按 MRR 排序" : "Sort: MRR"}
@@ -1134,8 +1136,8 @@ export function HomeClient({
         {directoryMode === "projects" ? (
           <>
             {/* Cold-Start Acquisition Channel Filter Strip */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            <div className="-mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+              <span className="mr-1 shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                 {isZh ? "冷启动渠道" : "Channel"}
               </span>
               {(
@@ -1489,12 +1491,12 @@ export function HomeClient({
                         <span
                           className={cn(
                             idx === 0
-                              ? "text-amber-400"
+                              ? "text-amber-600 dark:text-amber-400"
                               : idx === 1
-                                ? "text-zinc-300"
+                                ? "text-zinc-600 dark:text-zinc-300"
                                 : idx === 2
-                                  ? "text-amber-600"
-                                  : "text-zinc-400"
+                                  ? "text-amber-700 dark:text-amber-500"
+                                  : "text-zinc-500 dark:text-zinc-400"
                           )}
                         >
                           {idx === 0
@@ -1669,7 +1671,9 @@ export function HomeClient({
                               <div className="font-semibold text-zinc-700 dark:text-zinc-300">
                                 {maker.githubStats.contributionsLastYear.toLocaleString()}
                               </div>
-                              <div className="text-[10px]">commits/yr</div>
+                              <div className="text-[10px]">
+                                {isZh ? "年度提交" : "commits/yr"}
+                              </div>
                             </div>
                           </>
                         )}
@@ -1697,10 +1701,14 @@ export function HomeClient({
                     {/* Card Footer */}
                     <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 font-mono text-[11px] text-zinc-500 dark:border-white/[0.07]">
                       <div className="flex items-center gap-3">
-                        <span>{activeCount} active</span>
+                        <span>
+                          {isZh ? `${activeCount} 款在线` : `${activeCount} active`}
+                        </span>
                         {exitCount > 0 && (
                           <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                            {exitCount} exit{exitCount > 1 ? "s" : ""}
+                            {isZh
+                              ? `${exitCount} 次出售`
+                              : `${exitCount} exit${exitCount > 1 ? "s" : ""}`}
                           </span>
                         )}
                       </div>
@@ -1719,16 +1727,17 @@ export function HomeClient({
 
         {filteredMakers.length === 0 && (
           <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white py-12 text-center text-sm text-zinc-500 dark:border-white/15 dark:bg-[#0B0B0F]">
-            No matching makers found.{" "}
+            {isZh ? "暂无匹配的独立开发者。" : "No matching makers found."}{" "}
             <button
               type="button"
               onClick={() => {
                 setSearchQuery("");
                 setFilter("all");
+                setPeerTier("all");
               }}
               className="font-semibold text-emerald-600 underline dark:text-emerald-400"
             >
-              Reset filters
+              {isZh ? "重置筛选" : "Reset filters"}
             </button>
           </div>
         )}
@@ -1934,11 +1943,11 @@ export function HomeClient({
                   },
                   {
                     q: "我现在收入还是 $0，适合用 indiehackers.cv 吗？",
-                    a: "非常适合！你可以先免费浏览全球赚钱项目库与公开样篇拆解寻找方向，同时免费认领 indiehackers.cv/你的名字 主页，用 GitHub 提交热力图与免费 1 次周五战报先开始 Build in Public。",
+                    a: "非常适合！你可以先免费浏览全球赚钱项目库与公开样篇拆解寻找方向，免登录体验 5 秒落地页转化诊断与 6 平台首发文案，同时免费认领 indiehackers.cv/你的名字 主页，用 GitHub 提交热力图开始 Build in Public。",
                   },
                   {
                     q: "升级 Pro 解锁了什么？支持随时取消或退款吗？",
-                    a: "Pro（$5/月、$29/年或 $39 早鸟终身买断）一次解锁全部 24+ 篇创始人深度冷启动拆解、Lv.3–6 实战模板、无限次独立开发 Agent + 实时联网 Research、AI 周五战报与自定义域名。Stripe 随时一键取消，7 天内不满意发邮件全额退款。",
+                    a: "Pro（$5/月、$29/年或 $39 早鸟终身买断）一次解锁全部 24+ 篇创始人深度冷启动拆解、Lv.3–6 实战模板、无限次独立开发 Agent + 实时联网 Research、无限次 5 秒落地页诊断与 6 平台首发文案、自定义域名与白标履历。Stripe 随时一键取消，7 天内不满意发邮件全额退款。",
                   },
                   {
                     q: "怎么把我的独立产品和故事投稿上榜？",
@@ -1952,11 +1961,11 @@ export function HomeClient({
                   },
                   {
                     q: "I am still at $0 MRR — is indiehackers.cv useful for me?",
-                    a: "Yes! Browse Starter <$2k profitable products and cold-start channels, claim your free indiehackers.cv/handle CV with GitHub proof-of-work, and run our 5-second Landing Page Roast & 6-platform Launch Copy generator free.",
+                    a: "Yes! Browse Starter <$2k profitable products and cold-start channels, claim your free indiehackers.cv/handle CV with GitHub proof-of-work, and run our 5-second Landing Page Audit & 6-platform Launch Copy generator free.",
                   },
                   {
                     q: "What does Pro unlock, and can I cancel or get a refund?",
-                    a: "Pro ($5/mo, $29/yr, or $39 Early Bird Lifetime) unlocks all 24+ full founder playbooks, unlimited Indie Agent, 6-platform Launch Copy & Page Roasts, custom domain, and white-label CVs. Cancel anytime in Stripe Billing Portal, backed by our 7-day refund guarantee.",
+                    a: "Pro ($5/mo, $29/yr, or $39 Early Bird Lifetime) unlocks all 24+ full founder playbooks, Lv.3–6 launch templates, unlimited Indie Agent + live web Research, unlimited 5s Page Audits & 6-platform Launch Copy, custom domain, and white-label CVs. Cancel anytime in Stripe Billing Portal, backed by our 7-day refund guarantee.",
                   },
                   {
                     q: "How do I get my indie product featured in the directory & stories?",
@@ -1983,21 +1992,21 @@ export function HomeClient({
 
       {/* How It Works */}
       <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-[#0D1412] via-[#0A0A0E] to-[#0B1016] p-8 sm:p-12">
+        <div className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-50/90 via-white to-cyan-50/60 p-8 sm:p-12 dark:from-[#0D1412] dark:via-[#0A0A0E] dark:to-[#0B1016]">
           <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/15 blur-3xl" />
           <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
-              <div className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
+              <div className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
                 <TrendingUp className="h-3.5 w-3.5" />
                 <span>Build in Public Engine</span>
               </div>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
                 {dict.home.howItWorksTitle}
               </h2>
             </div>
             <Link
               href="/dashboard"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-400 px-5 text-sm font-bold text-zinc-950 shadow-[0_0_25px_rgba(52,211,153,0.3)] transition-colors hover:bg-emerald-300"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-[0_0_25px_rgba(52,211,153,0.3)] dark:hover:bg-emerald-300"
             >
               <span>{dict.hero.claimBtn}</span>
               <ArrowRight className="h-4 w-4" />
@@ -2012,12 +2021,12 @@ export function HomeClient({
             ].map((step) => (
               <div
                 key={step.title}
-                className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 backdrop-blur-sm"
+                className="rounded-2xl border border-zinc-200/80 bg-white/90 p-5 shadow-2xs dark:border-white/[0.08] dark:bg-white/[0.03] dark:shadow-none"
               >
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-base font-semibold text-zinc-950 dark:text-white">
                   {step.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                   {step.desc}
                 </p>
               </div>

@@ -282,7 +282,7 @@ export function LaunchKitClient({
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [dfyEmail, setDfyEmail] = useState("");
 
-  // Load tracker state from localStorage + Supabase if logged in
+  // Load tracker state from localStorage once on mount, then debounce cloud sync per productName
   useEffect(() => {
     try {
       const raw = localStorage.getItem(LOCAL_TRACKER_KEY);
@@ -300,25 +300,32 @@ export function LaunchKitClient({
       if (data.user) {
         setUserSignedIn(true);
         if (data.user.email) setDfyEmail(data.user.email);
-        fetch(
-          `/api/launch/submissions?product=${encodeURIComponent(productName)}`
-        )
-          .then((r) => (r.ok ? r.json() : null))
-          .then((res) => {
-            if (Array.isArray(res?.submissions) && res.submissions.length > 0) {
-              setStatusMap((prev) => {
-                const next = { ...prev };
-                for (const row of res.submissions) {
-                  next[row.directory_id] = row.status as SubmissionStatus;
-                }
-                return next;
-              });
-            }
-          })
-          .catch(() => {});
       }
     });
-  }, [productName]);
+  }, []);
+
+  useEffect(() => {
+    if (!userSignedIn || !productName.trim()) return;
+    const timer = setTimeout(() => {
+      fetch(
+        `/api/launch/submissions?product=${encodeURIComponent(productName.trim())}`
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (Array.isArray(res?.submissions)) {
+            const next: Record<string, SubmissionStatus> = {};
+            for (const row of res.submissions) {
+              next[row.directory_id] = row.status as SubmissionStatus;
+            }
+            if (Object.keys(next).length > 0) {
+              setStatusMap((prev) => ({ ...prev, ...next }));
+            }
+          }
+        })
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [userSignedIn, productName]);
 
   const updateDirStatus = (dirId: string, nextStatus: SubmissionStatus) => {
     setStatusMap((prev) => {
@@ -588,7 +595,7 @@ export function LaunchKitClient({
             ],
             [
               "roast",
-              Sparkles,
+              Flame,
               isZh ? "落地页诊断" : "Page Audit",
             ],
           ] as const
@@ -687,6 +694,28 @@ export function LaunchKitClient({
       {/* TAB 1: 60+ High-DR Launch Directories */}
       {tab === "directories" && (
         <div className="mt-6">
+          {checkoutNotice && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-200">
+              <span>{checkoutNotice}</span>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/pricing"
+                  className="inline-flex h-8 items-center rounded-xl bg-amber-400 px-3.5 font-mono text-[11px] font-bold text-zinc-950 hover:bg-amber-300"
+                >
+                  {isZh ? "查看 Pro 方案 →" : "Upgrade to Pro →"}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setCheckoutNotice(null)}
+                  aria-label="Dismiss notice"
+                  className="rounded-lg p-1 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Quick-Fill Copy Capsule */}
           <div className="mb-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-4">
             <div>
@@ -1164,7 +1193,7 @@ export function LaunchKitClient({
                   onChange={(e) => setRoastUrl(e.target.value)}
                   placeholder="https://yourproduct.com"
                   aria-label={isZh ? "产品落地页网址" : "Landing page URL"}
-                  className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3.5 pr-9 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
+                  className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3.5 pr-9 font-mono text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:text-xs dark:border-white/10 dark:bg-black/50 dark:text-white dark:placeholder:text-zinc-500"
                 />
                 {roastUrl && (
                   <button

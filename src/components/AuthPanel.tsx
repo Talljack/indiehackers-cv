@@ -188,8 +188,9 @@ export function AuthPanel({
   return (
     <div
       className={cn(
-        "rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#0B0B0F]",
-        compact ? "p-5" : "p-6 sm:p-8"
+        compact
+          ? ""
+          : "rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/[0.1] dark:bg-[#0B0B0F]"
       )}
     >
       {!compact && (
@@ -225,7 +226,7 @@ export function AuthPanel({
           type="button"
           onClick={() => handleOAuth("github")}
           disabled={oauthLoading !== null}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-950 px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white/[0.14]"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-800 shadow-xs transition-colors hover:bg-zinc-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/[0.12]"
         >
           {oauthLoading === "github" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -239,7 +240,7 @@ export function AuthPanel({
       {/* Divider */}
       <div className="my-5 flex items-center gap-3">
         <div className="h-px flex-1 bg-zinc-200 dark:bg-white/10" />
-        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
           {isZh ? "或使用邮箱验证码登录" : "or continue with email"}
         </span>
         <div className="h-px flex-1 bg-zinc-200 dark:bg-white/10" />
@@ -256,7 +257,7 @@ export function AuthPanel({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={isZh ? "输入你的邮箱地址..." : "you@domain.com"}
-              className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-white/10 dark:bg-black/50 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-none sm:text-sm dark:border-white/10 dark:bg-black/50 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
           </div>
           <button

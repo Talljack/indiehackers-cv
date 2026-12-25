@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AuthPanel } from "@/components/AuthPanel";
 import { BrandMark } from "@/components/BrandMark";
+import { getServerLocale } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
   title: "Sign In",
@@ -13,10 +14,15 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; claim?: string; error?: string }>;
 }) {
-  const sp = await searchParams;
-  const nextPath = sp.next && sp.next.startsWith("/") ? sp.next : "/dashboard";
+  const [sp, locale] = await Promise.all([searchParams, getServerLocale()]);
+  const nextPath =
+    sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//")
+      ? sp.next
+      : sp.claim
+        ? `/dashboard?claim=${encodeURIComponent(sp.claim)}`
+        : "/dashboard";
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-140px)] max-w-md flex-col justify-center px-4 py-12">
@@ -26,7 +32,7 @@ export default async function LoginPage({
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back</span>
+          <span>{locale === "zh" ? "返回首页" : "Back"}</span>
         </Link>
         <div className="flex items-center gap-2 font-mono text-xs font-bold text-zinc-900 dark:text-white">
           <BrandMark size={20} />

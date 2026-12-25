@@ -43,6 +43,7 @@ export function PricingClient() {
       if (res.status === 401) {
         try {
           sessionStorage.setItem("ihcv_pending_checkout", plan);
+          localStorage.setItem("ihcv_pending_checkout", plan);
         } catch {
           // ignore
         }
@@ -56,7 +57,9 @@ export function PricingClient() {
       } else if (!res.ok) {
         setNotice({
           type: "err",
-          text: data.error || "Checkout failed.",
+          text:
+            data.error ||
+            (isZh ? "发起支付失败，请稍后重试。" : "Checkout failed."),
         });
       } else if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
@@ -64,8 +67,9 @@ export function PricingClient() {
         setNotice({
           type: "info",
           text: isZh
-            ? "Creem / Stripe 双通道收款接口已就绪！配置 CREEM_API_KEY（或 STRIPE_SECRET_KEY）后即可直接跳转真实收款页并自动解锁权益。"
-            : data.message,
+            ? "Creem / Stripe 双通道收款接口已就绪！配置收款密钥后即可直接跳转真实收款页并自动解锁权益。"
+            : data.message ||
+              "Payment endpoint is ready. Configure Stripe or Creem keys to open live checkout.",
         });
       }
     } catch {
@@ -87,31 +91,39 @@ export function PricingClient() {
       "launch_kit",
       "dfy_submit",
     ]);
-    const urlPlan = new URLSearchParams(window.location.search).get("checkout");
-    let pending: string | null = urlPlan;
-    if (!pending) {
-      try {
-        pending = sessionStorage.getItem("ihcv_pending_checkout");
-      } catch {
-        pending = null;
+    const resumePending = () => {
+      const urlPlan = new URLSearchParams(window.location.search).get("checkout");
+      let pending: string | null = urlPlan;
+      if (!pending) {
+        try {
+          pending =
+            sessionStorage.getItem("ihcv_pending_checkout") ||
+            localStorage.getItem("ihcv_pending_checkout");
+        } catch {
+          pending = null;
+        }
       }
-    }
-    if (pending && validPlans.has(pending)) {
-      try {
-        sessionStorage.removeItem("ihcv_pending_checkout");
-      } catch {
-        // ignore
+      if (pending && validPlans.has(pending)) {
+        try {
+          sessionStorage.removeItem("ihcv_pending_checkout");
+          localStorage.removeItem("ihcv_pending_checkout");
+        } catch {
+          // ignore
+        }
+        void handleCheckout(
+          pending as
+            | "monthly"
+            | "yearly"
+            | "lifetime"
+            | "sale_boost"
+            | "launch_kit"
+            | "dfy_submit"
+        );
       }
-      void handleCheckout(
-        pending as
-          | "monthly"
-          | "yearly"
-          | "lifetime"
-          | "sale_boost"
-          | "launch_kit"
-          | "dfy_submit"
-      );
-    }
+    };
+    resumePending();
+    window.addEventListener("ihcv:auth-success", resumePending);
+    return () => window.removeEventListener("ihcv:auth-success", resumePending);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -119,14 +131,14 @@ export function PricingClient() {
     ? [
         "永久免费 indiehackers.cv/你的名字 短链 + Minimal 经典主题",
         "24 课全站正文免费读 + Lv.1–Lv.2 实操模板 + 前 20 个高权重导航站",
-        "独立开发 Agent 每日 10 次问答 + 每日 2 次 6 平台 AI 首发文案",
+        "落地页 5 秒诊断（每日 2 次）+ Agent 问答（每日 10 次）+ 6 平台文案（每日 2 次）",
         "Stripe 手动一次性 MRR 验真 + GitHub 活跃热力图",
         "3 篇旗舰创始人深度拆解 + 7 天访客来源归因统计",
       ]
     : [
         "Free forever indiehackers.cv/you vanity URL + Minimal theme",
         "All 24 roadmap lessons + Lv.1–Lv.2 templates + top 20 launch directories",
-        "Indie Agent 10/day + 2/day 6-platform AI launch copy packs",
+        "5s Page Audit (2/day) + Indie Agent (10/day) + 6-platform Launch Copy (2/day)",
         "Manual one-time Stripe MRR verify + GitHub activity heatmap",
         "3 flagship founder playbooks + 7-day referrer traffic attribution",
       ];
@@ -134,17 +146,17 @@ export function PricingClient() {
   const proFeatures = isZh
     ? [
         "解锁全部 Pro 专属 CV 皮肤（Obsidian Dark / Warm Paper）+ 去除水印 + 自定义域名",
-        "解锁全部 30+ 创始人深度拆解 & 每日 AI 新增盈利项目打法",
+        "解锁全部 35+ 创始人深度拆解 & 每日 AI 新增盈利项目打法",
         "解锁 24 课 Lv.3–Lv.6 全套代码/SOP 模板 + 全部 60+ 导航站 & CSV 导出",
-        "独立开发 Agent（含 Tavily 实时联网）+ 6 平台 AI 文案全部无限次",
+        "落地页 5 秒诊断 + 独立开发 Agent（含 Tavily 实时联网）+ 6 平台文案全部无限次",
         "6 大支付平台收入验真（Stripe / RevenueCat / Creem / Paddle 等）",
         "完整 30 天访客与产品点击转化归因分析",
       ]
     : [
         "Unlock Pro CV themes (Obsidian Dark / Warm Paper) + white-label + custom domain",
-        "Unlock all 24+ deep founder growth playbooks & daily curated teardowns",
+        "Unlock all 35+ deep founder growth playbooks & daily curated teardowns",
         "Unlock Lv.3–Lv.6 copy-paste code/SOP templates + all 60+ directories & CSV",
-        "Unlimited Indie Agent (+ Tavily live web research) & 6-platform AI launch copy",
+        "Unlimited 5s Page Audits, Indie Agent (+ Tavily live web research) & Launch Copy",
         "6 payment verifiers (Stripe, RevenueCat, Creem, Paddle & more)",
         "Full 30-day profile traffic & product click attribution analytics",
       ];
@@ -209,9 +221,14 @@ export function PricingClient() {
         </div>
 
         <h1 className="mt-4 text-balance text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-5xl dark:text-white">
-          {isZh
-            ? "核心履历永久免费，成长后再升级"
-            : "Free forever to ship. Upgrade as you grow."}
+          {isZh ? (
+            <>
+              核心履历<span className="whitespace-nowrap">永久免费</span>，
+              <span className="whitespace-nowrap">成长后再升级</span>
+            </>
+          ) : (
+            "Free forever to ship. Upgrade as you grow."
+          )}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-400">
           {isZh
