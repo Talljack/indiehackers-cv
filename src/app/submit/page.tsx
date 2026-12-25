@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { SubmitClient } from "@/components/SubmitClient";
 
 export const metadata: Metadata = {
-  title: "Submit or Nominate a Maker",
+  title: "Nominate a Profitable Maker Story",
   description:
-    "Nominate a top indie hacker for the Hall of Fame & Founder Playbooks, or submit your own shipped product to the community directory.",
+    "Nominate an indie hacker with verified revenue or real Build-in-Public growth lessons for indiehackers.cv Founder Playbooks.",
 };
 
 export default function SubmitPage() {
