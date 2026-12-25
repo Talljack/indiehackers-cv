@@ -31,6 +31,7 @@ export function SubmitClient({
   const [mrrEstimate, setMrrEstimate] = useState("");
   const [storyPitch, setStoryPitch] = useState("");
   const [submittedBy, setSubmittedBy] = useState("");
+  const [companyFax, setCompanyFax] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +54,8 @@ export function SubmitClient({
           mrrEstimate: mrrEstimate || undefined,
           storyPitch,
           submittedBy: submittedBy || undefined,
+          companyFax: companyFax || undefined,
+          locale,
         }),
       });
       const data = await res.json();
@@ -78,47 +81,40 @@ export function SubmitClient({
           <CheckCircle2 className="h-7 w-7" />
         </div>
         <h2 className="mt-5 text-xl font-extrabold text-zinc-950 sm:text-2xl dark:text-white">
-          {isZh ? "提交成功，感谢推荐！" : "Nomination Received!"}
+          {isZh ? "已进入编辑选题队列！" : "Nomination Received!"}
         </h2>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           {isZh
-            ? `我们已收到关于 ${makerName} 的推荐信息。审核通过后将收录至项目库与增长故事。`
-            : `We received your submission for ${makerName}. Once reviewed, it will be added to the directory and stories.`}
+            ? `我们已收到关于 ${makerName} 的提名。编辑仅挑选具备真实收入（MRR）或可复盘增长数据的项目撰写双语拆解；如果你想立即上线专属主页与产品卡片，请直接免费认领你的 Maker CV。`
+            : `We received your nomination for ${makerName}. Editorial stories only feature makers with real revenue or verifiable growth lessons. Want an instant public page for your product today? Claim your free Maker CV below.`}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          {onClose ? (
+          <Link
+            href="/dashboard"
+            onClick={onClose}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-5 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+          >
+            <span>
+              {isZh ? "免费认领 Maker CV（即时上线）" : "Claim Free Maker CV (Instant)"}
+            </span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            href="/pricing"
+            onClick={onClose}
+            className="inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
+          >
+            {isZh ? "首页 Sponsor 精选曝光" : "Homepage Sponsor Slot"}
+          </Link>
+          {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-10 items-center rounded-xl bg-emerald-500 px-5 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+              className="inline-flex h-10 items-center rounded-xl px-3 text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             >
-              {isZh ? "完成并关闭" : "Done"}
+              {isZh ? "关闭" : "Close"}
             </button>
-          ) : (
-            <Link
-              href="/stories"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-5 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
-            >
-              <span>{isZh ? "浏览增长故事" : "Explore Founder Stories"}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              setSubmitted(false);
-              setMakerName("");
-              setUsername("");
-              setWebsite("");
-              setXHandle("");
-              setGithubHandle("");
-              setMrrEstimate("");
-              setStoryPitch("");
-            }}
-            className="inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
-          >
-            {isZh ? "继续推荐下一位" : "Submit Another"}
-          </button>
         </div>
       </div>
     );
@@ -131,30 +127,84 @@ export function SubmitClient({
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             <Users className="h-3.5 w-3.5" />
             <span>
-              {isZh ? "社区共建 · 推荐独立开发者" : "Community Nominations"}
+              {isZh ? "赚钱案例提名 · 编辑精选" : "Editorial Founder Nominations"}
             </span>
           </div>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
             {isZh
-              ? "推荐顶尖独立开发者 / 提交你的产品"
-              : "Nominate a Top Maker or Submit Your Story"}
+              ? "提名有真实收入的独立开发者故事"
+              : "Nominate a Profitable Indie Maker Story"}
           </h1>
           <p className="mx-auto mt-2.5 max-w-xl text-sm text-zinc-600 dark:text-zinc-400">
             {isZh
-              ? "认识值得学习的国内外独立开发者，或者你自己正在 Build in Public？欢迎提交给我们，我们会整理成结构化的中英双语实战拆解。"
-              : "Know a solo founder worth studying, or building in public yourself? Submit them here to be featured in our directory and bilingual playbooks."}
+              ? "认识有真实收入（MRR）或公开增长复盘的独立开发者？欢迎提名进入深度拆解队列。"
+              : "Know a solo founder with real revenue or transparent Build-in-Public growth lessons? Nominate them for an editorial teardown."}
           </p>
         </div>
       )}
+
+      <div
+        className={
+          compact
+            ? "mb-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3.5 text-xs"
+            : "mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 text-xs sm:p-5"
+        }
+      >
+        <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+          {isZh
+            ? "投稿须知：本表单仅收录具备真实收入 / 增长复盘的案例（纯工具宣传或刷外链不予通过）。"
+            : "Editorial policy: This queue only selects makers with real revenue or growth data (pure backlink / directory blasts are declined)."}
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/dashboard"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 font-bold text-zinc-950 hover:bg-emerald-400"
+          >
+            <span>
+              {isZh
+                ? "想立刻展示你的产品？免费认领 Maker CV →"
+                : "Want instant product visibility? Claim Free Maker CV →"}
+            </span>
+          </Link>
+          <Link
+            href="/pricing"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-300/80 bg-white/80 px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
+          >
+            <span>
+              {isZh
+                ? "获取首页置顶 + DoFollow 外链 →"
+                : "Homepage Sponsor + DoFollow Backlink →"}
+            </span>
+          </Link>
+        </div>
+      </div>
 
       <form
         onSubmit={handleSubmit}
         className={
           compact
             ? ""
-            : "mt-8 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
+            : "mt-6 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/[0.08] dark:bg-[#0B0B0F]"
         }
       >
+        {/* Honeypot field: hidden from human visitors & assistive tech */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+        >
+          <label htmlFor="ih-company-fax">Company Fax</label>
+          <input
+            id="ih-company-fax"
+            name="company_fax"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={companyFax}
+            onChange={(e) => setCompanyFax(e.target.value)}
+          />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
