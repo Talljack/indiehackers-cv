@@ -29,7 +29,7 @@ export function PricingClient() {
   } | null>(null);
 
   const handleCheckout = async (
-    plan: "monthly" | "yearly" | "lifetime" | "sale_boost" | "launch_kit" | "dfy_submit"
+    plan: "monthly" | "yearly" | "lifetime"
   ) => {
     setLoadingPlan(plan);
     setNotice(null);
@@ -83,14 +83,7 @@ export function PricingClient() {
   };
 
   useEffect(() => {
-    const validPlans = new Set([
-      "monthly",
-      "yearly",
-      "lifetime",
-      "sale_boost",
-      "launch_kit",
-      "dfy_submit",
-    ]);
+    const validPlans = new Set(["monthly", "yearly", "lifetime"]);
     const resumePending = () => {
       const urlPlan = new URLSearchParams(window.location.search).get("checkout");
       let pending: string | null = urlPlan;
@@ -110,15 +103,7 @@ export function PricingClient() {
         } catch {
           // ignore
         }
-        void handleCheckout(
-          pending as
-            | "monthly"
-            | "yearly"
-            | "lifetime"
-            | "sale_boost"
-            | "launch_kit"
-            | "dfy_submit"
-        );
+        void handleCheckout(pending as "monthly" | "yearly" | "lifetime");
       }
     };
     resumePending();

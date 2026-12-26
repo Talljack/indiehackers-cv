@@ -1,6 +1,11 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { fulfillPaidOrder, SKU_CATALOG, type CheckoutSku } from "@/lib/billing";
+import {
+  fulfillPaidOrder,
+  getServiceSupabase,
+  SKU_CATALOG,
+  type CheckoutSku,
+} from "@/lib/billing";
 
 export const runtime = "nodejs";
 
@@ -62,9 +67,13 @@ export async function POST(request: Request) {
     if (rawSku && rawSku in SKU_CATALOG) {
       const customer = (obj.customer || {}) as Record<string, unknown>;
       const order = (obj.order || {}) as Record<string, unknown>;
+      // Key by unique order/event ID first so recurring monthly/yearly renewals aren't skipped as duplicates of the subscription ID
+      const uniqueSessionId = String(
+        order.id || body.id || obj.id || `creem_${Date.now()}`
+      );
       await fulfillPaidOrder({
         provider: "creem",
-        providerSessionId: String(obj.id || order.id || `creem_${Date.now()}`),
+        providerSessionId: uniqueSessionId,
         sku: rawSku,
         amountCents:
           typeof order.amount === "number"
@@ -77,11 +86,25 @@ export async function POST(request: Request) {
         customerId: typeof customer.id === "string" ? customer.id : null,
         userId: meta.userId || null,
         username: meta.username || null,
-        sponsorSlotId: meta.sponsorSlotId || null,
-        productId: meta.productId || null,
-        productName: meta.productName || null,
-        productUrl: meta.productUrl || null,
       });
+    }
+  } else if (
+    eventType === "subscription.canceled" ||
+    eventType === "subscription.expired"
+  ) {
+    const admin = getServiceSupabase();
+    const customer = (obj.customer || {}) as Record<string, unknown>;
+    const customerId = typeof customer.id === "string" ? customer.id : null;
+    if (admin && (meta.userId || customerId)) {
+      const q = admin
+        .from("profiles")
+        .update({ plan: "free", pro_expires_at: null })
+        .neq("plan", "lifetime");
+      if (meta.userId) {
+        await q.eq("user_id", meta.userId);
+      } else if (customerId) {
+        await q.eq("payment_customer_id", customerId);
+      }
     }
   }
 

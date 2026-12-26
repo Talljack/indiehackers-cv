@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireSignedInUser } from "@/lib/auth-guard";
+import {
+  persistVerifiedMakerRevenue,
+  requireSignedInUser,
+} from "@/lib/auth-guard";
 
 interface RcProject {
   id: string;
@@ -95,13 +98,22 @@ export async function POST(request: Request) {
         m.name?.toLowerCase().includes("active subscriptions")
     );
 
+    const verifiedMrr = Math.round(Number(mrrMetric?.value ?? 0));
+    const verifiedAt = new Date().toISOString();
+    await persistVerifiedMakerRevenue({
+      userId: auth.userId,
+      revenueSource: "revenuecat_verified",
+      mrrUsd: verifiedMrr,
+      verifiedAt,
+    });
+
     return NextResponse.json({
       verified: true,
       provider: "revenuecat",
       revenueSource: "revenuecat_verified",
-      mrr: Math.round(Number(mrrMetric?.value ?? 0)),
+      mrr: verifiedMrr,
       activeSubscriptions: Math.round(Number(activeSubsMetric?.value ?? 0)),
-      verifiedAt: new Date().toISOString(),
+      verifiedAt,
     });
   } catch {
     return NextResponse.json(

@@ -1,6 +1,7 @@
 import { getAllStories, getStoryBySlug } from "@/data/curated-makers";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { generateHeatmap } from "@/lib/utils";
+import { cache } from "react";
 import type {
   FounderStory,
   LocalizedText,
@@ -169,7 +170,7 @@ export async function getMergedStories(): Promise<StoryEntry[]> {
   }
 }
 
-export async function getMergedStoryBySlug(
+export const getMergedStoryBySlug = cache(async function getMergedStoryBySlug(
   slug: string
 ): Promise<StoryEntry | null> {
   try {
@@ -193,7 +194,7 @@ export async function getMergedStoryBySlug(
   const found = getStoryBySlug(slug);
   if (!found) return null;
   return { ...found, source: "curated" };
-}
+});
 
 export async function getViewerPlan(): Promise<"free" | "pro" | "lifetime"> {
   try {

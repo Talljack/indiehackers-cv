@@ -175,7 +175,17 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
       const data = await res.json();
       if (res.ok && Array.isArray(data.launchTrophies)) {
         setTrophies(data.launchTrophies);
+      } else if (!res.ok) {
+        setFeedback({
+          type: "err",
+          text: data.error || (isZh ? "刷新失败，请稍后重试" : "Refresh failed"),
+        });
       }
+    } catch {
+      setFeedback({
+        type: "err",
+        text: isZh ? "网络异常，刷新失败" : "Network error while refreshing",
+      });
     } finally {
       setRefreshingId(null);
     }
@@ -192,7 +202,17 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
       const data = await res.json();
       if (res.ok && Array.isArray(data.launchTrophies)) {
         setTrophies(data.launchTrophies);
+      } else if (!res.ok) {
+        setFeedback({
+          type: "err",
+          text: data.error || (isZh ? "移除失败，请稍后重试" : "Remove failed"),
+        });
       }
+    } catch {
+      setFeedback({
+        type: "err",
+        text: isZh ? "网络异常，移除失败" : "Network error while removing",
+      });
     } finally {
       setDeletingId(null);
     }
@@ -233,7 +253,7 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
                 ? "粘贴 App Store / Show HN / Product Hunt / Reddit / V2EX / X 帖子链接..."
                 : "Paste App Store / Show HN / Product Hunt / Reddit / V2EX / X URL..."
             }
-            className="flex-1 rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none"
+            className="flex-1 rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2.5 text-base text-white placeholder:text-xs placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
           />
           <button
             type="submit"
@@ -272,7 +292,7 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
                   ? "标题（可选，如 Daytrace v2.0 Launch）"
                   : "Title (optional, e.g. Daytrace v2.0)"
               }
-              className="rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-500/50 focus:outline-none"
+              className="rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 text-base text-white placeholder:text-xs placeholder:text-zinc-500 focus:border-amber-500/50 focus:outline-none sm:text-xs"
             />
             <input
               type="text"
@@ -284,7 +304,7 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
                   ? "战绩标签（如 #2 Product of the Day / 120k 曝光）"
                   : "Highlight (e.g. #2 Product of the Day)"
               }
-              className="rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-500/50 focus:outline-none"
+              className="rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 text-base text-white placeholder:text-xs placeholder:text-zinc-500 focus:border-amber-500/50 focus:outline-none sm:text-xs"
             />
           </div>
         )}
@@ -357,7 +377,7 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
                         onClick={() => handleRefresh(trophy)}
                         disabled={refreshingId === trophy.id}
                         aria-label={isZh ? "重新拉取最新数据" : "Refresh live metrics"}
-                        className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-1.5 text-zinc-400 transition hover:text-emerald-400 disabled:opacity-50"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition hover:text-emerald-400 disabled:opacity-50"
                       >
                         <RefreshCw
                           className={`h-3.5 w-3.5 ${
@@ -371,7 +391,7 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={isZh ? "查看原帖" : "Open source link"}
-                      className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-1.5 text-zinc-400 transition hover:text-white"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition hover:text-white"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -380,7 +400,7 @@ export function LaunchTrophiesStudio({ isZh }: LaunchTrophiesStudioProps) {
                       onClick={() => handleDelete(trophy.id)}
                       disabled={deletingId === trophy.id}
                       aria-label={isZh ? "移除战绩" : "Remove trophy"}
-                      className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-1.5 text-zinc-400 transition hover:text-red-400 disabled:opacity-50"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition hover:text-red-400 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

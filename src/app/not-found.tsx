@@ -1,56 +1,46 @@
-import Link from "next/link";
-import { ArrowLeft, BookOpen, Layers, Sparkles } from "lucide-react";
-import { getServerLocale } from "@/lib/i18n/server";
+"use client";
 
-export default async function NotFound() {
-  const locale = await getServerLocale();
+import Link from "next/link";
+import { ArrowLeft, Sparkles } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
+
+export default function NotFoundPage() {
+  const { locale } = useI18n();
   const isZh = locale === "zh";
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
-      <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 font-mono text-xl font-black text-emerald-600 dark:text-emerald-400">
-        404
+    <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
+      <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0B0B0F]">
+        <div className="mx-auto inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+          404 · NOT FOUND
+        </div>
+        <h1 className="mt-4 text-xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+          {isZh
+            ? "页面不存在，或该短链尚未被认领"
+            : "Page not found — or this handle isn't claimed yet"}
+        </h1>
+        <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+          {isZh
+            ? "你可以返回盈利项目库与创始人故事，或前往工作台免费认领你的专属 indiehackers.cv 履历短链。"
+            : "Return to the profitable projects directory or claim your own verified indiehackers.cv short link in Maker Studio."}
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          <Link
+            href="/#directory"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/5"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{isZh ? "逛赚钱项目库" : "Explore Directory"}</span>
+          </Link>
+          <Link
+            href="/dashboard"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>{isZh ? "免费领 CV 短链" : "Claim Your CV"}</span>
+          </Link>
+        </div>
       </div>
-      <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
-        {isZh ? "页面走丢了" : "Page Not Found"}
-      </h1>
-      <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-        {isZh
-          ? "你要访问的页面不存在或已被移动。你可以回到赚钱项目库、查看创始人故事，或直接创建你的独立开发者 CV。"
-          : "The page you requested doesn't exist or has moved. Explore profitable indie projects, read founder playbooks, or claim your Maker CV."}
-      </p>
-
-      <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
-        <Link
-          href="/"
-          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-zinc-950 px-4 text-xs font-bold text-white hover:bg-zinc-800 dark:bg-emerald-400 dark:text-zinc-950 dark:hover:bg-emerald-300"
-        >
-          <Layers className="h-3.5 w-3.5" />
-          <span>{isZh ? "赚钱项目库" : "Profitable Projects"}</span>
-        </Link>
-        <Link
-          href="/stories"
-          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-800 hover:border-emerald-500/40 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200"
-        >
-          <BookOpen className="h-3.5 w-3.5" />
-          <span>{isZh ? "创始人故事" : "Founder Stories"}</span>
-        </Link>
-        <Link
-          href="/dashboard"
-          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-800 hover:border-emerald-500/40 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>{isZh ? "创建我的 CV" : "Claim My CV"}</span>
-        </Link>
-      </div>
-
-      <Link
-        href="/"
-        className="mt-6 inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>{isZh ? "返回首页" : "Back Home"}</span>
-      </Link>
     </div>
   );
 }

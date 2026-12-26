@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Lock } from "lucide-react";
+import { isValidPublicHandle } from "@/lib/auth-guard";
 import { getMakerByUsername } from "@/lib/profiles";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatMrr } from "@/lib/utils";
@@ -16,12 +18,20 @@ export async function generateMetadata({
   searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
   const [{ username }, sp] = await Promise.all([params, searchParams]);
+  if (!isValidPublicHandle(username)) {
+    return {
+      title: "Page Not Found",
+      robots: { index: false, follow: false },
+    };
+  }
   const profile = await getMakerByUsername(username);
   if (!profile) {
+    notFound();
+  }
+  if (!profile) {
     return {
-      title: `Claim /${username}`,
-      description: `indiehackers.cv/${username} is available to claim.`,
-      robots: { index: false, follow: true },
+      title: "Page Not Found",
+      robots: { index: false, follow: false },
     };
   }
   if (profile.privateMode) {
@@ -77,7 +87,13 @@ export default async function MakerProfilePage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
+  if (!isValidPublicHandle(username)) {
+    notFound();
+  }
   const profile = await getMakerByUsername(username);
+  if (!profile) {
+    notFound();
+  }
 
   if (profile?.privateMode) {
     let isOwner = false;

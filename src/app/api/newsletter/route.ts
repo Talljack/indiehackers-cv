@@ -8,10 +8,43 @@ const SubscribeSchema = z.object({
   email: z.string().email().max(160),
   source: z.string().max(64).optional(),
   locale: z.enum(["en", "zh"]).optional(),
+  website: z.string().max(200).optional(), // honeypot
 });
+
+const ipHits = new Map<string, { count: number; resetAt: number }>();
+
+function checkNewsletterRateLimit(ip: string): boolean {
+  const now = Date.now();
+  if (ipHits.size > 2000) {
+    for (const [k, v] of ipHits) {
+      if (v.resetAt <= now) ipHits.delete(k);
+    }
+  }
+  const hit = ipHits.get(ip);
+  if (!hit || hit.resetAt <= now) {
+    ipHits.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
+    return true;
+  }
+  if (hit.count >= 5) return false;
+  hit.count += 1;
+  return true;
+}
 
 export async function POST(request: Request) {
   try {
+    const forwarded = request.headers.get("x-forwarded-for") || "";
+    const clientIp =
+      forwarded.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+
+    if (!checkNewsletterRateLimit(clientIp)) {
+      return NextResponse.json(
+        { error: "Too many subscription attempts. Please try again later." },
+        { status: 429 }
+      );
+    }
+
     const json = await request.json();
     const parsed = SubscribeSchema.safeParse(json);
     if (!parsed.success) {
@@ -19,6 +52,15 @@ export async function POST(request: Request) {
         { error: "Please enter a valid email address." },
         { status: 400 }
       );
+    }
+
+    // Silent success for automated bots filling hidden honeypot field
+    if (parsed.data.website && parsed.data.website.trim().length > 0) {
+      return NextResponse.json({
+        ok: true,
+        alreadySubscribed: false,
+        welcomeEmailSent: false,
+      });
     }
 
     const email = parsed.data.email.trim().toLowerCase();
@@ -38,7 +80,6 @@ export async function POST(request: Request) {
             alreadySubscribed: true,
           });
         }
-        // Fallback to submissions table if newsletter_subscribers migration hasn't been run yet
         if (error.code === "42P01" || error.message?.includes("newsletter_subscribers")) {
           await db.from("submissions").insert({
             maker_name: "Newsletter Subscriber",
@@ -47,7 +88,10 @@ export async function POST(request: Request) {
             story_pitch: `Weekly Indie Case Study Newsletter signup (${source}, ${locale})`,
           });
         } else {
-          return NextResponse.json({ error: error.message }, { status: 500 });
+          return NextResponse.json(
+            { error: "Unable to save subscription right now." },
+            { status: 500 }
+          );
         }
       }
     }

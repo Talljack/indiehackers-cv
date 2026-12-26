@@ -52,7 +52,13 @@ export async function POST(request: Request) {
       roadmapTasks: parsed.data.roadmapTasks ?? existing.roadmapTasks,
       updatedAt: new Date().toISOString(),
     };
-    await writePrivateJson(path, next);
+    const saved = await writePrivateJson(path, next);
+    if (!saved) {
+      return NextResponse.json(
+        { error: "Unable to persist bookmarks." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json({ ok: true, bookmarks: next });
   } catch {
     return NextResponse.json({ error: "Unable to save bookmarks." }, { status: 500 });

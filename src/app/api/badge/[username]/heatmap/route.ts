@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { safeDecodeParam } from "@/lib/auth-guard";
 import { getMakerByUsername } from "@/lib/profiles";
 
 function escapeXml(str: string): string {
@@ -108,17 +109,26 @@ export async function GET(
   context: { params: Promise<{ username: string }> }
 ) {
   const { username } = await context.params;
-  const cleanUser = decodeURIComponent(username).trim();
+  const cleanUser = safeDecodeParam(username).trim();
   const profile = await getMakerByUsername(cleanUser);
+  const isPrivateOrMissing = !profile || Boolean(profile.privateMode);
 
-  const githubHandle = profile?.githubHandle || cleanUser;
-  let days = profile?.githubStats?.days;
-  let totalContribs = profile?.githubStats?.contributionsLastYear ?? 0;
-  let currentStreak = profile?.githubStats?.currentStreak ?? 0;
-  let longestStreak = profile?.githubStats?.longestStreak ?? 0;
-  let activeDays = profile?.githubStats?.activeDays ?? 0;
+  const githubHandle = !isPrivateOrMissing ? profile?.githubHandle : null;
+  let days = !isPrivateOrMissing ? profile?.githubStats?.days : [];
+  let totalContribs = !isPrivateOrMissing
+    ? profile?.githubStats?.contributionsLastYear ?? 0
+    : 0;
+  let currentStreak = !isPrivateOrMissing
+    ? profile?.githubStats?.currentStreak ?? 0
+    : 0;
+  let longestStreak = !isPrivateOrMissing
+    ? profile?.githubStats?.longestStreak ?? 0
+    : 0;
+  let activeDays = !isPrivateOrMissing
+    ? profile?.githubStats?.activeDays ?? 0
+    : 0;
 
-  if (!days || days.length < 84) {
+  if (!isPrivateOrMissing && githubHandle && (!days || days.length < 84)) {
     const live = await fetchLiveGraphQLHeatmap(githubHandle);
     if (live) {
       days = live.days;

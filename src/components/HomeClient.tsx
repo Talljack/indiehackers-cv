@@ -26,7 +26,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import type { MakerProduct, MakerProfile, SponsorSlotItem } from "@/types/profile";
+import type { MakerProduct, MakerProfile } from "@/types/profile";
 import type { StoryEntry } from "@/lib/stories";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, formatMrr, slugifyUsername } from "@/lib/utils";
@@ -149,11 +149,9 @@ function MiniSparkline({
 export function HomeClient({
   makers,
   stories = [],
-  sponsorSlots = [],
 }: {
   makers: MakerProfile[];
   stories?: StoryEntry[];
-  sponsorSlots?: SponsorSlotItem[];
 }) {
   const { dict, tText, locale } = useI18n();
   const isZh = locale === "zh";

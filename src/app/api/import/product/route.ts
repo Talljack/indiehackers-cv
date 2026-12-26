@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isSafePublicUrl, requireSignedInUser } from "@/lib/auth-guard";
+import {
+  isSafePublicUrl,
+  requireSignedInUser,
+  safeFetchPublicUrl,
+} from "@/lib/auth-guard";
 import { slugifyUsername } from "@/lib/utils";
 
 const ImportProductSchema = z.object({
@@ -329,12 +333,17 @@ async function importFromWebsite(normalizedUrl: string) {
   }
 
   try {
-    const res = await fetch(safeSite.toString(), {
-      headers: { "User-Agent": "indiehackers.cv-importer/1.0" },
-      signal: AbortSignal.timeout(6500),
-    });
+    const { response: res, finalUrl: resolvedSiteUrl } =
+      await safeFetchPublicUrl(
+        safeSite.toString(),
+        {
+          headers: { "User-Agent": "indiehackers.cv-importer/1.0" },
+          signal: AbortSignal.timeout(6500),
+        },
+        3
+      );
     if (res.ok) {
-      const finalUrl = res.url || normalizedUrl;
+      const finalUrl = resolvedSiteUrl || normalizedUrl;
       const html = await res.text();
       const ogTitle =
         html.match(
@@ -470,14 +479,19 @@ async function importFromGithub(owner: string, repo: string) {
     if (safeHomepage) {
       try {
         const host = safeHomepage.hostname.replace(/^www\./i, "");
-        const siteRes = await fetch(safeHomepage.toString(), {
-          headers: { "User-Agent": "indiehackers.cv-importer/1.0" },
-          signal: AbortSignal.timeout(4500),
-        });
+        const { response: siteRes, finalUrl: resolvedHomeUrl } =
+          await safeFetchPublicUrl(
+            safeHomepage.toString(),
+            {
+              headers: { "User-Agent": "indiehackers.cv-importer/1.0" },
+              signal: AbortSignal.timeout(4500),
+            },
+            2
+          );
         if (siteRes.ok) {
           const html = await siteRes.text();
           icon =
-            extractBestWebsiteIcon(html, siteRes.url || safeHomepage.toString()) ||
+            extractBestWebsiteIcon(html, resolvedHomeUrl || safeHomepage.toString()) ||
             googleFaviconUrl(host);
         } else if (host.includes(".")) {
           icon = googleFaviconUrl(host);

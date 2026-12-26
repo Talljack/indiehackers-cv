@@ -26,7 +26,7 @@ export function Footer() {
                 ? "全球独立开发者赚钱项目库、真实故事拆解与可验真 Proof-of-Work CV 平台。"
                 : "Profitable indie projects database, founder playbooks, and verified Proof-of-Work CVs."}
             </p>
-            <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {dict.brand.disclaimer}
             </p>
           </div>
@@ -117,7 +117,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-6 font-mono text-[11px] text-zinc-400 dark:border-white/[0.06] dark:text-zinc-500">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-6 font-mono text-[11px] text-zinc-500 dark:border-white/[0.06] dark:text-zinc-400">
           <span>© {new Date().getFullYear()} indiehackers.cv</span>
           <span>
             {isZh

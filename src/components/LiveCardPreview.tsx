@@ -67,7 +67,10 @@ export function LiveCardPreview({
     ? profile.bio.zh || profile.bio.en
     : profile.bio.en || profile.bio.zh;
 
-  const visibleProducts = profile.products.filter((p) => !p.hidden).slice(0, 4);
+  const activeShippedProducts = profile.products.filter(
+    (p) => !p.hidden && p.status !== "graveyard"
+  );
+  const visibleProducts = activeShippedProducts.slice(0, 4);
   const shareUrl = `https://indiehackers.cv/${profile.username}`;
 
   return (
@@ -297,7 +300,9 @@ export function LiveCardPreview({
         {visibleProducts.length > 0 && (
           <div className="mt-3.5 space-y-2">
             <div className={cn("font-mono text-[10px] font-semibold uppercase tracking-wider", mutedClass)}>
-              {isZh ? `作品 (${profile.products.filter((p) => !p.hidden).length})` : `Products (${profile.products.filter((p) => !p.hidden).length})`}
+              {isZh
+                ? `作品 (${activeShippedProducts.length})`
+                : `Products (${activeShippedProducts.length})`}
             </div>
             {visibleProducts.map((p) => (
               <div

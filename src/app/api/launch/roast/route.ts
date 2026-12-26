@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminEmail } from "@/lib/admin";
-import { isSafePublicUrl } from "@/lib/auth-guard";
+import { isSafePublicUrl, safeFetchPublicUrl } from "@/lib/auth-guard";
 import { getViewerPlan } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -513,16 +513,21 @@ export async function POST(request: Request) {
   let html = "";
   let finalUrl = safeUrl.toString();
   try {
-    const res = await fetch(safeUrl.toString(), {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        Accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": isZh ? "zh-CN,zh;q=0.9,en;q=0.8" : "en-US,en;q=0.9",
+    const { response: res, finalUrl: resolvedUrl } = await safeFetchPublicUrl(
+      safeUrl.toString(),
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          Accept:
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": isZh ? "zh-CN,zh;q=0.9,en;q=0.8" : "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(9500),
       },
-      signal: AbortSignal.timeout(9500),
-    });
+      3
+    );
+    finalUrl = resolvedUrl;
     if (!res.ok) {
       const isWaf = res.status === 403 || res.status === 429;
       return NextResponse.json(

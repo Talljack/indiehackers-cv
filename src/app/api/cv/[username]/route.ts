@@ -8,15 +8,21 @@ export async function GET(
   const { username } = await context.params;
   const profile = await getMakerByUsername(username);
 
-  if (!profile) {
+  if (!profile || profile.privateMode) {
     return NextResponse.json(
       { error: "Maker profile not found." },
       {
         status: 404,
-        headers: { "Access-Control-Allow-Origin": "*" },
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "private, no-store",
+        },
       }
     );
   }
+
+  const hideMrr = Boolean(profile.shipModeEnabled);
+  const visibleProducts = profile.products.filter((p) => !p.hidden);
 
   return NextResponse.json(
     {
@@ -30,9 +36,9 @@ export async function GET(
       tagline: profile.tagline,
       bio: profile.bio,
       verifiedRevenue: {
-        totalMrrUsd: profile.totalMrr,
-        source: profile.revenueSource,
-        isVerified: profile.revenueSource !== "public_reported",
+        totalMrrUsd: hideMrr ? null : profile.totalMrr,
+        source: hideMrr ? "hidden" : profile.revenueSource,
+        isVerified: !hideMrr && profile.revenueSource !== "public_reported",
       },
       github: {
         handle: profile.githubHandle ?? null,
@@ -59,16 +65,14 @@ export async function GET(
         website: profile.website ?? null,
       },
       techStack: profile.techStack,
-      products: profile.products.map((p) => ({
+      products: visibleProducts.map((p) => ({
         name: p.name,
         icon: p.icon,
         status: p.status,
-        mrrUsd: p.mrr,
+        mrrUsd: hideMrr ? null : p.mrr,
         url: p.url ?? null,
         tagline: p.tagline,
         launchedYear: p.launchedYear,
-        forSale: Boolean(p.forSale),
-        askingPrice: p.askingPrice ?? null,
         exitPrice: p.exitPrice ?? null,
         lesson: p.lesson ?? null,
         techStack: p.techStack,

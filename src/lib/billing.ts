@@ -1,15 +1,8 @@
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { sendPaymentReceiptEmail } from "@/lib/email";
+import { slugifyUsername } from "@/lib/utils";
 
-export type CheckoutSku =
-  | "monthly"
-  | "yearly"
-  | "lifetime"
-  | "sponsor_week"
-  | "sponsor_month"
-  | "sale_boost"
-  | "launch_kit"
-  | "dfy_submit";
+export type CheckoutSku = "monthly" | "yearly" | "lifetime";
 
 export interface SkuDefinition {
   sku: CheckoutSku;
@@ -30,7 +23,7 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     name: "indiehackers.cv Pro (Monthly)",
     nameZh: "Pro 独立开发者月付版",
     description:
-      "Unlimited Indie Agent & AI launch copy, all deep founder playbooks, Friday Auto-Digest, custom domain, and white-label CV.",
+      "Unlimited Indie Agent, 5s Landing Page Audits & 6-platform launch copy, all deep founder playbooks, custom domain, and white-label CV.",
     amountCents: 500,
     mode: "subscription",
     interval: "month",
@@ -43,7 +36,7 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     name: "indiehackers.cv Pro (Yearly)",
     nameZh: "Pro 独立开发者年付版",
     description:
-      "Full Pro access for 12 months — save 52%. Includes unlimited Indie Agent, deep playbooks, Friday Auto-Digest, custom domain, and zero watermark.",
+      "Full Pro access for 12 months — save 52%. Includes unlimited Indie Agent, 5s Landing Page Audits, deep playbooks, custom domain, and zero watermark.",
     amountCents: 2900,
     mode: "subscription",
     interval: "year",
@@ -62,66 +55,6 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     stripePriceEnv: "STRIPE_PRICE_LIFETIME",
     creemProductEnv: "CREEM_PRODUCT_LIFETIME",
     successRedirect: "/dashboard?upgraded=lifetime",
-  },
-  sponsor_week: {
-    sku: "sponsor_week",
-    name: "Featured Indie Sponsor Slot (7 Days)",
-    nameZh: "首页黄金精选推广位（7 天早鸟价）",
-    description:
-      "7-day featured placement on indiehackers.cv homepage + permanent DoFollow SEO backlink.",
-    amountCents: 1900,
-    mode: "payment",
-    stripePriceEnv: "STRIPE_PRICE_SPONSOR_WEEK",
-    creemProductEnv: "CREEM_PRODUCT_SPONSOR_WEEK",
-    successRedirect: "/sponsor?booked=weekly",
-  },
-  sponsor_month: {
-    sku: "sponsor_month",
-    name: "Featured Indie Sponsor Slot (30 Days)",
-    nameZh: "首页黄金精选推广位（30 天早鸟价）",
-    description:
-      "30-day featured placement on indiehackers.cv homepage + permanent DoFollow SEO backlink.",
-    amountCents: 5900,
-    mode: "payment",
-    stripePriceEnv: "STRIPE_PRICE_SPONSOR_MONTH",
-    creemProductEnv: "CREEM_PRODUCT_SPONSOR_MONTH",
-    successRedirect: "/sponsor?booked=monthly",
-  },
-  sale_boost: {
-    sku: "sale_boost",
-    name: "Micro-SaaS Verified Sale Boost (30 Days)",
-    nameZh: "Micro-SaaS 待售尽调页置顶加速包",
-    description:
-      "Gold Featured Deal badge, top placement on /for-sale, and priority buyer routing for 30 days.",
-    amountCents: 2900,
-    mode: "payment",
-    stripePriceEnv: "STRIPE_PRICE_SALE_BOOST",
-    creemProductEnv: "CREEM_PRODUCT_SALE_BOOST",
-    successRedirect: "/for-sale?boosted=1",
-  },
-  launch_kit: {
-    sku: "launch_kit",
-    name: "Launch Kit Pro Pack (1 Product)",
-    nameZh: "Launch Kit 全套发布工具包",
-    description:
-      "Unlimited 6-platform AI launch copy (PH / HN / V2EX / Reddit / X / Jike), 1270×760 PH gallery maker, and directory tracker sync.",
-    amountCents: 1900,
-    mode: "payment",
-    stripePriceEnv: "STRIPE_PRICE_LAUNCH_KIT",
-    creemProductEnv: "CREEM_PRODUCT_LAUNCH_KIT",
-    successRedirect: "/launch?unlocked=launch_kit",
-  },
-  dfy_submit: {
-    sku: "dfy_submit",
-    name: "Done-For-You 50+ Directory Submission",
-    nameZh: "50+ 高权重独立站/AI 导航站代提交服务",
-    description:
-      "We manually & semi-automatically submit your product to 50+ high-DR directories within 72h and deliver a verified backlink report.",
-    amountCents: 3900,
-    mode: "payment",
-    stripePriceEnv: "STRIPE_PRICE_DFY_SUBMIT",
-    creemProductEnv: "CREEM_PRODUCT_DFY_SUBMIT",
-    successRedirect: "/launch?booked=dfy_submit",
   },
 };
 
@@ -191,10 +124,6 @@ export async function fulfillPaidOrder(params: {
   customerId?: string | null;
   userId?: string | null;
   username?: string | null;
-  sponsorSlotId?: string | null;
-  productId?: string | null;
-  productName?: string | null;
-  productUrl?: string | null;
 }) {
   const admin = getServiceSupabase();
   if (!admin) {
@@ -227,89 +156,87 @@ export async function fulfillPaidOrder(params: {
       currency: "usd",
       status: "paid",
       paid_at: now.toISOString(),
-      metadata: {
-        sponsorSlotId: params.sponsorSlotId || null,
-        productId: params.productId || null,
-        productName: params.productName || null,
-        productUrl: params.productUrl || null,
-      },
+      metadata: {},
     },
     { onConflict: "provider_session_id" }
   );
 
-  // 2. Fulfill plan upgrades
-  if (
-    params.sku === "monthly" ||
-    params.sku === "yearly" ||
+  // 2. Fulfill plan upgrades (never downgrade an existing lifetime account; auto-provision profile if brand-new user paid before first Studio save)
+  const planValue = params.sku === "lifetime" ? "lifetime" : "pro";
+  const expiresAt =
     params.sku === "lifetime"
-  ) {
-    const planValue = params.sku === "lifetime" ? "lifetime" : "pro";
-    const expiresAt =
-      params.sku === "lifetime"
-        ? null
-        : new Date(
-            now.getTime() +
-              (params.sku === "yearly" ? 366 : 32) * 24 * 60 * 60 * 1000
-          ).toISOString();
+      ? null
+      : new Date(
+          now.getTime() +
+            (params.sku === "yearly" ? 366 : 32) * 24 * 60 * 60 * 1000
+        ).toISOString();
 
-    if (params.userId) {
-      await admin
+  if (params.userId) {
+    const { data: existingProf } = await admin
+      .from("profiles")
+      .select("id, plan")
+      .eq("user_id", params.userId)
+      .maybeSingle();
+
+    if (existingProf) {
+      if (existingProf.plan === "lifetime" && planValue !== "lifetime") {
+        // Never overwrite lifetime with a recurring expiry
+        await admin
+          .from("profiles")
+          .update({
+            payment_provider: params.provider,
+            payment_customer_id: params.customerId || null,
+          })
+          .eq("user_id", params.userId);
+      } else {
+        await admin
+          .from("profiles")
+          .update({
+            plan: planValue,
+            pro_expires_at: expiresAt,
+            payment_provider: params.provider,
+            payment_customer_id: params.customerId || null,
+          })
+          .eq("user_id", params.userId);
+      }
+    } else {
+      // Brand-new signed-in user purchased before saving a Studio profile: bootstrap their profile row so plan is immediately active!
+      const emailPrefix = params.email ? params.email.split("@")[0] : "";
+      const baseSlug =
+        slugifyUsername(params.username || emailPrefix || "maker") || "maker";
+      const fallbackHandle = `${baseSlug.slice(0, 22)}-${params.userId.replace(/-/g, "").slice(0, 5)}`;
+      const { data: collision } = await admin
         .from("profiles")
-        .update({
-          plan: planValue,
-          pro_expires_at: expiresAt,
-          payment_provider: params.provider,
-          payment_customer_id: params.customerId || null,
-        })
-        .eq("user_id", params.userId);
-    } else if (params.username) {
-      await admin
-        .from("profiles")
-        .update({
-          plan: planValue,
-          pro_expires_at: expiresAt,
-          payment_provider: params.provider,
-          payment_customer_id: params.customerId || null,
-        })
-        .eq("username", params.username.toLowerCase());
+        .select("id")
+        .eq("username", baseSlug)
+        .maybeSingle();
+      const chosenHandle =
+        baseSlug.length >= 2 && !collision ? baseSlug : fallbackHandle;
+
+      await admin.from("profiles").insert({
+        user_id: params.userId,
+        username: chosenHandle,
+        name: chosenHandle.charAt(0).toUpperCase() + chosenHandle.slice(1),
+        plan: planValue,
+        pro_expires_at: expiresAt,
+        payment_provider: params.provider,
+        payment_customer_id: params.customerId || null,
+      });
     }
-  }
-
-  // 3. Fulfill self-serve Sponsor Slot
-  if (
-    (params.sku === "sponsor_week" || params.sku === "sponsor_month") &&
-    params.sponsorSlotId
-  ) {
-    const days = params.sku === "sponsor_month" ? 30 : 7;
-    const endsAt = new Date(
-      now.getTime() + days * 24 * 60 * 60 * 1000
-    ).toISOString();
+  } else if (params.username) {
     await admin
-      .from("sponsor_slots")
+      .from("profiles")
       .update({
-        status: "active",
-        starts_at: now.toISOString(),
-        ends_at: endsAt,
+        plan: planValue,
+        pro_expires_at: expiresAt,
+        payment_provider: params.provider,
+        payment_customer_id: params.customerId || null,
       })
-      .eq("id", params.sponsorSlotId);
+      .eq("username", params.username.toLowerCase())
+      .neq("plan", "lifetime");
   }
 
-  // 4. Fulfill Micro-SaaS Sale Boost ($29)
-  if (params.sku === "sale_boost" && params.productId) {
-    const featuredUntil = new Date(
-      now.getTime() + 30 * 24 * 60 * 60 * 1000
-    ).toISOString();
-    await admin
-      .from("products")
-      .update({
-        for_sale: true,
-        featured_sale: true,
-        featured_until: featuredUntil,
-      })
-      .eq("id", params.productId);
-  }
-
-  // 5. Send Resend payment confirmation & Pro welcome email
+  // 3. Send Resend payment confirmation & Pro welcome email
   const usd = ((params.amountCents ?? skuDef.amountCents) / 100).toFixed(0);
   if (params.email) {
     await sendPaymentReceiptEmail({
@@ -320,7 +247,7 @@ export async function fulfillPaidOrder(params: {
     }).catch(() => {});
   }
 
-  // 6. Optional Telegram revenue notification to founder
+  // 4. Optional Telegram revenue notification to founder
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const ownerChatId = process.env.OWNER_TELEGRAM_CHAT_ID;
   if (botToken && ownerChatId) {
@@ -329,7 +256,6 @@ export async function fulfillPaidOrder(params: {
       `SKU: ${skuDef.name} ($${usd})`,
       `Provider: ${params.provider}`,
       params.email ? `Buyer: ${params.email}` : "",
-      params.productName ? `Product: ${params.productName} ${params.productUrl || ""}` : "",
       params.username ? `Profile: https://indiehackers.cv/${params.username}` : "",
     ]
       .filter(Boolean)

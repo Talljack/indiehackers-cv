@@ -388,8 +388,8 @@ export function BentoProfileClient({
       ? profile.mrrHistory[hoveredMonthIdx].month
       : null;
 
-  const ogCardUrl = `/api/og/${encodeURIComponent(profile.username)}?name=${encodeURIComponent(profile.name)}&mrr=${profile.totalMrr}&commits=${profile.githubStats.contributionsLastYear}&tagline=${encodeURIComponent(profile.tagline.en)}&verified=${profile.revenueSource !== "public_reported"}&products=${encodeURIComponent(profile.products.slice(0, 4).map((p) => p.name).join(","))}`;
-  const badgeUrl = `/api/badge/${encodeURIComponent(profile.username)}?mrr=${profile.totalMrr}`;
+  const ogCardUrl = `/api/og/${encodeURIComponent(profile.username)}?lang=${isZh ? "zh" : "en"}`;
+  const badgeUrl = `/api/badge/${encodeURIComponent(profile.username)}`;
 
   // Pre-warm Share Modal OG poster & SVG badge during idle time so opening Share Modal is instant
   useEffect(() => {
@@ -491,23 +491,23 @@ export function BentoProfileClient({
 
       <div className="relative z-10 mx-auto max-w-5xl px-4 pt-8 sm:px-6">
         {/* Top utility row */}
-        <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/#directory"
-            className={cn(
-              "inline-flex items-center gap-1.5 text-xs font-medium hover:underline",
-              mutedText
-            )}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{dict.nav.explore}</span>
-          </Link>
+        <div className="no-print mb-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href="/#directory"
+              className={cn(
+                "inline-flex items-center gap-1.5 text-xs font-medium hover:underline",
+                mutedText
+              )}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{dict.nav.explore}</span>
+            </Link>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* Theme preview switcher */}
+            {/* Mobile row-1 theme preview switcher */}
             <div
               className={cn(
-                "mr-1 inline-flex rounded-xl border p-0.5 font-mono text-[10px] font-medium sm:mr-1.5 sm:text-[11px]",
+                "inline-flex rounded-xl border p-0.5 font-mono text-[10px] font-medium sm:hidden",
                 isDark
                   ? "border-white/10 bg-white/[0.04]"
                   : "border-zinc-200 bg-white"
@@ -525,7 +525,43 @@ export function BentoProfileClient({
                   type="button"
                   onClick={() => setThemeOverride(t)}
                   className={cn(
-                    "rounded-lg px-2 py-1 transition-colors sm:px-2.5",
+                    "rounded-lg px-2 py-1 transition-colors",
+                    activeTheme === t
+                      ? isDark
+                        ? "bg-emerald-400 font-bold text-zinc-950"
+                        : "bg-zinc-950 text-white"
+                      : "opacity-55 hover:opacity-100"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {/* Desktop theme preview switcher */}
+            <div
+              className={cn(
+                "mr-1.5 hidden rounded-xl border p-0.5 font-mono text-[11px] font-medium sm:inline-flex",
+                isDark
+                  ? "border-white/10 bg-white/[0.04]"
+                  : "border-zinc-200 bg-white"
+              )}
+            >
+              {(
+                [
+                  ["terminal", isZh ? "暗黑" : "Obsidian"],
+                  ["minimal", isZh ? "极简白" : "Minimal"],
+                  ["paper", isZh ? "暖纸" : "Paper"],
+                ] as const
+              ).map(([t, label]) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setThemeOverride(t)}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 transition-colors",
                     activeTheme === t
                       ? isDark
                         ? "bg-emerald-400 font-bold text-zinc-950"

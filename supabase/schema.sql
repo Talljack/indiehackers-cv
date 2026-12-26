@@ -418,21 +418,48 @@ create policy "Published curated stories are publicly readable"
   on public.curated_stories for select
   using (published = true or auth.uid() = created_by);
 
--- Security hardening: prevent authenticated clients from self-upgrading plan or curated flags via direct REST calls
+-- Security hardening: prevent authenticated clients from self-upgrading plan, forging verified MRR, or squatting reserved handles via direct REST calls
 create or replace function public.protect_profile_privileged_columns()
 returns trigger as $$
 declare
   jwt_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
 begin
   if jwt_role in ('authenticated', 'anon') then
+    if lower(new.username) in (
+      'admin','api','app','auth','about','account','blog','billing',
+      'dashboard','docs','for-sale','help','icon','launch','login',
+      'logout','me','new','opengraph-image','pricing','privacy','profile',
+      'refund','robots','root','settings','signin','signup','sitemap',
+      'sponsor','static','stories','submit','support','terms','www',
+      'indiehackers','indiehackers-cv','official','team'
+    ) then
+      raise exception 'Reserved username cannot be claimed.';
+    end if;
+
     if tg_op = 'INSERT' then
       new.plan := 'free';
       new.pro_expires_at := null;
       new.is_curated := false;
+      new.is_claimed := true;
+      new.payment_provider := null;
+      new.payment_customer_id := null;
+      if new.revenue_source is distinct from 'public_reported' then
+        new.revenue_source := 'public_reported';
+      end if;
     elsif tg_op = 'UPDATE' then
       new.plan := old.plan;
       new.pro_expires_at := old.pro_expires_at;
       new.is_curated := old.is_curated;
+      new.is_claimed := old.is_claimed;
+      new.payment_provider := old.payment_provider;
+      new.payment_customer_id := old.payment_customer_id;
+      -- Client cannot self-promote to *_verified; changing total_mrr from client resets to public_reported unless already public_reported
+      if new.revenue_source is distinct from old.revenue_source and new.revenue_source <> 'public_reported' then
+        new.revenue_source := old.revenue_source;
+      end if;
+      if old.revenue_source <> 'public_reported' and new.total_mrr is distinct from old.total_mrr and new.revenue_source <> 'public_reported' then
+        new.total_mrr := old.total_mrr;
+      end if;
     end if;
   end if;
   return new;

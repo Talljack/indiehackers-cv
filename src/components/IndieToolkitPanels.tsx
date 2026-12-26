@@ -44,8 +44,20 @@ const ROADMAP_STORAGE_KEY = "ihcv_toolkit_roadmap_v1";
 
 type TabKey = "roadmap" | "stack" | "directories" | "copy" | "roast";
 
+export type StackViewKey =
+  | "starter"
+  | "skills"
+  | "mcp"
+  | "design"
+  | "global"
+  | "ios"
+  | "ai_cost"
+  | "ops_risk"
+  | "channels";
+
 interface TaskQuickAction {
   tab?: TabKey;
+  stackView?: StackViewKey;
   href?: string;
   external?: boolean;
   labelZh: string;
@@ -54,26 +66,26 @@ interface TaskQuickAction {
 
 const DEFAULT_TASK_ACTIONS: Record<string, TaskQuickAction> = {
   "val-1": { href: "/#directory", labelZh: "逛赚钱项目库", labelEn: "Browse Projects" },
-  "val-2": { tab: "stack", labelZh: "看 9 大渠道详解", labelEn: "Channel Playbook" },
+  "val-2": { tab: "stack", stackView: "channels", labelZh: "看 9 大渠道详解", labelEn: "Channel Playbook" },
   "val-3": { href: "https://www.reddit.com/r/SaaS/", external: true, labelZh: "去 r/SaaS 挖痛点", labelEn: "Mine r/SaaS" },
-  "val-4": { tab: "roast", labelZh: "跑 5 秒落地页体检", labelEn: "Run 5s Page Roast" },
-  "bld-1": { tab: "stack", labelZh: "看主力工具栈", labelEn: "View Stack" },
+  "val-4": { tab: "roast", labelZh: "跑 5 秒落地页体检", labelEn: "Run 5s Page Audit" },
+  "bld-1": { tab: "stack", stackView: "starter", labelZh: "看主力工具栈", labelEn: "View Stack" },
   "bld-2": { href: "https://ui.shadcn.com", external: true, labelZh: "打开 shadcn/ui", labelEn: "Open shadcn/ui" },
-  "bld-3": { tab: "stack", labelZh: "看好用 Agent Skills", labelEn: "Browse Skills" },
-  "bld-4": { tab: "stack", labelZh: "看风控与鉴权清单", labelEn: "Security Checklist" },
-  "mon-1": { tab: "stack", labelZh: "看收款通道横评", labelEn: "Compare Payments" },
+  "bld-3": { tab: "stack", stackView: "skills", labelZh: "看好用 Agent Skills", labelEn: "Browse Skills" },
+  "bld-4": { tab: "stack", stackView: "ops_risk", labelZh: "看风控与鉴权清单", labelEn: "Security Checklist" },
+  "mon-1": { tab: "stack", stackView: "global", labelZh: "看收款通道横评", labelEn: "Compare Payments" },
   "mon-2": { href: "/stories", labelZh: "看真实定价案例", labelEn: "Pricing Cases" },
   "mon-3": { href: "/dashboard", labelZh: "参考工作台合规项", labelEn: "Check Studio" },
   "mon-4": { href: "https://dashboard.stripe.com/webhooks", external: true, labelZh: "Stripe Webhooks", labelEn: "Stripe Webhooks" },
-  "ln-1": { tab: "stack", labelZh: "看冷启动渠道打法", labelEn: "Cold-Start Guide" },
-  "ln-2": { tab: "roast", labelZh: "去跑 5 秒落地页体检", labelEn: "Run 5s Page Roast" },
+  "ln-1": { tab: "stack", stackView: "channels", labelZh: "看冷启动渠道打法", labelEn: "Cold-Start Guide" },
+  "ln-2": { tab: "roast", labelZh: "去跑 5 秒落地页体检", labelEn: "Run 5s Page Audit" },
   "ln-3": { tab: "directories", labelZh: "去 60+ 导航站打卡", labelEn: "Open 60+ List" },
   "ln-4": { tab: "copy", labelZh: "生成 6 平台首发文案", labelEn: "Generate 6-Platform Copy" },
-  "gr-1": { tab: "stack", labelZh: "看 SEO / ASO 指南", labelEn: "SEO & ASO Guide" },
-  "gr-2": { tab: "stack", labelZh: "看 iOS 实战与提审", labelEn: "iOS Playbook" },
-  "gr-3": { tab: "stack", labelZh: "看 AI 控本 5 铁律", labelEn: "AI Cost Rules" },
+  "gr-1": { tab: "stack", stackView: "channels", labelZh: "看 SEO / ASO 指南", labelEn: "SEO & ASO Guide" },
+  "gr-2": { tab: "stack", stackView: "ios", labelZh: "看 iOS 实战与提审", labelEn: "iOS Playbook" },
+  "gr-3": { tab: "stack", stackView: "ai_cost", labelZh: "看 AI 控本 4 铁律", labelEn: "AI Cost Rules" },
   "gr-4": { tab: "copy", labelZh: "生成周期更新文案", labelEn: "Draft Update Copy" },
-  "sc-1": { tab: "stack", labelZh: "看 24/7 监控与风控", labelEn: "Ops & Risk Guide" },
+  "sc-1": { tab: "stack", stackView: "ops_risk", labelZh: "看 24/7 监控与风控", labelEn: "Ops & Risk Guide" },
   "sc-2": { href: "/dashboard", labelZh: "同步 Stripe 验真 CV", labelEn: "Verify MRR CV" },
   "sc-3": { href: "/dashboard", labelZh: "完善验真 CV 与徽章", labelEn: "Open Maker Studio" },
   "sc-4": { href: "/stories", labelZh: "看增长复盘案例", labelEn: "Read Growth Stories" },
@@ -86,7 +98,7 @@ export function IndieRoadmapPanel({
 }: {
   isZh: boolean;
   productName?: string;
-  onSwitchTab: (tab: TabKey) => void;
+  onSwitchTab: (tab: TabKey, stackView?: StackViewKey) => void;
 }) {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>("val-1");
@@ -332,12 +344,14 @@ export function IndieRoadmapPanel({
                     const checked = checkedIds.includes(task.id);
                     const isExpanded = expandedTaskId === task.id;
                     const guideHref = `/launch/guides/${getGuideSlugForTask(task.id)}`;
+                    const defaultAction = DEFAULT_TASK_ACTIONS[task.id];
                     const quickAction: TaskQuickAction | null =
                       task.actionTab && task.actionLabel
                         ? {
                             tab: task.actionTab,
-                            labelZh: task.actionLabel.zh,
-                            labelEn: task.actionLabel.en,
+                            stackView: defaultAction?.stackView,
+                            labelZh: defaultAction?.labelZh || task.actionLabel.zh,
+                            labelEn: defaultAction?.labelEn || task.actionLabel.en,
                           }
                         : task.actionHref && task.actionLabel
                           ? {
@@ -345,7 +359,7 @@ export function IndieRoadmapPanel({
                               labelZh: task.actionLabel.zh,
                               labelEn: task.actionLabel.en,
                             }
-                          : DEFAULT_TASK_ACTIONS[task.id] || {
+                          : defaultAction || {
                               tab: "stack",
                               labelZh: "去工具箱查看",
                               labelEn: "Open Toolkit",
@@ -427,7 +441,7 @@ export function IndieRoadmapPanel({
                         </div>
 
                         {isExpanded && (
-                          <div className="border-t border-zinc-200/70 px-3 pb-3.5 pt-3 pl-9 dark:border-white/[0.07]">
+                          <div className="border-t border-zinc-200/70 px-3 pb-3.5 pt-3 sm:pl-9 dark:border-white/[0.07]">
                             {(() => {
                               const sop = ROADMAP_TASK_SOPS[task.id];
                               if (!sop) {
@@ -527,7 +541,9 @@ export function IndieRoadmapPanel({
                               {quickAction?.tab && (
                                 <button
                                   type="button"
-                                  onClick={() => onSwitchTab(quickAction.tab!)}
+                                  onClick={() =>
+                                    onSwitchTab(quickAction.tab!, quickAction.stackView)
+                                  }
                                   className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-500/25 dark:text-emerald-300"
                                 >
                                   <span>
@@ -591,17 +607,6 @@ export function IndieRoadmapPanel({
   );
 }
 
-type StackViewKey =
-  | "starter"
-  | "skills"
-  | "mcp"
-  | "design"
-  | "global"
-  | "ios"
-  | "ai_cost"
-  | "ops_risk"
-  | "channels";
-
 type SkillSubFilter = "all" | "design" | "engineering" | "growth";
 
 type LiveStackItem = (typeof TOOLKIT_ITEMS)[number] & {
@@ -639,8 +644,17 @@ const STARTER_PICKS: { id: string; roleZh: string; roleEn: string }[] = [
   { id: "uptimerobot", roleZh: "8. 免费宕机监控", roleEn: "8. Free Uptime" },
 ];
 
-export function IndieStackPanel({ isZh }: { isZh: boolean }) {
-  const [view, setView] = useState<StackViewKey>("starter");
+export function IndieStackPanel({
+  isZh,
+  initialView = "starter",
+}: {
+  isZh: boolean;
+  initialView?: StackViewKey;
+}) {
+  const [view, setView] = useState<StackViewKey>(initialView);
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
   const [skillSub, setSkillSub] = useState<SkillSubFilter>("all");
   const [sortBy, setSortBy] = useState<"clicks" | "top" | "newest">("clicks");
   const [searchQuery, setSearchQuery] = useState("");
@@ -786,7 +800,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
   return (
     <div className="mt-6 space-y-5">
       {/* Category Navigation Pills */}
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {categories.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -796,7 +810,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
               setSearchQuery("");
             }}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+              "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
               view === key
                 ? "bg-zinc-950 text-white dark:bg-emerald-400 dark:text-zinc-950"
                 : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-white"
@@ -903,30 +917,35 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
 
                       <ol className="mt-3.5 space-y-2">
                         {top3.map((item, idx) => (
-                          <li
-                            key={item.id}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs dark:bg-white/[0.03]"
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span
-                                className={cn(
-                                  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-black",
-                                  idx === 0
-                                    ? "bg-amber-400 text-zinc-950"
-                                    : idx === 1
-                                      ? "bg-zinc-300 text-zinc-950"
-                                      : "bg-amber-700/80 text-white"
-                                )}
-                              >
-                                {idx + 1}
+                          <li key={item.id}>
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => trackClick(item.id)}
+                              className="flex items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs transition-colors hover:bg-emerald-500/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.07]"
+                            >
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span
+                                  className={cn(
+                                    "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-black",
+                                    idx === 0
+                                      ? "bg-amber-400 text-zinc-950"
+                                      : idx === 1
+                                        ? "bg-zinc-300 text-zinc-950"
+                                        : "bg-amber-700/80 text-white"
+                                  )}
+                                >
+                                  {idx + 1}
+                                </span>
+                                <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
+                                  {item.name}
+                                </span>
+                              </div>
+                              <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                                {item.popularityLabel || (isZh ? item.badge.zh : item.badge.en)}
                               </span>
-                              <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
-                                {item.name}
-                              </span>
-                            </div>
-                            <span className="shrink-0 font-mono text-[10px] text-zinc-500">
-                              {item.popularityLabel || (isZh ? item.badge.zh : item.badge.en)}
-                            </span>
+                            </a>
                           </li>
                         ))}
                       </ol>
@@ -1017,7 +1036,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
                   ? "在当前分类中筛选..."
                   : "Filter within this category..."
               }
-              className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-base text-zinc-900 placeholder:text-xs placeholder:text-zinc-400 focus:border-emerald-500/50 focus:outline-none sm:h-9 sm:text-xs dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
           </div>
 
@@ -1319,7 +1338,9 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
             <table className="w-full min-w-[600px] text-left text-xs">
               <thead>
                 <tr className="border-b border-zinc-200 font-mono text-[10px] uppercase text-zinc-500 dark:border-white/10">
-                  <th className="pb-2.5 pr-4">{isZh ? "平台" : "Provider"}</th>
+                  <th className="sticky left-0 z-10 bg-white pb-2.5 pr-4 dark:bg-[#0B0B0F]">
+                    {isZh ? "平台" : "Provider"}
+                  </th>
                   <th className="pb-2.5 pr-4">{isZh ? "MoR 代缴税" : "MoR Tax"}</th>
                   <th className="pb-2.5 pr-4">{isZh ? "主体要求" : "Entity"}</th>
                   <th className="pb-2.5 pr-4">{isZh ? "参考费率" : "Fee"}</th>
@@ -1329,7 +1350,7 @@ export function IndieStackPanel({ isZh }: { isZh: boolean }) {
               <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                 {PAYMENT_COMPARISON.map((row) => (
                   <tr key={row.provider}>
-                    <td className="py-3 pr-4 font-bold text-zinc-950 dark:text-white">
+                    <td className="sticky left-0 z-10 bg-white py-3 pr-4 font-bold text-zinc-950 dark:bg-[#0B0B0F] dark:text-white">
                       {row.provider}
                     </td>
                     <td className="py-3 pr-4 text-zinc-600 dark:text-zinc-300">

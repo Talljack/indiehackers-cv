@@ -16,14 +16,24 @@ export async function GET(
 ) {
   const { username } = await context.params;
   const maker = await getMakerByUsername(username);
+  const isPrivate = Boolean(maker?.privateMode);
 
-  const mrr = Number(maker?.totalMrr ?? 0);
-  const productCount = maker?.products.length ?? 0;
-  const isVerified = Boolean(maker && maker.revenueSource !== "public_reported");
+  const showMrr =
+    !isPrivate && !maker?.shipModeEnabled && Number(maker?.totalMrr ?? 0) > 0;
+  const mrr = showMrr ? Number(maker?.totalMrr ?? 0) : 0;
+  const productCount = isPrivate
+    ? 0
+    : (maker?.products ?? []).filter(
+        (p) => !p.hidden && p.status !== "graveyard"
+      ).length;
+  const isVerified = Boolean(
+    showMrr && maker && maker.revenueSource !== "public_reported"
+  );
 
   const label = `indiehackers.cv/${username}`;
-  const value =
-    mrr > 0
+  const value = isPrivate
+    ? "Private Profile"
+    : mrr > 0
       ? isVerified
         ? `✓ ${formatMrr(mrr)}/mo Verified`
         : `${formatMrr(mrr)}/mo Self-Reported`
@@ -57,7 +67,9 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=300, s-maxage=300",
+      "Cache-Control": isPrivate
+        ? "private, no-store"
+        : "public, max-age=300, s-maxage=300",
     },
   });
 }

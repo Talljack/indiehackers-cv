@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireSignedInUser } from "@/lib/auth-guard";
+import {
+  amountToUsd,
+  persistVerifiedMakerRevenue,
+  requireSignedInUser,
+} from "@/lib/auth-guard";
 
 const PolarSchema = z.object({
   apiKey: z.string().min(12).max(300),
@@ -8,6 +12,7 @@ const PolarSchema = z.object({
 
 interface PolarSubscription {
   amount?: number;
+  currency?: string;
   recurring_interval?: string;
   status?: string;
 }
@@ -52,22 +57,32 @@ export async function POST(request: Request) {
     const payload = (await res.json()) as { items?: PolarSubscription[] };
     const items = payload.items ?? [];
 
-    let mrrCents = 0;
+    let mrrUsd = 0;
     for (const sub of items) {
-      const amt = Number(sub.amount ?? 0);
+      const amtUsd = amountToUsd(Number(sub.amount ?? 0), sub.currency || "usd");
       if (sub.recurring_interval === "year") {
-        mrrCents += amt / 12;
+        mrrUsd += amtUsd / 12;
       } else {
-        mrrCents += amt;
+        mrrUsd += amtUsd;
       }
     }
+
+    const verifiedMrr = Math.round(mrrUsd);
+    const verifiedAt = new Date().toISOString();
+    await persistVerifiedMakerRevenue({
+      userId: auth.userId,
+      revenueSource: "polar_verified",
+      mrrUsd: verifiedMrr,
+      verifiedAt,
+    });
 
     return NextResponse.json({
       verified: true,
       provider: "polar",
-      mrr: Math.round(mrrCents / 100),
+      revenueSource: "polar_verified",
+      mrr: verifiedMrr,
       activeSubscriptions: items.length,
-      verifiedAt: new Date().toISOString(),
+      verifiedAt,
     });
   } catch {
     return NextResponse.json(

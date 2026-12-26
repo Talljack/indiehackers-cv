@@ -1,78 +1,21 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
+import { safeFetchPublicUrl } from "@/lib/auth-guard";
+import { loadCjkFont, toAsciiFallback } from "@/lib/og-fonts";
 import { getMakerByUsername } from "@/lib/profiles";
 import { formatMrr } from "@/lib/utils";
 
-function toAsciiFallback(input: string): string {
-  return input.replace(/[^\x20-\x7E]/g, "").trim();
-}
-
-const cjkFontCache = new Map<string, ArrayBuffer>();
-
-async function fetchCjkFontFromHost(
-  host: string,
-  uniqueChars: string,
-  signal: AbortSignal
-): Promise<ArrayBuffer> {
-  const cssUrl = `${host}/css2?family=Noto+Sans+SC:wght@700&text=${encodeURIComponent(uniqueChars)}`;
-  const cssRes = await fetch(cssUrl, {
-    signal,
-    headers: {
-      // Older Safari UA ensures Google Fonts / mirrors serve a .ttf URL compatible with Satori
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1",
-    },
-  });
-  if (!cssRes.ok) throw new Error(`CSS ${cssRes.status}`);
-  const css = await cssRes.text();
-  const match = css.match(
-    /src:\s*url\(([^)]+)\)\s*format\(['"](?:truetype|opentype)['"]\)/
-  );
-  if (!match?.[1]) throw new Error("No TTF URL");
-  const fontUrl =
-    host.includes("loli.net")
-      ? match[1].replace("fonts.gstatic.com", "gstatic.loli.net")
-      : match[1];
-  const fontRes = await fetch(fontUrl, { signal });
-  if (!fontRes.ok) throw new Error(`Font ${fontRes.status}`);
-  return fontRes.arrayBuffer();
-}
-
-async function loadCjkFont(text: string): Promise<ArrayBuffer | null> {
-  if (!/[^\x00-\x7F]/.test(text)) return null;
-  const uniqueChars = Array.from(new Set(text)).sort().join("").slice(0, 320);
-  const cached = cjkFontCache.get(uniqueChars);
-  if (cached) return cached;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2000);
-  try {
-    const buf = await Promise.any([
-      fetchCjkFontFromHost("https://fonts.googleapis.com", uniqueChars, controller.signal),
-      fetchCjkFontFromHost("https://fonts.loli.net", uniqueChars, controller.signal),
-    ]);
-    if (cjkFontCache.size > 40) {
-      const oldest = cjkFontCache.keys().next().value;
-      if (oldest) cjkFontCache.delete(oldest);
-    }
-    cjkFontCache.set(uniqueChars, buf);
-    return buf;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function fetchImageDataUrl(url?: string): Promise<string | null> {
   if (!url || !/^https:\/\//i.test(url)) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2200);
   try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": "indiehackers-cv-og" },
-    });
+    const { response: res } = await safeFetchPublicUrl(
+      url,
+      {
+        headers: { "User-Agent": "indiehackers-cv-og" },
+        signal: AbortSignal.timeout(2200),
+      },
+      2
+    );
     if (!res.ok) return null;
     const ct = (res.headers.get("content-type") || "").split(";")[0].trim();
     if (!/^image\/(png|jpeg|jpg|gif)$/i.test(ct)) return null;
@@ -81,8 +24,6 @@ async function fetchImageDataUrl(url?: string): Promise<string | null> {
     return `data:${ct};base64,${Buffer.from(buf).toString("base64")}`;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -127,6 +68,37 @@ export async function GET(
   const preferZh = lang === "zh" || isVertical;
 
   const maker = await getMakerByUsername(username);
+  if (maker?.privateMode) {
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#060609",
+            color: "#FAFAFA",
+            fontFamily: "sans-serif",
+          }}
+        >
+          <div style={{ fontSize: "28px", fontWeight: 800, color: "#34D399" }}>
+            indiehackers.cv
+          </div>
+          <div style={{ fontSize: "42px", fontWeight: 800, marginTop: "14px" }}>
+            Private Maker Profile
+          </div>
+        </div>
+      ),
+      {
+        width: isVertical ? 900 : 1200,
+        height: isVertical ? 1200 : 630,
+        headers: { "Cache-Control": "private, no-store" },
+      }
+    );
+  }
 
   const rawName = (maker?.name || username).trim();
   const rawLocation = (maker?.location || "").trim();
@@ -192,7 +164,7 @@ export async function GET(
   const techStack = (maker?.techStack ?? []).slice(0, 6);
 
   const staticZhLabels = preferZh
-    ? "独立开发者名片已验真月营收近一年提交连更天仓库代表作品集持续发布中访问完整交互式名片已上线款"
+    ? "独立开发者名片已验真月营收年化近一年提交连更天仓库代表作品集持续发布中访问完整交互式名片已上线款活跃度技术栈"
     : "";
   const allText = [
     rawName,
@@ -577,7 +549,7 @@ export async function GET(
                 const desc = safeText(rawDesc, "Live product");
                 const shortDesc = desc.length > 34 ? `${desc.slice(0, 32)}...` : desc;
                 const prodBadge =
-                  prod.mrr > 0
+                  showMrr && prod.mrr > 0
                     ? `${formatMrr(prod.mrr)}/mo`
                     : prod.url?.includes("apps.apple.com")
                       ? "App Store"
@@ -720,6 +692,22 @@ export async function GET(
     .map((p) => safeText(p.name, p.name))
     .filter(Boolean);
 
+  const landscapeHeatmapWeeks = buildHeatmapWeeks(
+    maker?.githubStats.days,
+    maker?.githubStats.heatmap,
+    18
+  );
+  const mrrBars = (() => {
+    const hist = maker?.mrrHistory ?? [];
+    if (hist.length >= 2) {
+      const vals = hist.slice(-6).map((h) => Math.max(0, Number(h.mrr || 0)));
+      const max = Math.max(...vals, 1);
+      return vals.map((v) => Math.max(18, Math.round((v / max) * 100)));
+    }
+    return [28, 42, 55, 68, 82, 100];
+  })();
+  const topProducts = visibleProducts.slice(0, 3);
+
   return new ImageResponse(
     (
       <div
@@ -729,14 +717,15 @@ export async function GET(
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#09090B",
+          backgroundColor: "#06070A",
           color: "#FAFAFA",
-          padding: "52px 56px",
+          padding: "36px 44px 32px",
           fontFamily,
           backgroundImage:
-            "radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.22), transparent 45%), radial-gradient(circle at 15% 85%, rgba(6, 182, 212, 0.14), transparent 45%)",
+            "radial-gradient(circle at 86% 12%, rgba(16, 185, 129, 0.22), transparent 42%), radial-gradient(circle at 12% 88%, rgba(6, 182, 212, 0.14), transparent 44%)",
         }}
       >
+        {/* Top Bar */}
         <div
           style={{
             display: "flex",
@@ -749,23 +738,23 @@ export async function GET(
               display: "flex",
               alignItems: "center",
               gap: "12px",
-              fontSize: "24px",
+              fontSize: "21px",
               fontWeight: 700,
               color: "#E4E4E7",
             }}
           >
             <div
               style={{
-                width: "36px",
-                height: "36px",
-                borderRadius: "10px",
+                width: "34px",
+                height: "34px",
+                borderRadius: "9px",
                 backgroundColor: "#10B981",
-                color: "#09090B",
+                color: "#06070A",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: 800,
-                fontSize: "18px",
+                fontSize: "16px",
               }}
             >
               {">_"}
@@ -773,230 +762,461 @@ export async function GET(
             <div style={{ display: "flex", alignItems: "center" }}>
               <span>indiehackers</span>
               <span style={{ color: "#10B981" }}>.cv</span>
-              <span>{`/${username}`}</span>
+              <span style={{ color: "#A1A1AA" }}>{`/${username}`}</span>
             </div>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              padding: "8px 18px",
-              borderRadius: "999px",
-              border: "1px solid rgba(16, 185, 129, 0.4)",
-              backgroundColor: "rgba(16, 185, 129, 0.12)",
-              color: "#34D399",
-              fontSize: "18px",
-              fontWeight: 600,
-            }}
-          >
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            {location && (
+              <div
+                style={{
+                  display: "flex",
+                  padding: "6px 14px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  backgroundColor: "rgba(255,255,255,0.04)",
+                  color: "#A1A1AA",
+                  fontSize: "14px",
+                }}
+              >
+                {location.slice(0, 24)}
+              </div>
+            )}
             <div
               style={{
-                width: "10px",
-                height: "10px",
-                borderRadius: "999px",
-                backgroundColor: "#34D399",
                 display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "6px 16px",
+                borderRadius: "999px",
+                border: "1px solid rgba(16, 185, 129, 0.4)",
+                backgroundColor: "rgba(16, 185, 129, 0.12)",
+                color: "#34D399",
+                fontSize: "15px",
+                fontWeight: 700,
               }}
-            />
-            <span>{verified ? "Stripe Verified" : "Proof-of-Work CV"}</span>
+            >
+              <div
+                style={{
+                  width: "8px",
+                  height: "8px",
+                  borderRadius: "999px",
+                  backgroundColor: "#34D399",
+                  display: "flex",
+                }}
+              />
+              <span>
+                {verified
+                  ? preferZh
+                    ? "收入已验真"
+                    : "Revenue Verified"
+                  : "Proof-of-Work CV"}
+              </span>
+            </div>
           </div>
         </div>
 
+        {/* Middle Bento Row */}
         <div
           style={{
             display: "flex",
-            gap: "28px",
+            gap: "20px",
             alignItems: "stretch",
-            marginTop: "24px",
-            marginBottom: "24px",
+            marginTop: "18px",
+            marginBottom: "18px",
+            flex: 1,
           }}
         >
+          {/* Left Identity Bento Card */}
           <div
             style={{
-              flex: 1.35,
+              flex: 1.22,
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
-              padding: "32px",
+              padding: "26px 28px",
               borderRadius: "24px",
-              backgroundColor: "#141418",
+              backgroundColor: "rgba(20, 20, 26, 0.92)",
               border: "1px solid rgba(255,255,255,0.1)",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-              {avatarDataUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarDataUrl}
-                  alt={name}
-                  width={72}
-                  height={72}
-                  style={{
-                    width: "72px",
-                    height: "72px",
-                    borderRadius: "20px",
-                    objectFit: "cover",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: "72px",
-                    height: "72px",
-                    borderRadius: "20px",
-                    background: "linear-gradient(135deg, #10B981, #0EA5E9)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "28px",
-                    fontWeight: 800,
-                    color: "#FFFFFF",
-                  }}
-                >
-                  {initials}
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+                {avatarDataUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarDataUrl}
+                    alt={name}
+                    width={68}
+                    height={68}
+                    style={{
+                      width: "68px",
+                      height: "68px",
+                      borderRadius: "18px",
+                      objectFit: "cover",
+                      border: "1px solid rgba(255,255,255,0.12)",
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: "68px",
+                      height: "68px",
+                      borderRadius: "18px",
+                      background: "linear-gradient(135deg, #10B981, #0EA5E9)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "26px",
+                      fontWeight: 800,
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    {initials}
+                  </div>
+                )}
+                <div style={{ display: "flex", flexDirection: "column" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      fontSize: "36px",
+                      fontWeight: 800,
+                      lineHeight: 1.08,
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    {name}
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      marginTop: "6px",
+                    }}
+                  >
+                    <span style={{ fontSize: "17px", color: "#34D399" }}>
+                      {`@${username}`}
+                    </span>
+                    {platformBadges.slice(0, 2).map((b) => (
+                      <span
+                        key={b.label}
+                        style={{
+                          padding: "2px 9px",
+                          borderRadius: "999px",
+                          backgroundColor: "rgba(255,255,255,0.06)",
+                          border: "1px solid rgba(255,255,255,0.1)",
+                          fontSize: "12px",
+                          color: b.color,
+                        }}
+                      >
+                        {safeText(b.label, b.label)}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              )}
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: "20px",
+                  lineHeight: 1.45,
+                  color: "#D4D4D8",
+                  marginTop: "18px",
+                }}
+              >
+                {truncatedTagline}
+              </div>
+            </div>
+
+            {/* Tech stack pills */}
+            {techStack.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "16px" }}>
+                {techStack.slice(0, 5).map((tech) => (
+                  <div
+                    key={tech}
+                    style={{
+                      display: "flex",
+                      padding: "5px 12px",
+                      borderRadius: "9px",
+                      backgroundColor: "rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.09)",
+                      fontSize: "13px",
+                      color: "#A1A1AA",
+                    }}
+                  >
+                    {safeText(tech, tech)}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right Bento Stack: Revenue Card + GitHub Heatmap Card */}
+          <div
+            style={{
+              flex: 0.95,
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
+            }}
+          >
+            {/* Card A: Revenue / Shipped Metric + Trend Bars */}
+            <div
+              style={{
+                flex: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "22px 24px",
+                borderRadius: "22px",
+                backgroundColor: "#0B1914",
+                border: "1px solid rgba(16, 185, 129, 0.35)",
+              }}
+            >
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div
                   style={{
                     display: "flex",
-                    fontSize: "40px",
+                    fontSize: "13px",
+                    letterSpacing: "0.08em",
+                    color: "#34D399",
                     fontWeight: 700,
-                    lineHeight: 1.1,
                   }}
                 >
-                  {name}
+                  {showMrr
+                    ? verified
+                      ? preferZh
+                        ? "已验真月营收 (MRR)"
+                        : "VERIFIED MRR"
+                      : preferZh
+                        ? "月营收 (MRR)"
+                        : "MONTHLY REVENUE"
+                    : "PROOF OF WORK"}
                 </div>
                 <div
                   style={{
                     display: "flex",
-                    fontSize: "19px",
-                    color: "#A1A1AA",
+                    alignItems: "baseline",
+                    gap: "6px",
                     marginTop: "6px",
                   }}
                 >
-                  {`@${username}`}
+                  <span
+                    style={{
+                      fontSize: "50px",
+                      fontWeight: 900,
+                      color: "#FFFFFF",
+                      lineHeight: 1,
+                    }}
+                  >
+                    {showMrr
+                      ? formatMrr(mrr)
+                      : `${totalShippedCount || productNames.length || 0}`}
+                  </span>
+                  <span style={{ fontSize: "19px", color: "#A1A1AA" }}>
+                    {showMrr ? "/mo" : "shipped"}
+                  </span>
                 </div>
+                <div
+                  style={{
+                    display: "flex",
+                    fontSize: "13px",
+                    color: "#6EE7B7",
+                    marginTop: "6px",
+                  }}
+                >
+                  {showMrr
+                    ? `ARR ${formatMrr(mrr * 12)} · ${totalShippedCount} ${preferZh ? "款作品" : "products"}`
+                    : preferZh
+                      ? "持续发布中 · Build in Public"
+                      : "Shipping live · Build in Public"}
+                </div>
+              </div>
+
+              {/* Mini Growth Bars */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "flex-end",
+                  gap: "6px",
+                  height: "76px",
+                  paddingBottom: "4px",
+                }}
+              >
+                {mrrBars.map((pct, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      width: "12px",
+                      height: `${Math.max(16, Math.round((pct / 100) * 68))}px`,
+                      borderRadius: "4px",
+                      backgroundColor:
+                        idx === mrrBars.length - 1
+                          ? "#34D399"
+                          : "rgba(52, 211, 153, 0.35)",
+                    }}
+                  />
+                ))}
               </div>
             </div>
 
+            {/* Card B: Real GitHub 18-Week Heatmap */}
             <div
               style={{
                 display: "flex",
-                fontSize: "22px",
-                lineHeight: 1.45,
-                color: "#D4D4D8",
-                marginTop: "24px",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                padding: "16px 22px",
+                borderRadius: "22px",
+                backgroundColor: "rgba(20, 20, 26, 0.92)",
+                border: "1px solid rgba(255,255,255,0.1)",
               }}
             >
-              {truncatedTagline}
-            </div>
-          </div>
-
-          <div
-            style={{
-              flex: 0.9,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              padding: "32px",
-              borderRadius: "24px",
-              backgroundColor: "#0E1C17",
-              border: "1px solid rgba(16, 185, 129, 0.35)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                fontSize: "16px",
-                letterSpacing: "0.08em",
-                color: "#34D399",
-                fontWeight: 700,
-              }}
-            >
-              {showMrr
-                ? verified
-                  ? "VERIFIED REVENUE"
-                  : "MONTHLY REVENUE"
-                : "PROOF OF WORK"}
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "baseline",
-                gap: "8px",
-                marginTop: "12px",
-              }}
-            >
-              <span
+              <div
                 style={{
-                  fontSize: "64px",
-                  fontWeight: 800,
-                  color: "#FFFFFF",
-                  lineHeight: 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: "10px",
                 }}
               >
-                {showMrr
-                  ? formatMrr(mrr)
-                  : `${totalShippedCount || productNames.length || 0}`}
-              </span>
-              <span style={{ fontSize: "24px", color: "#A1A1AA" }}>
-                {showMrr ? "/mo" : "shipped"}
-              </span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                fontSize: "18px",
-                color: "#A1A1AA",
-                marginTop: "18px",
-              }}
-            >
-              {showGithub && commits > 0
-                ? `${commits.toLocaleString("en-US")} GitHub commits (1y)`
-                : platformBadges
-                    .slice(0, 2)
-                    .map((b) => safeText(b.label, b.label))
-                    .join(" · ") || "Shipping live"}
+                <span
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    color: "#A1A1AA",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  {preferZh ? "代码交付热力图" : "SHIPPING HEATMAP"}
+                </span>
+                <span style={{ fontSize: "13px", color: "#34D399", fontWeight: 700 }}>
+                  {commits > 0
+                    ? `${commits.toLocaleString("en-US")} commits`
+                    : `${publicRepos} repos`}
+                  {totalStars > 0 ? ` · ${totalStars.toLocaleString("en-US")} stars` : ""}
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: "5px", justifyContent: "space-between" }}>
+                {landscapeHeatmapWeeks.map((week, wi) => (
+                  <div
+                    key={wi}
+                    style={{ display: "flex", flexDirection: "column", gap: "4px" }}
+                  >
+                    {week.map((lvl, di) => (
+                      <div
+                        key={di}
+                        style={{
+                          width: "12px",
+                          height: "12px",
+                          borderRadius: "3px",
+                          backgroundColor: HEATMAP_COLORS[lvl] || HEATMAP_COLORS[0],
+                        }}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
+        {/* Bottom Shipped Products Bento Strip */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: "12px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            {productNames.length > 0 ? (
-              productNames.map((prod) => (
-                <div
-                  key={prod}
-                  style={{
-                    display: "flex",
-                    padding: "8px 16px",
-                    borderRadius: "12px",
-                    backgroundColor: "rgba(255,255,255,0.06)",
-                    border: "1px solid rgba(255,255,255,0.12)",
-                    fontSize: "18px",
-                    color: "#E4E4E7",
-                  }}
-                >
-                  {prod}
-                </div>
-              ))
+          <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1 }}>
+            {topProducts.length > 0 ? (
+              topProducts.map((prod, idx) => {
+                const iconUrl = productIconUrls[idx];
+                const prodName = safeText(prod.name, prod.name).slice(0, 22);
+                const prodMrr =
+                  showMrr && prod.mrr > 0 ? `${formatMrr(prod.mrr)}/mo` : null;
+                return (
+                  <div
+                    key={prod.id || prod.name}
+                    style={{
+                      flex: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                      padding: "12px 16px",
+                      borderRadius: "16px",
+                      backgroundColor: "rgba(255,255,255,0.04)",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      {iconUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={iconUrl}
+                          alt={prodName}
+                          width={28}
+                          height={28}
+                          style={{
+                            width: "28px",
+                            height: "28px",
+                            borderRadius: "7px",
+                            objectFit: "cover",
+                          }}
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            width: "28px",
+                            height: "28px",
+                            borderRadius: "7px",
+                            backgroundColor: "rgba(16, 185, 129, 0.16)",
+                            border: "1px solid rgba(16, 185, 129, 0.35)",
+                            color: "#34D399",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "13px",
+                            fontWeight: 800,
+                          }}
+                        >
+                          {prodName.slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                      <span
+                        style={{
+                          fontSize: "16px",
+                          fontWeight: 700,
+                          color: "#F4F4F5",
+                        }}
+                      >
+                        {prodName}
+                      </span>
+                    </div>
+                    {prodMrr && (
+                      <span
+                        style={{
+                          fontSize: "14px",
+                          fontWeight: 800,
+                          color: "#34D399",
+                        }}
+                      >
+                        {prodMrr}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
             ) : (
-              <div style={{ display: "flex", fontSize: "18px", color: "#71717A" }}>
-                Building & shipping in public
+              <div style={{ display: "flex", fontSize: "16px", color: "#71717A" }}>
+                Building & shipping in public on indiehackers.cv
               </div>
             )}
-          </div>
-          <div style={{ display: "flex", fontSize: "18px", color: "#71717A" }}>
-            indiehackers.cv
           </div>
         </div>
       </div>

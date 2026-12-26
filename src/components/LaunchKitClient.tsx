@@ -33,6 +33,7 @@ import {
 import {
   IndieRoadmapPanel,
   IndieStackPanel,
+  type StackViewKey,
 } from "@/components/IndieToolkitPanels";
 import { useI18n } from "@/lib/i18n/context";
 import { createClient } from "@/lib/supabase/client";
@@ -57,14 +58,10 @@ export function LaunchKitClient({
   isPro = false,
   initialTab = null,
   initialUrl = null,
-  unlocked = null,
-  booked = null,
 }: {
   isPro?: boolean;
   initialTab?: string | null;
   initialUrl?: string | null;
-  unlocked?: string | null;
-  booked?: string | null;
 }) {
   const { locale } = useI18n();
   const isZh = locale === "zh";
@@ -74,6 +71,13 @@ export function LaunchKitClient({
   const [tab, setTab] = useState<LaunchTab>(
     tabParam && validTabs.includes(tabParam) ? tabParam : "roadmap"
   );
+  const [stackInitialView, setStackInitialView] =
+    useState<StackViewKey>("starter");
+
+  const handleSwitchTab = (nextTab: LaunchTab, stackView?: StackViewKey) => {
+    if (stackView) setStackInitialView(stackView);
+    setTab(nextTab);
+  };
   const [liveDirectories, setLiveDirectories] = useState(LAUNCH_DIRECTORIES);
   const [dirStats, setDirStats] = useState<
     Record<string, { approvedCount: number; brokenCount: number; avgDays: number | null }>
@@ -289,10 +293,8 @@ export function LaunchKitClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, initialUrl]);
 
-  // Paid DFY / Launch Kit Checkout state
-  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  // Pro upgrade notice state
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
-  const [dfyEmail, setDfyEmail] = useState("");
 
   // Load tracker state from localStorage once on mount, then debounce cloud sync per productName
   useEffect(() => {
@@ -311,7 +313,6 @@ export function LaunchKitClient({
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         setUserSignedIn(true);
-        if (data.user.email) setDfyEmail(data.user.email);
       }
     });
   }, []);
@@ -487,56 +488,8 @@ export function LaunchKitClient({
     }
   };
 
-  const handleCheckout = async (sku: "launch_kit" | "dfy_submit") => {
-    setCheckoutLoading(sku);
-    setCheckoutNotice(null);
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          plan: sku,
-          email: dfyEmail || undefined,
-          productName,
-          productUrl,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setCheckoutNotice(data.error || "Checkout failed.");
-      } else if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-      } else {
-        setCheckoutNotice(
-          isZh
-            ? `订单接口已就绪（${sku === "dfy_submit" ? "$39 代提交 50+ 导航站" : "$19 Launch Kit 完整包"}）！配置 CREEM_API_KEY 或 STRIPE_SECRET_KEY 后即可跳转真实收款页。`
-            : data.message
-        );
-      }
-    } catch {
-      setCheckoutNotice(isZh ? "网络异常，请稍后重试。" : "Network error.");
-    } finally {
-      setCheckoutLoading(null);
-    }
-  };
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      {(unlocked || booked) && (
-        <div className="mb-6 flex items-center gap-2.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-          <span>
-            {booked === "dfy_submit"
-              ? isZh
-                ? "已收到你的 50+ 导航站代提交订单！我们将在 72 小时内完成提交并把收录与外链报告发至你的邮箱。"
-                : "Your Done-For-You 50+ directory submission order is confirmed! Expect your backlink report within 72h."
-              : isZh
-                ? "Launch Kit Pro 已解锁！所有 AI 首发文案与高清发布素材均可无限生成。"
-                : "Launch Kit Pro unlocked! Enjoy unlimited 6-platform AI launch copy & gallery assets."}
-          </span>
-        </div>
-      )}
-
       {/* Hero */}
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div>
@@ -658,12 +611,14 @@ export function LaunchKitClient({
         <IndieRoadmapPanel
           isZh={isZh}
           productName={productName}
-          onSwitchTab={setTab}
+          onSwitchTab={handleSwitchTab}
         />
       )}
 
       {/* TAB 0.5: Curated Stack, Payments, iOS, AI Cost Control, UI & Skills */}
-      {tab === "stack" && <IndieStackPanel isZh={isZh} />}
+      {tab === "stack" && (
+        <IndieStackPanel isZh={isZh} initialView={stackInitialView} />
+      )}
 
       {/* Shared Product Quick Bar (shown on launch execution tabs) */}
       {(tab === "directories" || tab === "copy") && (

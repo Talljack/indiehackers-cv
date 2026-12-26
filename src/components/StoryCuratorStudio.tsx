@@ -120,15 +120,19 @@ export function StoryCuratorStudio({
     { id: string; email: string; source: string; locale: string; created_at: string }[]
   >([]);
   const [nlSubject, setNlSubject] = useState(
-    "本周精选 2 个高盈利独立项目拆解 · indiehackers.cv"
+    isZh
+      ? "本周精选 2 个高盈利独立项目拆解 · indiehackers.cv"
+      : "2 Profitable Indie Project Teardowns This Week · indiehackers.cv"
   );
   const [nlHeadline, setNlHeadline] = useState(
-    "本周独立开发赚钱项目与冷启动复盘"
+    isZh
+      ? "本周独立开发赚钱项目与冷启动复盘"
+      : "Weekly Profitable Indie Projects & Cold-Start Playbooks"
   );
   const [nlBody, setNlBody] = useState("");
   const [nlCtaUrl, setNlCtaUrl] = useState("https://indiehackers.cv/stories");
   const [nlSending, setNlSending] = useState(false);
-  const [nlNotice, setNlNotice] = useState<string | null>(null);
+  const [nlNotice, setNlNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const loadSubscribers = useCallback(async () => {
     if (!userEmail) return;
@@ -206,15 +210,19 @@ export function StoryCuratorStudio({
   };
 
   const handleToggleStoryPublished = async (id: string, nextPublished: boolean) => {
-    const res = await fetch("/api/admin/stories", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, published: nextPublished }),
-    });
-    if (res.ok) {
-      setDbStories((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, published: nextPublished } : s))
-      );
+    try {
+      const res = await fetch("/api/admin/stories", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, published: nextPublished }),
+      });
+      if (res.ok) {
+        setDbStories((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, published: nextPublished } : s))
+        );
+      }
+    } catch {
+      // non-blocking
     }
   };
 
@@ -222,13 +230,17 @@ export function StoryCuratorStudio({
     if (!window.confirm(isZh ? "确定删除这篇自动采集案例？" : "Delete this story?")) {
       return;
     }
-    const res = await fetch("/api/admin/stories", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    if (res.ok) {
-      setDbStories((prev) => prev.filter((s) => s.id !== id));
+    try {
+      const res = await fetch("/api/admin/stories", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (res.ok) {
+        setDbStories((prev) => prev.filter((s) => s.id !== id));
+      }
+    } catch {
+      // non-blocking
     }
   };
 
@@ -266,22 +278,27 @@ export function StoryCuratorStudio({
       });
       const data = await res.json();
       if (!res.ok) {
-        setNlNotice(data.error || "Send failed.");
+        setNlNotice({ type: "err", text: data.error || "Send failed." });
       } else if (mode === "test") {
-        setNlNotice(
-          isZh
+        setNlNotice({
+          type: "ok",
+          text: isZh
             ? `✅ 测试邮件已发送至 ${data.recipient}（发件人：hello@indiehackers.cv）`
-            : `✅ Test email sent to ${data.recipient} from hello@indiehackers.cv`
-        );
+            : `✅ Test email sent to ${data.recipient} from hello@indiehackers.cv`,
+        });
       } else {
-        setNlNotice(
-          isZh
+        setNlNotice({
+          type: "ok",
+          text: isZh
             ? `🚀 群发完成：成功投递 ${data.sentCount}/${data.totalRecipients} 位订阅者！`
-            : `🚀 Broadcast complete: ${data.sentCount}/${data.totalRecipients} delivered!`
-        );
+            : `🚀 Broadcast complete: ${data.sentCount}/${data.totalRecipients} delivered!`,
+        });
       }
     } catch {
-      setNlNotice(isZh ? "网络异常，发送失败。" : "Network error sending email.");
+      setNlNotice({
+        type: "err",
+        text: isZh ? "网络异常，发送失败。" : "Network error sending email.",
+      });
     } finally {
       setNlSending(false);
     }
@@ -747,21 +764,21 @@ export function StoryCuratorStudio({
             placeholder={
               isZh ? "产品官网 / 采访链接（选填）" : "Product or interview URL (optional)"
             }
-            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none lg:col-span-2"
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base text-zinc-100 placeholder:text-xs placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none sm:text-xs lg:col-span-2"
           />
           <input
             type="text"
             value={makerName}
             onChange={(e) => setMakerName(e.target.value)}
             placeholder={isZh ? "创始人名字（如 Danny Postma）" : "Founder Name"}
-            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 placeholder:text-xs placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
           />
           <input
             type="text"
             value={productName}
             onChange={(e) => setProductName(e.target.value)}
             placeholder={isZh ? "代表产品名（如 HeadshotPro）" : "Product Name"}
-            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 placeholder:text-xs placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
           />
           <input
             type="number"
@@ -769,13 +786,13 @@ export function StoryCuratorStudio({
             value={mrrInput}
             onChange={(e) => setMrrInput(e.target.value)}
             placeholder="MRR ($/mo)"
-            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-emerald-300 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base text-emerald-300 placeholder:text-xs placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as StoryCategory)}
             aria-label="Story category"
-            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
           >
             <option value="solo_millionaire" className="bg-zinc-950">
               {isZh ? "单人年入百万美金" : "Solo $1M+ ARR"}
@@ -804,7 +821,7 @@ export function StoryCuratorStudio({
               ? "粘贴这段项目的背景、X 推文、英文采访摘要或产品亮点（至少 10 个字）..."
               : "Paste raw notes, X thread, or interview excerpt (10+ chars)..."
           }
-          className="mt-3 w-full rounded-2xl border border-white/10 bg-black/50 p-3.5 text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
+          className="mt-3 w-full rounded-2xl border border-white/10 bg-black/50 p-3.5 text-base leading-relaxed text-zinc-100 placeholder:text-xs placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
         />
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -985,14 +1002,14 @@ export function StoryCuratorStudio({
             value={nlSubject}
             onChange={(e) => setNlSubject(e.target.value)}
             placeholder={isZh ? "邮件标题 (Subject)" : "Email Subject"}
-            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none"
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 placeholder:text-xs placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none sm:text-xs"
           />
           <input
             type="text"
             value={nlHeadline}
             onChange={(e) => setNlHeadline(e.target.value)}
             placeholder={isZh ? "正文大标题 (Headline)" : "Headline"}
-            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none"
+            className="h-10 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 placeholder:text-xs placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none sm:text-xs"
           />
         </div>
 
@@ -1005,7 +1022,7 @@ export function StoryCuratorStudio({
               ? "输入本周周刊正文（例如本周拆解的 2 个赚钱项目亮点、MRR 数据与冷启动洞察）..."
               : "Write this week's newsletter body (2 profitable projects, MRR highlights & lessons)..."
           }
-          className="mt-3 w-full rounded-2xl border border-white/10 bg-black/50 p-3.5 text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none"
+          className="mt-3 w-full rounded-2xl border border-white/10 bg-black/50 p-3.5 text-base leading-relaxed text-zinc-100 placeholder:text-xs placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none sm:text-xs"
         />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -1014,7 +1031,7 @@ export function StoryCuratorStudio({
             value={nlCtaUrl}
             onChange={(e) => setNlCtaUrl(e.target.value)}
             placeholder="https://indiehackers.cv/stories"
-            className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-200 focus:border-cyan-500/50 focus:outline-none sm:max-w-xs"
+            className="h-9 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base text-zinc-200 focus:border-cyan-500/50 focus:outline-none sm:max-w-xs sm:text-xs"
           />
 
           <div className="flex items-center gap-2">
@@ -1057,8 +1074,15 @@ export function StoryCuratorStudio({
         </div>
 
         {nlNotice && (
-          <div className="mt-3 rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200">
-            {nlNotice}
+          <div
+            className={cn(
+              "mt-3 rounded-xl border px-3.5 py-2.5 text-xs",
+              nlNotice.type === "err"
+                ? "border-red-500/35 bg-red-500/10 text-red-300"
+                : "border-cyan-500/35 bg-cyan-500/10 text-cyan-200"
+            )}
+          >
+            {nlNotice.text}
           </div>
         )}
       </div>

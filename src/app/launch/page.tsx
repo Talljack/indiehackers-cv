@@ -7,6 +7,14 @@ export const metadata: Metadata = {
   title: "Indie Hacker Toolkit · 6-Stage Roadmap, Global Payments, iOS, AI Cost Control & Skills",
   description:
     "All-in-one indie hacker toolkit from Lv.1 beginner to Lv.6 veteran: 6-stage interactive roadmap, Stripe/Creem/Paddle/RevenueCat comparison, iOS indie playbook, AI API cost control, UI libraries, Agent Skills, and 60+ launch directories.",
+  alternates: {
+    canonical: "/launch",
+    languages: {
+      en: "/launch",
+      "zh-CN": "/launch?lang=zh",
+      "x-default": "/launch",
+    },
+  },
 };
 
 export default async function LaunchKitPage({
@@ -27,8 +35,6 @@ export default async function LaunchKitPage({
       isPro={isPro}
       initialTab={pick(params.tab)}
       initialUrl={pick(params.url)}
-      unlocked={pick(params.unlocked)}
-      booked={pick(params.booked)}
     />
   );
 }

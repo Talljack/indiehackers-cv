@@ -4,7 +4,6 @@ import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "r
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  Archive,
   BadgeCheck,
   BarChart3,
   Check,
@@ -19,10 +18,8 @@ import {
   GitCommitHorizontal,
   Globe,
   Image as ImageIcon,
-  Inbox,
   Loader2,
   Lock,
-  Mail,
   MousePointerClick,
   Plus,
   Save,
@@ -30,7 +27,6 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
-  Tag,
   Trash2,
   Upload,
   UserCog,
@@ -95,8 +91,6 @@ function createDefaultProfile(username: string): MakerProfile {
     mrrHistory: [],
     mrrHistoryIsReal: false,
     githubHeatmapIsReal: false,
-    waitlistEnabled: true,
-    waitlistHeadline: "Join the early-access waitlist for my upcoming MVP",
     xHandle: clean,
     githubHandle: clean,
     website: "",
@@ -241,11 +235,15 @@ export function DashboardClient() {
     "first_dollar" | "mrr_milestone" | "new_launch" | "graveyard_lesson"
   >("mrr_milestone");
   const [milestoneMetric, setMilestoneMetric] = useState("$1,200/mo");
-  const [milestoneHeadline, setMilestoneHeadline] = useState(
-    "Crossed a new monthly recurring revenue milestone!"
+  const [milestoneHeadline, setMilestoneHeadline] = useState(() =>
+    isZh
+      ? "月经常性收入（MRR）突破新里程碑！"
+      : "Crossed a new monthly recurring revenue milestone!"
   );
-  const [milestoneSubtext, setMilestoneSubtext] = useState(
-    "Building in public, shipping focused micro-SaaS tools every week."
+  const [milestoneSubtext, setMilestoneSubtext] = useState(() =>
+    isZh
+      ? "持续公开构建，每周稳定迭代解决真实痛点的独立产品。"
+      : "Building in public, shipping focused micro-SaaS tools every week."
   );
   const [generatingPosts, setGeneratingPosts] = useState(false);
   const [generatedPosts, setGeneratedPosts] = useState<{
@@ -275,7 +273,6 @@ export function DashboardClient() {
     text: string;
   } | null>(null);
 
-  const [saveStripeAutoSync, setSaveStripeAutoSync] = useState(false);
   const [shipModeEnabled, setShipModeEnabled] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
   const [activePlatforms, setActivePlatforms] = useState<MakerPlatform[]>([
@@ -291,97 +288,12 @@ export function DashboardClient() {
   const [showSecondaryLang, setShowSecondaryLang] = useState(false);
   const [showRevenueVerify, setShowRevenueVerify] = useState(false);
   const savingProfileRef = useRef(false);
+  const loadedUsernameRef = useRef<string | null>(null);
   const deferredProfile = useDeferredValue(profile);
-  const [crossPromoEligible, setCrossPromoEligible] = useState(false);
-  const [crossPromoEnabled, setCrossPromoEnabled] = useState(false);
-  const [crossPromoContact, setCrossPromoContact] = useState("");
-  const [crossPromoPartners, setCrossPromoPartners] = useState<
-    { username: string; name: string; url: string; tagline?: string }[]
-  >([]);
-  const [newPartnerName, setNewPartnerName] = useState("");
-  const [newPartnerUrl, setNewPartnerUrl] = useState("");
   const [prefsSaving, setPrefsSaving] = useState(false);
   const [prefsMsg, setPrefsMsg] = useState<string | null>(null);
 
   const isPro = profile.plan === "pro" || profile.plan === "lifetime";
-
-  useEffect(() => {
-    if (!userEmail) return;
-    fetch("/api/profile/preferences")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        setCrossPromoEligible(Boolean(d.crossPromoEligible));
-        if (d.preferences) {
-          setShipModeEnabled(Boolean(d.preferences.shipModeEnabled));
-          setPrivateMode(Boolean(d.preferences.privateMode));
-          if (Array.isArray(d.preferences.activePlatforms)) {
-            setActivePlatforms(d.preferences.activePlatforms as MakerPlatform[]);
-          } else {
-            const inferred: MakerPlatform[] = [];
-            if (profile.xHandle) inferred.push("x");
-            if (d.preferences.producthuntHandle || profile.producthuntHandle)
-              inferred.push("producthunt");
-            if (d.preferences.linkedinHandle || profile.linkedinHandle)
-              inferred.push("linkedin");
-            if (d.preferences.showGithubHeatmap !== false && profile.githubHandle)
-              inferred.push("github");
-            if (d.preferences.appstoreUrl || profile.appstoreUrl)
-              inferred.push("appstore");
-            if (d.preferences.jikeUrl || profile.jikeUrl)
-              inferred.push("jike");
-            if (d.preferences.xiaohongshuUrl || profile.xiaohongshuUrl)
-              inferred.push("xiaohongshu");
-            if (d.preferences.youtubeUrl || profile.youtubeUrl)
-              inferred.push("youtube");
-            if (inferred.length > 0) setActivePlatforms(inferred);
-          }
-          setShowGithubHeatmap(d.preferences.showGithubHeatmap !== false);
-          setShowLaunchTrophies(d.preferences.showLaunchTrophies !== false);
-          if (
-            d.preferences.linkedinHandle ||
-            d.preferences.producthuntHandle ||
-            d.preferences.appstoreUrl ||
-            d.preferences.jikeUrl ||
-            d.preferences.xiaohongshuUrl ||
-            d.preferences.youtubeUrl
-          ) {
-            setProfile((prev) => ({
-              ...prev,
-              linkedinHandle: d.preferences.linkedinHandle || prev.linkedinHandle,
-              producthuntHandle: d.preferences.producthuntHandle || prev.producthuntHandle,
-              appstoreUrl: d.preferences.appstoreUrl || prev.appstoreUrl,
-              jikeUrl: d.preferences.jikeUrl || prev.jikeUrl,
-              xiaohongshuUrl: d.preferences.xiaohongshuUrl || prev.xiaohongshuUrl,
-              youtubeUrl: d.preferences.youtubeUrl || prev.youtubeUrl,
-            }));
-          }
-          setCrossPromoEnabled(Boolean(d.preferences.crossPromoEnabled));
-          setCrossPromoContact(d.preferences.crossPromoContact || "");
-          if (Array.isArray(d.preferences.crossPromoPartners)) {
-            setCrossPromoPartners(d.preferences.crossPromoPartners);
-          }
-          if (
-            d.preferences.productCovers &&
-            typeof d.preferences.productCovers === "object"
-          ) {
-            const covers = d.preferences.productCovers as Record<string, string>;
-            setProfile((prev) => ({
-              ...prev,
-              products: prev.products.map((p) => {
-                const c =
-                  p.coverImage ||
-                  covers[p.id] ||
-                  (p.slug ? covers[p.slug] : undefined) ||
-                  covers[p.name];
-                return c && /^https:\/\//i.test(c) ? { ...p, coverImage: c } : p;
-              }),
-            }));
-          }
-        }
-      })
-      .catch(() => {});
-  }, [userEmail]);
 
   const handleSaveProfilePreferences = async (patch: {
     shipModeEnabled?: boolean;
@@ -395,15 +307,8 @@ export function DashboardClient() {
     activePlatforms?: MakerPlatform[];
     showGithubHeatmap?: boolean;
     showLaunchTrophies?: boolean;
-    crossPromoEnabled?: boolean;
-    crossPromoContact?: string;
-    crossPromoPartners?: {
-      username: string;
-      name: string;
-      url: string;
-      tagline?: string;
-    }[];
     productCovers?: Record<string, string>;
+    migrateFromUsername?: string;
   }) => {
     setPrefsSaving(true);
     setPrefsMsg(null);
@@ -475,12 +380,24 @@ export function DashboardClient() {
       }
       setUserEmail(data.user.email || data.user.id);
       setAuthChecked(true);
-      // Load existing cloud profile + products if present
-      const { data: row } = await supabase
-        .from("profiles")
-        .select("*, products(*)")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
+      // Load existing cloud profile + products AND preferences concurrently in one atomic snapshot
+      const [{ data: row }, prefsData] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("*, products(*)")
+          .eq("user_id", data.user.id)
+          .maybeSingle(),
+        fetch("/api/profile/preferences")
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+      ]);
+      const prefs = prefsData?.preferences || null;
+      if (prefs) {
+        setShipModeEnabled(Boolean(prefs.shipModeEnabled));
+        setPrivateMode(Boolean(prefs.privateMode));
+        setShowGithubHeatmap(prefs.showGithubHeatmap !== false);
+        setShowLaunchTrophies(prefs.showLaunchTrophies !== false);
+      }
 
       if (row) {
         const cloudProducts: MakerProduct[] = Array.isArray(row.products)
@@ -604,12 +521,50 @@ export function DashboardClient() {
             ? (row.milestones as MakerProfile["milestones"])
             : [],
         };
+        if (prefs) {
+          if (prefs.linkedinHandle) loaded.linkedinHandle = String(prefs.linkedinHandle);
+          if (prefs.producthuntHandle) loaded.producthuntHandle = String(prefs.producthuntHandle);
+          if (prefs.appstoreUrl) loaded.appstoreUrl = String(prefs.appstoreUrl);
+          if (prefs.jikeUrl) loaded.jikeUrl = String(prefs.jikeUrl);
+          if (prefs.xiaohongshuUrl) loaded.xiaohongshuUrl = String(prefs.xiaohongshuUrl);
+          if (prefs.youtubeUrl) loaded.youtubeUrl = String(prefs.youtubeUrl);
+          if (prefs.productCovers && typeof prefs.productCovers === "object") {
+            const covers = prefs.productCovers as Record<string, string>;
+            loaded.products = loaded.products.map((p) => {
+              const c =
+                p.coverImage ||
+                covers[p.id] ||
+                (p.slug ? covers[p.slug] : undefined) ||
+                covers[p.name];
+              return c && /^https:\/\//i.test(c) ? { ...p, coverImage: c } : p;
+            });
+          }
+          if (Array.isArray(prefs.activePlatforms)) {
+            setActivePlatforms(prefs.activePlatforms as MakerPlatform[]);
+          } else {
+            const inferred: MakerPlatform[] = [];
+            if (loaded.xHandle) inferred.push("x");
+            if (loaded.producthuntHandle) inferred.push("producthunt");
+            if (loaded.linkedinHandle) inferred.push("linkedin");
+            if (prefs.showGithubHeatmap !== false && loaded.githubHandle)
+              inferred.push("github");
+            if (loaded.appstoreUrl) inferred.push("appstore");
+            if (loaded.jikeUrl) inferred.push("jike");
+            if (loaded.xiaohongshuUrl) inferred.push("xiaohongshu");
+            if (loaded.youtubeUrl) inferred.push("youtube");
+            if (inferred.length > 0) setActivePlatforms(inferred);
+          }
+        }
+        loadedUsernameRef.current = loaded.username;
         setProfile(loaded);
         setSavedSnapshot(JSON.stringify(loaded));
         setStackInput(loaded.techStack.join(", "));
         setGithubInput(loaded.githubHandle || "");
         setImportGithubHandle(loaded.githubHandle || "");
       } else {
+        if (prefs && Array.isArray(prefs.activePlatforms)) {
+          setActivePlatforms(prefs.activePlatforms as MakerPlatform[]);
+        }
         // Auto-prefill brand-new users from Google / GitHub OAuth metadata
         const meta = (data.user.user_metadata || {}) as Record<string, unknown>;
         const metaName =
@@ -796,21 +751,11 @@ export function DashboardClient() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty]);
 
-  const ogCardUrl = useMemo(() => {
-    const params = new URLSearchParams({
-      name: profile.name,
-      mrr: String(profile.totalMrr),
-      commits: String(profile.githubStats.contributionsLastYear),
-      tagline: profile.tagline.en,
-      verified: String(profile.revenueSource !== "public_reported"),
-      products: profile.products
-        .filter((p) => !p.hidden)
-        .slice(0, 4)
-        .map((p) => p.name)
-        .join(","),
-    });
-    return `/api/og/${encodeURIComponent(profile.username || "maker")}?${params.toString()}`;
-  }, [profile]);
+  const ogCardUrl = useMemo(
+    () =>
+      `/api/og/${encodeURIComponent(profile.username || "maker")}?lang=${isZh ? "zh" : "en"}`,
+    [profile.username, isZh]
+  );
 
   const handleAiPolish = async () => {
     setAiPolishing(true);
@@ -840,7 +785,11 @@ export function DashboardClient() {
           tagline: { en: data.taglineEn, zh: data.taglineZh },
           bio: { en: data.bioEn, zh: data.bioZh },
         }));
-        setAiNotice("✨ DeepSeek AI 已为你润色中英双语 Tagline 与 Bio！");
+        setAiNotice(
+          isZh
+            ? "✨ DeepSeek AI 已为你润色中英双语 Tagline 与 Bio！"
+            : "✨ Polished bilingual Tagline & Bio with AI!"
+        );
       }
     } catch {
       setAiNotice("Network error calling AI polish.");
@@ -1100,7 +1049,8 @@ export function DashboardClient() {
               productCovers[p.name] = cover;
             }
           }
-          void handleSaveProfilePreferences({
+          const previousUsername = loadedUsernameRef.current;
+          await handleSaveProfilePreferences({
             linkedinHandle: (updated.linkedinHandle || "").trim(),
             producthuntHandle: (updated.producthuntHandle || "").trim(),
             appstoreUrl: (updated.appstoreUrl || "").trim(),
@@ -1109,7 +1059,11 @@ export function DashboardClient() {
             youtubeUrl: (updated.youtubeUrl || "").trim(),
             activePlatforms,
             productCovers,
+            ...(previousUsername && previousUsername !== updated.username
+              ? { migrateFromUsername: previousUsername }
+              : {}),
           });
+          loadedUsernameRef.current = updated.username;
           setProfile(syncedProfile);
           setSavedSnapshot(JSON.stringify(syncedProfile));
           savingProfileRef.current = false;
@@ -1180,6 +1134,14 @@ export function DashboardClient() {
         // Fresh/demo profile → take everything from GitHub.
         // Published profile → never wipe the maker's own copy, products or milestones.
         const isFresh = savedSnapshot === null;
+        const mergedStack =
+          Array.isArray(imp.techStack) && imp.techStack.length > 0
+            ? isFresh
+              ? (imp.techStack as string[])
+              : Array.from(
+                  new Set([...profile.techStack, ...(imp.techStack as string[])])
+                )
+            : profile.techStack;
         setProfile((prev) => {
           const impProducts: MakerProduct[] = Array.isArray(imp.products)
             ? imp.products
@@ -1202,12 +1164,7 @@ export function DashboardClient() {
                 : prev.xHandle || imp.xHandle,
             website: prev.website || imp.website,
             totalMrr: isFresh ? 0 : prev.totalMrr,
-            techStack:
-              Array.isArray(imp.techStack) && imp.techStack.length > 0
-                ? isFresh
-                  ? imp.techStack
-                  : Array.from(new Set([...prev.techStack, ...imp.techStack]))
-                : prev.techStack,
+            techStack: mergedStack,
             githubStats: {
               ...prev.githubStats,
               ...imp.githubStats,
@@ -1223,9 +1180,7 @@ export function DashboardClient() {
                 : prev.milestones,
           };
         });
-        if (Array.isArray(imp.techStack)) {
-          setStackInput(imp.techStack.join(", "));
-        }
+        setStackInput(mergedStack.join(", "));
         const resolvedGh = imp.githubHandle || handle;
         setGithubInput(resolvedGh);
 
@@ -1370,9 +1325,6 @@ export function DashboardClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           apiKey: stripeKey,
-          ...(stripeProvider === "stripe"
-            ? { saveForAutoSync: isPro && saveStripeAutoSync }
-            : {}),
         }),
       });
       const data = await res.json();
@@ -1512,6 +1464,19 @@ export function DashboardClient() {
         p.name.trim().toLowerCase() === item.name.trim().toLowerCase()
     );
 
+  const withRecomputedPublicMrr = (
+    prev: MakerProfile,
+    nextProducts: MakerProduct[]
+  ): MakerProfile => {
+    if (prev.revenueSource !== "public_reported") {
+      return { ...prev, products: nextProducts };
+    }
+    const nextTotal = nextProducts
+      .filter((p) => p.status === "active" && !p.hidden)
+      .reduce((acc, p) => acc + (Number(p.mrr) || 0), 0);
+    return { ...prev, products: nextProducts, totalMrr: nextTotal };
+  };
+
   /** Merge imported products: prepend new ones, backfill real icons on existing ones. */
   const mergeImportedProducts = (incoming: MakerProduct[]) => {
     const next = [...profile.products];
@@ -1531,7 +1496,7 @@ export function DashboardClient() {
         added += 1;
       }
     }
-    setProfile((prev) => ({ ...prev, products: [...toPrepend, ...next] }));
+    setProfile((prev) => withRecomputedPublicMrr(prev, [...toPrepend, ...next]));
     return { added, refreshed };
   };
 
@@ -1641,7 +1606,7 @@ export function DashboardClient() {
   const addProduct = () => {
     const newProd: MakerProduct = {
       id: `prod-${Date.now()}`,
-      name: "New Product",
+      name: isZh ? "新产品" : "New Product",
       tagline: { en: "What problem does it solve?", zh: "它解决了什么痛点？" },
       url: "https://",
       icon: "✨",
@@ -1651,21 +1616,27 @@ export function DashboardClient() {
       launchedYear: new Date().getFullYear(),
       techStack: ["Next.js"],
     };
-    setProfile((prev) => ({ ...prev, products: [...prev.products, newProd] }));
+    setProfile((prev) =>
+      withRecomputedPublicMrr(prev, [...prev.products, newProd])
+    );
   };
 
   const updateProduct = (id: string, patch: Partial<MakerProduct>) => {
-    setProfile((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    }));
+    setProfile((prev) =>
+      withRecomputedPublicMrr(
+        prev,
+        prev.products.map((p) => (p.id === id ? { ...p, ...patch } : p))
+      )
+    );
   };
 
   const removeProduct = (id: string) => {
-    setProfile((prev) => ({
-      ...prev,
-      products: prev.products.filter((p) => p.id !== id),
-    }));
+    setProfile((prev) =>
+      withRecomputedPublicMrr(
+        prev,
+        prev.products.filter((p) => p.id !== id)
+      )
+    );
   };
 
   const markShared = () => {
@@ -1863,7 +1834,7 @@ export function DashboardClient() {
   const onboardingDone = onboardingSteps.filter((s) => s.done).length;
 
   const inputClass =
-    "mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none";
+    "mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none sm:text-sm";
 
   // Strict Auth Gate (Scheme A): unauthenticated visitors see a centered sign-in modal, never the editable studio
   if (supabaseReady && !authChecked) {
@@ -2513,8 +2484,8 @@ export function DashboardClient() {
                     </div>
                     <p className="mt-1 text-[11px] text-zinc-400">
                       {isZh
-                        ? "下载一份 JSON，包含资料、产品、收件箱、访客记录、战报与订单。"
-                        : "Download a JSON file with your profile, products, inbox, analytics, digests and orders."}
+                        ? "下载一份 JSON，包含个人资料、全部产品、偏好设置、访客记录与订单。"
+                        : "Download a JSON file with your profile, products, preferences, analytics and orders."}
                     </p>
                   </div>
                   <a
@@ -2533,8 +2504,8 @@ export function DashboardClient() {
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                   {isZh
-                    ? `永久删除你的公开 CV（indiehackers.cv/${profile.username}）、全部产品、收件箱、访客记录、头像和登录账号，无法恢复。已付款订单记录会按财务合规要求匿名保留。`
-                    : `Permanently deletes your public CV (indiehackers.cv/${profile.username}), products, inbox, analytics, avatar and login. This cannot be undone. Paid order records are kept anonymized for accounting.`}
+                    ? `永久删除你的公开 CV（indiehackers.cv/${profile.username}）、全部产品、访客记录、头像和登录账号，无法恢复。已付款订单记录会按财务合规要求匿名保留。`
+                    : `Permanently deletes your public CV (indiehackers.cv/${profile.username}), products, analytics, avatar and login. This cannot be undone. Paid order records are kept anonymized for accounting.`}
                 </p>
                 <label className="mt-3 block text-[11px] text-zinc-400">
                   {isZh ? "输入 " : "Type "}
@@ -3285,7 +3256,17 @@ export function DashboardClient() {
             <input
               type="text"
               value={stackInput}
-              onChange={(e) => setStackInput(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setStackInput(val);
+                setProfile((prev) => ({
+                  ...prev,
+                  techStack: val
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                }));
+              }}
               placeholder="Next.js, Supabase, Stripe, Product Design, SEO"
               className={cn(inputClass, "font-mono")}
             />
@@ -3459,7 +3440,7 @@ export function DashboardClient() {
             <label className="block text-xs font-semibold text-zinc-400">
               {dict.dashboard.themeLabel}
             </label>
-            <div className="mt-2 grid grid-cols-3 gap-3">
+            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {(
                 [
                   [
@@ -3811,7 +3792,7 @@ export function DashboardClient() {
               <div className="grid gap-3 sm:grid-cols-12">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-zinc-500">
-                    Icon (URL / Emoji)
+                    {isZh ? "图标 (URL / Emoji)" : "Icon (URL / Emoji)"}
                   </label>
                   <div className="mt-1 flex items-center gap-2">
                     <ProductIcon
@@ -3831,7 +3812,7 @@ export function DashboardClient() {
                       className={cn(
                         "h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/50 px-2.5 text-zinc-200",
                         /^https?:\/\/|^\//.test(product.icon || "")
-                          ? "font-mono text-[10px]"
+                          ? "font-mono text-base sm:text-[10px]"
                           : "text-center text-base"
                       )}
                     />
@@ -3839,7 +3820,7 @@ export function DashboardClient() {
                 </div>
                 <div className="sm:col-span-3">
                   <label className="block text-[11px] font-semibold text-zinc-500">
-                    Product Name
+                    {isZh ? "产品名称" : "Product Name"}
                   </label>
                   <input
                     type="text"
@@ -3847,12 +3828,12 @@ export function DashboardClient() {
                     onChange={(e) =>
                       updateProduct(product.id, { name: e.target.value })
                     }
-                    className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-sm font-semibold text-white"
+                    className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-base font-semibold text-white sm:text-sm"
                   />
                 </div>
                 <div className="sm:col-span-3">
                   <label className="block text-[11px] font-semibold text-zinc-500">
-                    Status
+                    {isZh ? "当前状态" : "Status"}
                   </label>
                   <select
                     value={product.status}
@@ -3861,24 +3842,28 @@ export function DashboardClient() {
                         status: e.target.value as ProductStatus,
                       })
                     }
-                    className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-sm text-zinc-100"
+                    className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 sm:text-sm"
                   >
                     <option value="active" className="bg-zinc-950">
-                      Active
+                      {isZh ? "运营中 (Active)" : "Active"}
                     </option>
                     <option value="acquired" className="bg-zinc-950">
-                      Acquired / Exit
+                      {isZh ? "已出售 (Acquired)" : "Acquired / Exit"}
                     </option>
                     <option value="graveyard" className="bg-zinc-950">
-                      Graveyard
+                      {isZh ? "已关停 (Graveyard)" : "Graveyard"}
                     </option>
                   </select>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-zinc-500">
                     {product.status === "acquired"
-                      ? "Exit Price"
-                      : "MRR ($/mo)"}
+                      ? isZh
+                        ? "出售金额"
+                        : "Exit Price"
+                      : isZh
+                        ? "月收入 ($/月)"
+                        : "MRR ($/mo)"}
                   </label>
                   {product.status === "acquired" ? (
                     <input
@@ -3888,7 +3873,7 @@ export function DashboardClient() {
                         updateProduct(product.id, { exitPrice: e.target.value })
                       }
                       placeholder="$50k"
-                      className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-sm text-emerald-300"
+                      className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base text-emerald-300 sm:text-sm"
                     />
                   ) : (
                     <input
@@ -3900,19 +3885,19 @@ export function DashboardClient() {
                           mrr: Number(e.target.value) || 0,
                         })
                       }
-                      className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-sm text-emerald-300"
+                      className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base text-emerald-300 sm:text-sm"
                     />
                   )}
                 </div>
                 <div className="flex items-end justify-end gap-1 sm:col-span-2">
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => moveProduct(product.id, -1)}
                       disabled={productIdx === 0}
                       aria-label={isZh ? "上移" : "Move up"}
                       title={isZh ? "上移" : "Move up"}
-                      className="inline-flex h-[19px] w-7 items-center justify-center rounded-md border border-white/10 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-white/10 disabled:hover:text-zinc-500"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-white/10 disabled:hover:text-zinc-500"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
@@ -3922,7 +3907,7 @@ export function DashboardClient() {
                       disabled={productIdx === profile.products.length - 1}
                       aria-label={isZh ? "下移" : "Move down"}
                       title={isZh ? "下移" : "Move down"}
-                      className="inline-flex h-[19px] w-7 items-center justify-center rounded-md border border-white/10 text-zinc-500 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-white/10 disabled:hover:text-zinc-500"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-white/10 disabled:hover:text-zinc-500"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
@@ -4016,7 +4001,7 @@ export function DashboardClient() {
                       title={isZh ? "5 秒落地页转化诊断" : "Audit this landing page"}
                       className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20"
                     >
-                      <span>{isZh ? "体检" : "Roast"}</span>
+                      <span>{isZh ? "体检" : "Audit"}</span>
                     </Link>
                   )}
                 </div>
@@ -4444,33 +4429,8 @@ export function DashboardClient() {
                             ? "sk_..."
                             : "creem_..."
                 }
-                className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base text-zinc-100 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
               />
-              {stripeProvider === "stripe" && (
-                <label
-                  className={cn(
-                    "flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] text-zinc-300",
-                    isPro ? "cursor-pointer" : "opacity-60"
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    disabled={!isPro}
-                    checked={isPro && saveStripeAutoSync}
-                    onChange={(e) => setSaveStripeAutoSync(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-emerald-400"
-                  />
-                  <span>
-                    {isZh
-                      ? isPro
-                        ? "AES-256 加密托管只读 Key，每周五自动同步最新 MRR 与净增量（Pro）"
-                        : "升级 Pro 可加密托管只读 Key，实现每周五全自动拉取最新 MRR 增量"
-                      : isPro
-                        ? "AES-256 vault read-only key for automatic Friday MRR delta sync (Pro)"
-                        : "Upgrade to Pro for encrypted weekly auto-sync of real MRR deltas"}
-                  </span>
-                </label>
-              )}
               <button
                 type="submit"
                 disabled={stripeLoading || !stripeKey.trim()}
@@ -4641,8 +4601,8 @@ export function DashboardClient() {
                 <BarChart3 className="h-5 w-5 text-emerald-400" />
                 <h2 className="text-base font-bold text-white">
                   {isZh
-                    ? `近 7 天主页访客与产品转化 (/${profile.username})`
-                    : `7-Day Profile Analytics (/${profile.username})`}
+                    ? `近 ${analytics?.daily?.length === 30 ? 30 : 7} 天主页访客与产品转化 (/${profile.username})`
+                    : `${analytics?.daily?.length === 30 ? 30 : 7}-Day Profile Analytics (/${profile.username})`}
                 </h2>
               </div>
               <p className="mt-1 text-xs text-zinc-400">
@@ -4673,7 +4633,14 @@ export function DashboardClient() {
               <div className="grid gap-4 sm:grid-cols-4">
                 {[
                   {
-                    label: isZh ? "7 天浏览量" : "7d Views",
+                    label:
+                      analytics?.daily?.length === 30
+                        ? isZh
+                          ? "30 天浏览量"
+                          : "30d Views"
+                        : isZh
+                          ? "7 天浏览量"
+                          : "7d Views",
                     value: String(analytics?.views7d ?? 0),
                     icon: Eye,
                     accent: "text-emerald-400",
@@ -4722,44 +4689,51 @@ export function DashboardClient() {
                     <div className="flex items-center gap-3 font-mono text-[10px] text-zinc-400">
                       <span className="inline-flex items-center gap-1">
                         <span className="h-2 w-2 rounded-sm bg-emerald-400" />
-                        Views
+                        {isZh ? "浏览" : "Views"}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <span className="h-2 w-2 rounded-sm bg-cyan-400" />
-                        Clicks
+                        {isZh ? "点击" : "Clicks"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="mt-5 grid h-36 grid-cols-7 items-end gap-2">
-                    {(analytics?.daily ?? []).map((day) => {
+                  <div className="mt-5 flex h-36 items-end justify-between gap-1">
+                    {(analytics?.daily ?? []).map((day, idx, arr) => {
                       const maxVal = Math.max(
                         1,
-                        ...(analytics?.daily ?? []).map((d) =>
-                          Math.max(d.views, d.clicks)
-                        )
+                        ...arr.map((d) => Math.max(d.views, d.clicks))
                       );
                       const vPct = Math.round((day.views / maxVal) * 100);
                       const cPct = Math.round((day.clicks / maxVal) * 100);
+                      const dense = arr.length > 10;
+                      const showLabel =
+                        !dense || idx === 0 || idx === arr.length - 1 || idx % 5 === 0;
                       return (
                         <div
                           key={day.date}
-                          className="flex h-full flex-col items-center justify-end gap-1.5"
+                          className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
                         >
-                          <div className="flex h-24 w-full items-end justify-center gap-1">
+                          <div className="flex h-24 w-full items-end justify-center gap-0.5 sm:gap-1">
                             <div
                               title={`${day.date}: ${day.views} views`}
                               style={{ height: `${Math.max(6, vPct)}%` }}
-                              className="w-3 rounded-t-md bg-emerald-400/85 transition-all"
+                              className={cn(
+                                "rounded-t-md bg-emerald-400/85 transition-all",
+                                dense ? "w-1.5 sm:w-2" : "w-3"
+                              )}
                             />
                             <div
                               title={`${day.date}: ${day.clicks} clicks`}
                               style={{ height: `${Math.max(4, cPct)}%` }}
-                              className="w-3 rounded-t-md bg-cyan-400/85 transition-all"
+                              className={cn(
+                                "rounded-t-md bg-cyan-400/85 transition-all",
+                                dense ? "w-1.5 sm:w-2" : "w-3"
+                              )}
                             />
                           </div>
-                          <span className="font-mono text-[10px] text-zinc-500">
-                            {day.date}
+                          <span className="h-3.5 whitespace-nowrap font-mono text-[9.5px] text-zinc-500">
+                            {showLabel ? day.date : ""}
                           </span>
                         </div>
                       );
@@ -4800,7 +4774,9 @@ export function DashboardClient() {
                 {/* Referrer Traffic Attribution */}
                 <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-6">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    {isZh ? "流量来源归因（近 7 天）" : "Traffic Sources & Referrers (7d)"}
+                    {isZh
+                      ? `流量来源归因（近 ${analytics?.daily?.length === 30 ? 30 : 7} 天）`
+                      : `Traffic Sources & Referrers (${analytics?.daily?.length === 30 ? 30 : 7}d)`}
                   </h3>
                   {analytics && analytics.topReferrers && analytics.topReferrers.length > 0 ? (
                     <div className="mt-4 space-y-2.5">
@@ -4977,7 +4953,7 @@ export function DashboardClient() {
               </span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/api/badge/${encodeURIComponent(profile.username || "maker")}?mrr=${profile.totalMrr}`}
+                src={`/api/badge/${encodeURIComponent(profile.username || "maker")}`}
                 alt="Live SVG badge preview"
                 className="h-7"
               />
@@ -4986,8 +4962,8 @@ export function DashboardClient() {
               type="button"
               onClick={async () => {
                 const origin = window.location.origin;
-                const u = profile.username || "maker";
-                const md = `[![${profile.name} on indiehackers.cv](${origin}/api/badge/${u}?mrr=${profile.totalMrr})](${origin}/${u})`;
+                const u = encodeURIComponent(profile.username || "maker");
+                const md = `[![${profile.name} on indiehackers.cv](${origin}/api/badge/${u})](${origin}/${u})`;
                 await navigator.clipboard.writeText(md);
                 setCopiedBadge(true);
                 setTimeout(() => setCopiedBadge(false), 1800);
@@ -5050,7 +5026,7 @@ export function DashboardClient() {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 p-4">
               <div
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs shadow-lg",
+                  "inline-flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 text-xs shadow-lg",
                   widgetTheme === "dark"
                     ? "border-white/15 bg-[#0B0B0F] text-zinc-100"
                     : "border-zinc-200 bg-white text-zinc-900"
@@ -5060,13 +5036,22 @@ export function DashboardClient() {
                 <span>
                   Built by <strong>{profile.name}</strong>
                 </span>
-                <span className="opacity-35">·</span>
-                <span className="font-mono font-bold text-emerald-500">
-                  {formatMrr(profile.totalMrr)}/mo
-                </span>
+                {!shipModeEnabled && profile.totalMrr > 0 && (
+                  <>
+                    <span className="opacity-35">·</span>
+                    <span className="font-mono font-bold text-emerald-500">
+                      {formatMrr(profile.totalMrr)}/mo
+                    </span>
+                  </>
+                )}
                 <span className="opacity-35">·</span>
                 <span className="font-mono text-[11px] opacity-70">
-                  {profile.products.length} shipped
+                  {
+                    profile.products.filter(
+                      (p) => !p.hidden && p.status !== "graveyard"
+                    ).length
+                  }{" "}
+                  shipped
                 </span>
                 <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
                   indiehackers.cv
@@ -5078,7 +5063,7 @@ export function DashboardClient() {
                 onClick={async () => {
                   const origin = window.location.origin;
                   const u = encodeURIComponent(profile.username || "maker");
-                  const code = `<script async src="${origin}/api/widget/${u}?theme=${widgetTheme}&position=${widgetPosition}&mrr=${profile.totalMrr}&products=${profile.products.length}&name=${encodeURIComponent(profile.name)}"></script>`;
+                  const code = `<script async src="${origin}/api/widget/${u}?theme=${widgetTheme}&position=${widgetPosition}"></script>`;
                   await navigator.clipboard.writeText(code);
                   setCopiedWidget(true);
                   setTimeout(() => setCopiedWidget(false), 1800);
@@ -5131,10 +5116,38 @@ export function DashboardClient() {
             <div className="mt-4 flex flex-wrap gap-1.5">
               {(
                 [
-                  ["first_dollar", isZh ? "首笔 $1 收入" : "First Dollar", "$1 -> $100", "Just made my first internet dollar!"],
-                  ["mrr_milestone", isZh ? "MRR 新高" : "MRR Milestone", `${formatMrr(profile.totalMrr)}/mo`, "Crossed a new monthly recurring revenue milestone!"],
-                  ["new_launch", isZh ? "新品上线" : "New Launch", "SHIPPED v1.0", `Just launched ${profile.products[0]?.name || "my new product"} in public!`],
-                  ["graveyard_lesson", isZh ? "关停复盘" : "Shipped & Learned", "LESSON LOG", "Shutting down an experiment & sharing 3 honest lessons."],
+                  [
+                    "first_dollar",
+                    isZh ? "首笔 $1 收入" : "First Dollar",
+                    "$1 -> $100",
+                    isZh
+                      ? "赚到了人生第一笔互联网美金收入！"
+                      : "Just made my first internet dollar!",
+                  ],
+                  [
+                    "mrr_milestone",
+                    isZh ? "MRR 新高" : "MRR Milestone",
+                    `${formatMrr(profile.totalMrr)}/mo`,
+                    isZh
+                      ? "月经常性收入（MRR）突破新里程碑！"
+                      : "Crossed a new monthly recurring revenue milestone!",
+                  ],
+                  [
+                    "new_launch",
+                    isZh ? "新品上线" : "New Launch",
+                    "SHIPPED v1.0",
+                    isZh
+                      ? `正式发布新产品 ${profile.products[0]?.name || ""}！`
+                      : `Just launched ${profile.products[0]?.name || "my new product"} in public!`,
+                  ],
+                  [
+                    "graveyard_lesson",
+                    isZh ? "关停复盘" : "Shipped & Learned",
+                    "LESSON LOG",
+                    isZh
+                      ? "果断关停一个试错项目，复盘 3 条真金白银的教训。"
+                      : "Shutting down an experiment & sharing 3 honest lessons.",
+                  ],
                 ] as const
               ).map(([key, label, defaultMetric, defaultHead]) => (
                 <button
@@ -5163,21 +5176,25 @@ export function DashboardClient() {
                 value={milestoneMetric}
                 onChange={(e) => setMilestoneMetric(e.target.value)}
                 placeholder="$1,000/mo"
-                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-xs font-bold text-emerald-300 focus:border-emerald-500/50 focus:outline-none"
+                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base font-bold text-emerald-300 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
               />
               <input
                 type="text"
                 value={milestoneHeadline}
                 onChange={(e) => setMilestoneHeadline(e.target.value)}
-                placeholder="Milestone headline (English for PNG)"
-                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none sm:col-span-2"
+                placeholder={
+                  isZh
+                    ? "里程碑主标题（支持中英文高清海报渲染）"
+                    : "Milestone headline"
+                }
+                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 focus:border-emerald-500/50 focus:outline-none sm:col-span-2 sm:text-xs"
               />
               <input
                 type="text"
                 value={milestoneSubtext}
                 onChange={(e) => setMilestoneSubtext(e.target.value)}
-                placeholder="Short context or takeaway"
-                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-xs text-zinc-300 focus:border-emerald-500/50 focus:outline-none sm:col-span-2"
+                placeholder={isZh ? "补充一句收获或背景" : "Short context or takeaway"}
+                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-300 focus:border-emerald-500/50 focus:outline-none sm:col-span-2 sm:text-xs"
               />
               <button
                 type="button"

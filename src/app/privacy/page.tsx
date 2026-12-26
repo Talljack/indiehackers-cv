@@ -4,6 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How indiehackers.cv collects, protects, and handles user data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {
