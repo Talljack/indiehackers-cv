@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { z } from "zod";
+import {
+  deleteEncryptedStripeKey,
+  deletePrivateJson,
+  deleteVerifiedProfileMeta,
+  setUsernamePrivateFlag,
+} from "@/lib/app-store";
 import { getServiceSupabase } from "@/lib/billing";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -72,13 +78,25 @@ export async function POST(request: Request) {
     }
   }
 
-  // Personal data keyed by handle / email (not covered by FK cascades)
-  if (username) {
-    await Promise.all([
-      admin.from("inquiries").delete().ilike("profile_username", username),
-      admin.from("profile_events").delete().ilike("profile_username", username),
-    ]);
-  }
+  // Personal data keyed by handle / userId / email (not covered by FK cascades)
+  await Promise.all([
+    deleteEncryptedStripeKey(user.id).catch(() => false),
+    deletePrivateJson(`user-data/bookmarks/${user.id}.json`).catch(() => false),
+    ...(username
+      ? [
+          deleteVerifiedProfileMeta(username).catch(() => false),
+          setUsernamePrivateFlag(username, false).catch(() => false),
+          admin
+            .from("inquiries")
+            .delete()
+            .eq("profile_username", username.toLowerCase()),
+          admin
+            .from("profile_events")
+            .delete()
+            .eq("profile_username", username.toLowerCase()),
+        ]
+      : []),
+  ]);
   if (user.email) {
     await admin.from("newsletter_subscribers").delete().eq("email", user.email);
   }

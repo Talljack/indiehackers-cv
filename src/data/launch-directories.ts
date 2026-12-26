@@ -276,7 +276,7 @@ export const LAUNCH_DIRECTORIES: LaunchDirectory[] = [
     dr: 50,
     linkType: "DoFollow",
     pricing: "Free",
-    tipEn: "Publish your verified Proof-of-Work CV, Sale Data Room & Friday Digest to get indexed.",
+    tipEn: "Publish your verified Proof-of-Work CV and revenue proof to get listed with a DoFollow link.",
     tipZh: "在本站工作台发布履历并核验收入，自动进入实力榜并获得 DoFollow 外链。",
   },
   {

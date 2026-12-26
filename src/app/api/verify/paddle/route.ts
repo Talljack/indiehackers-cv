@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireSignedInUser } from "@/lib/auth-guard";
+import {
+  amountToUsd,
+  persistVerifiedMakerRevenue,
+  requireSignedInUser,
+} from "@/lib/auth-guard";
 
 interface PaddleItem {
   quantity?: number;
@@ -27,18 +31,24 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Please provide a valid read-only Paddle Billing API key (pdl_live_... or pdl_sdbx_...).",
+            "Please provide a valid live read-only Paddle Billing API key (pdl_live_...).",
         },
         { status: 400 }
       );
     }
 
-    const baseUrl = apiKey.startsWith("pdl_sdbx_")
-      ? "https://sandbox-api.paddle.com"
-      : "https://api.paddle.com";
+    if (apiKey.startsWith("pdl_sdbx_")) {
+      return NextResponse.json(
+        {
+          error:
+            "Sandbox keys (pdl_sdbx_...) cannot be used for public revenue verification. Please use a live read-only Paddle Billing key.",
+        },
+        { status: 400 }
+      );
+    }
 
     const res = await fetch(
-      `${baseUrl}/subscriptions?status=active&per_page=100`,
+      "https://api.paddle.com/subscriptions?status=active&per_page=100",
       {
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -61,34 +71,44 @@ export async function POST(request: Request) {
     const payload = (await res.json()) as { data?: PaddleSubscription[] };
     const subs = payload.data ?? [];
 
-    let mrrCents = 0;
+    let mrrUsd = 0;
     for (const sub of subs) {
       for (const item of sub.items ?? []) {
-        const amount = Number(item.price?.unit_price?.amount ?? 0);
+        const amountMinor = Number(item.price?.unit_price?.amount ?? 0);
+        const currency = item.price?.unit_price?.currency_code || "usd";
         const qty = item.quantity ?? 1;
         const interval = item.price?.billing_cycle?.interval ?? "month";
         const freq = Math.max(item.price?.billing_cycle?.frequency ?? 1, 1);
-        const total = amount * qty;
+        const totalUsd = amountToUsd(amountMinor, currency) * qty;
 
         if (interval === "year") {
-          mrrCents += total / (12 * freq);
+          mrrUsd += totalUsd / (12 * freq);
         } else if (interval === "week") {
-          mrrCents += (total * 4.33) / freq;
+          mrrUsd += (totalUsd * 4.33) / freq;
         } else if (interval === "day") {
-          mrrCents += (total * 30) / freq;
+          mrrUsd += (totalUsd * 30) / freq;
         } else {
-          mrrCents += total / freq;
+          mrrUsd += totalUsd / freq;
         }
       }
     }
+
+    const verifiedMrr = Math.round(mrrUsd);
+    const verifiedAt = new Date().toISOString();
+    await persistVerifiedMakerRevenue({
+      userId: auth.userId,
+      revenueSource: "paddle_verified",
+      mrrUsd: verifiedMrr,
+      verifiedAt,
+    });
 
     return NextResponse.json({
       verified: true,
       provider: "paddle",
       revenueSource: "paddle_verified",
-      mrr: Math.round(mrrCents / 100),
+      mrr: verifiedMrr,
       activeSubscriptions: subs.length,
-      verifiedAt: new Date().toISOString(),
+      verifiedAt,
     });
   } catch {
     return NextResponse.json(

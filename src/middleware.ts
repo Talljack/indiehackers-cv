@@ -21,6 +21,28 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const pathname = request.nextUrl.pathname;
+  const langParam = request.nextUrl.searchParams.get("lang");
+  const validLang =
+    langParam === "zh" || langParam === "en" ? langParam : null;
+
+  const buildRequestHeaders = () => {
+    const requestHeaders = new Headers(request.headers);
+    if (validLang) {
+      requestHeaders.set("x-ihcv-locale", validLang);
+    }
+    return requestHeaders;
+  };
+
+  const attachLangCookie = (res: NextResponse) => {
+    if (validLang) {
+      res.cookies.set("ihcv_locale", validLang, {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+    }
+    return res;
+  };
 
   // 1. Real Custom Domain routing (e.g. cv.yourdomain.com -> /<username>) for Pro/Lifetime makers
   const customHost = isCustomHost(request.headers.get("host"));
@@ -51,7 +73,11 @@ export async function middleware(request: NextRequest) {
         ) {
           const rewriteUrl = request.nextUrl.clone();
           rewriteUrl.pathname = `/${encodeURIComponent(match.username)}`;
-          return NextResponse.rewrite(rewriteUrl);
+          return attachLangCookie(
+            NextResponse.rewrite(rewriteUrl, {
+              request: { headers: buildRequestHeaders() },
+            })
+          );
         }
       }
     } catch {
@@ -59,16 +85,22 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Skip session refresh on public homepage on primary domain to keep TTFB minimal
-  if (pathname === "/") {
-    return NextResponse.next({ request });
+  const hasSupabaseAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+
+  // Fast path: anonymous visitors / crawlers skip Supabase network round-trip for minimal TTFB
+  if (!url || !key || !hasSupabaseAuthCookie) {
+    return attachLangCookie(
+      NextResponse.next({
+        request: { headers: buildRequestHeaders() },
+      })
+    );
   }
 
-  if (!url || !key) {
-    return NextResponse.next({ request });
-  }
-
-  let response = NextResponse.next({ request });
+  let response = NextResponse.next({
+    request: { headers: buildRequestHeaders() },
+  });
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -81,7 +113,9 @@ export async function middleware(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => {
           request.cookies.set(name, value);
         });
-        response = NextResponse.next({ request });
+        response = NextResponse.next({
+          request: { headers: buildRequestHeaders() },
+        });
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
         });
@@ -92,26 +126,11 @@ export async function middleware(request: NextRequest) {
   // Refresh expiring session cookies so Server Components & API routes stay in sync
   await supabase.auth.getUser().catch(() => {});
 
-  return response;
+  return attachLangCookie(response);
 }
 
 export const config = {
   matcher: [
-    "/",
-    "/dashboard/:path*",
-    "/login",
-    "/api/account/:path*",
-    "/api/admin/:path*",
-    "/api/ai/:path*",
-    "/api/avatar",
-    "/api/billing/:path*",
-    "/api/bookmarks",
-    "/api/checkout",
-    "/api/claim/:path*",
-    "/api/import/:path*",
-    "/api/launch/:path*",
-    "/api/stories/curate",
-    "/api/username/:path*",
-    "/api/verify/:path*",
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|opengraph-image|api/og|api/badge|api/widget|api/cv|api/health|api/webhooks|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

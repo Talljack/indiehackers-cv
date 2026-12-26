@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireSignedInUser } from "@/lib/auth-guard";
+import {
+  amountToUsd,
+  persistVerifiedMakerRevenue,
+  requireSignedInUser,
+} from "@/lib/auth-guard";
 
 const LemonSchema = z.object({
   apiKey: z.string().min(16).max(300),
@@ -9,6 +13,8 @@ const LemonSchema = z.object({
 interface LemonSubscriptionItem {
   attributes?: {
     status?: string;
+    test_mode?: boolean;
+    currency?: string;
     first_subscription_item?: {
       quantity?: number;
     };
@@ -16,7 +22,6 @@ interface LemonSubscriptionItem {
     product_name?: string;
     billing_anchor?: number;
     renews_at?: string;
-    // Lemon Squeezy includes formatted or integer totals on orders/subscriptions
     total?: number;
     subtotal?: number;
   };
@@ -64,22 +69,43 @@ export async function POST(request: Request) {
     };
     const subs = payload.data ?? [];
 
-    let mrrCents = 0;
-    for (const item of subs) {
-      const attrs = item.attributes;
-      if (!attrs) continue;
-      const amount = Number(attrs.subtotal ?? attrs.total ?? 0);
-      const isYearly = /year|annual/i.test(attrs.variant_name || "");
-      mrrCents += isYearly ? amount / 12 : amount;
+    if (subs.length > 0 && subs.every((item) => item.attributes?.test_mode === true)) {
+      return NextResponse.json(
+        {
+          error:
+            "Test-mode Lemon Squeezy subscriptions cannot be used for public revenue verification.",
+        },
+        { status: 400 }
+      );
     }
 
-    const mrr = Math.round(mrrCents / 100);
+    const liveSubs = subs.filter((item) => item.attributes?.test_mode !== true);
+    let mrrUsd = 0;
+    for (const item of liveSubs) {
+      const attrs = item.attributes;
+      if (!attrs) continue;
+      const amountMinor = Number(attrs.subtotal ?? attrs.total ?? 0);
+      const usd = amountToUsd(amountMinor, attrs.currency || "usd");
+      const isYearly = /year|annual/i.test(attrs.variant_name || "");
+      mrrUsd += isYearly ? usd / 12 : usd;
+    }
+
+    const mrr = Math.round(mrrUsd);
+    const verifiedAt = new Date().toISOString();
+    await persistVerifiedMakerRevenue({
+      userId: auth.userId,
+      revenueSource: "lemonsqueezy_verified",
+      mrrUsd: mrr,
+      verifiedAt,
+    });
+
     return NextResponse.json({
       verified: true,
       provider: "lemonsqueezy",
+      revenueSource: "lemonsqueezy_verified",
       mrr,
-      activeSubscriptions: subs.length,
-      verifiedAt: new Date().toISOString(),
+      activeSubscriptions: liveSubs.length,
+      verifiedAt,
     });
   } catch {
     return NextResponse.json(

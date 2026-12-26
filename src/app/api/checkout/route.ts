@@ -10,32 +10,10 @@ import {
 } from "@/lib/billing";
 
 const CheckoutSchema = z.object({
-  plan: z.enum([
-    "monthly",
-    "yearly",
-    "lifetime",
-    "sponsor_week",
-    "sponsor_month",
-    "sale_boost",
-    "launch_kit",
-    "dfy_submit",
-  ]),
+  plan: z.enum(["monthly", "yearly", "lifetime"]),
   provider: z.enum(["auto", "creem", "stripe"]).optional(),
   username: z.string().max(64).optional(),
   email: z.string().email().max(160).optional(),
-  productId: z.string().max(120).optional(),
-  productName: z.string().max(120).optional(),
-  productUrl: z.string().max(300).optional(),
-  sponsor: z
-    .object({
-      productName: z.string().min(1).max(80),
-      tagline: z.string().min(4).max(160),
-      url: z.string().url().max(300),
-      icon: z.string().max(8).optional(),
-      badgeText: z.string().max(24).optional(),
-      contactEmail: z.string().email().max(160),
-    })
-    .optional(),
 });
 
 export async function POST(request: Request) {
@@ -54,18 +32,13 @@ export async function POST(request: Request) {
       provider = "auto",
       username,
       email: inputEmail,
-      productId,
-      productName,
-      productUrl,
-      sponsor,
     } = parsed.data;
 
     const sku: CheckoutSku = plan;
     const skuDef = SKU_CATALOG[sku];
 
-    // Identify logged-in user if available
     let userId: string | null = null;
-    let userEmail: string | undefined = inputEmail || sponsor?.contactEmail;
+    let userEmail: string | undefined = inputEmail;
     try {
       const supabase = await createServerSupabase();
       if (supabase) {
@@ -76,50 +49,17 @@ export async function POST(request: Request) {
         }
       }
     } catch {
-      // allow guest checkout for sponsor slots / dfy_submit
+      // handled below
     }
 
-    // Require sign-in for account-bound plans so fulfillment never loses userId
-    if (
-      sku === "monthly" ||
-      sku === "yearly" ||
-      sku === "lifetime" ||
-      sku === "sale_boost"
-    ) {
-      if (!userId) {
-        return NextResponse.json(
-          {
-            error: "Please sign in first before upgrading your account.",
-            code: "AUTH_REQUIRED",
-          },
-          { status: 401 }
-        );
-      }
-    }
-
-    // Verify productId ownership for sale_boost
-    if (sku === "sale_boost") {
-      if (!productId) {
-        return NextResponse.json(
-          { error: "Please select a specific product in Maker Studio to boost." },
-          { status: 400 }
-        );
-      }
-      const adminCheck = getServiceSupabase();
-      if (adminCheck && userId) {
-        const { data: prodRow } = await adminCheck
-          .from("products")
-          .select("id, profiles!inner(user_id)")
-          .eq("id", productId)
-          .eq("profiles.user_id", userId)
-          .maybeSingle();
-        if (!prodRow) {
-          return NextResponse.json(
-            { error: "You can only boost products that belong to your own profile." },
-            { status: 403 }
-          );
-        }
-      }
+    if (!userId) {
+      return NextResponse.json(
+        {
+          error: "Please sign in first before upgrading your account.",
+          code: "AUTH_REQUIRED",
+        },
+        { status: 401 }
+      );
     }
 
     const origin = (
@@ -128,56 +68,13 @@ export async function POST(request: Request) {
       "https://indiehackers.cv"
     ).replace(/\/$/, "");
     const successUrl = `${origin}${skuDef.successRedirect}`;
-    const cancelUrl =
-      sku === "sponsor_week" || sku === "sponsor_month"
-        ? `${origin}/sponsor?canceled=1`
-        : sku === "launch_kit" || sku === "dfy_submit"
-          ? `${origin}/launch?canceled=1`
-          : sku === "sale_boost"
-            ? `${origin}/for-sale?canceled=1`
-            : `${origin}/pricing?canceled=1`;
-
-    // Draft pending sponsor slot if booking a sponsor slot
-    let sponsorSlotId: string | null = null;
-    if ((sku === "sponsor_week" || sku === "sponsor_month") && sponsor) {
-      const admin = getServiceSupabase();
-      const dbClient = admin || (await createServerSupabase());
-      if (dbClient) {
-        const days = sku === "sponsor_month" ? 30 : 7;
-        const now = new Date();
-        const endsAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-        const { data: slotRow } = await dbClient
-          .from("sponsor_slots")
-          .insert({
-            user_id: userId,
-            product_name: sponsor.productName.trim(),
-            tagline: sponsor.tagline.trim(),
-            url: sponsor.url.trim(),
-            icon: (sponsor.icon || "🚀").trim(),
-            badge_text: (sponsor.badgeText || "SPONSOR").trim().toUpperCase(),
-            contact_email: sponsor.contactEmail.trim(),
-            slot_type: sku === "sponsor_month" ? "monthly" : "weekly",
-            starts_at: now.toISOString(),
-            ends_at: endsAt.toISOString(),
-            status: "pending_payment",
-          })
-          .select("id")
-          .single();
-        if (slotRow?.id) {
-          sponsorSlotId = String(slotRow.id);
-        }
-      }
-    }
+    const cancelUrl = `${origin}/pricing?canceled=1`;
 
     const metadata: Record<string, string> = {
       sku,
-      userId: userId || "",
+      userId,
       username: username || "",
       email: userEmail || "",
-      sponsorSlotId: sponsorSlotId || "",
-      productId: productId || "",
-      productName: productName || sponsor?.productName || "",
-      productUrl: productUrl || sponsor?.url || "",
     };
 
     const stripeKey = process.env.STRIPE_SECRET_KEY;
@@ -191,7 +88,7 @@ export async function POST(request: Request) {
       provider === "creem" ||
       (provider === "auto" && !stripeKey && Boolean(creemKey && creemProductId));
 
-    // 1. Primary: Stripe Checkout (works out of the box with STRIPE_SECRET_KEY — uses Price ID if set, or dynamic price_data)
+    // 1. Primary: Stripe Checkout
     if (preferStripe && stripeKey) {
       const stripe = new Stripe(stripeKey);
       const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = stripePriceId
@@ -285,12 +182,10 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Payment gateway env not configured yet — preserve draft & return clear setup guide
     return NextResponse.json({
       demo: true,
       plan: sku,
       amountUsd: skuDef.amountCents / 100,
-      sponsorSlotId,
       checkoutUrl: null,
       requiredEnv: {
         creem: ["CREEM_API_KEY", skuDef.creemProductEnv, "CREEM_WEBHOOK_SECRET"],

@@ -4,6 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Refund Policy",
   description: "7-day no-questions-asked refund policy for indiehackers.cv.",
+  alternates: { canonical: "/refund" },
 };
 
 export default function RefundPage() {

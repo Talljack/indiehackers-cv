@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   getVerifiedProfileMeta,
   mergeVerifiedProfileMeta,
+  migrateVerifiedProfileMeta,
   setUsernamePrivateFlag,
 } from "@/lib/app-store";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -19,25 +20,26 @@ const partnerSchema = z.object({
   tagline: z.string().trim().max(100).optional(),
 });
 
-const optionalSafeUrl = z
+const optionalHttpsUrl = z
   .string()
   .trim()
   .max(240)
   .refine(
-    (v) => v === "" || /^https?:\/\//i.test(v) || /^@?[a-zA-Z0-9._-]{1,80}$/.test(v),
-    "Must be an https:// URL or handle"
+    (v) => v === "" || /^https?:\/\//i.test(v),
+    "Must be an https:// URL"
   )
   .optional();
 
 const patchSchema = z.object({
+  migrateFromUsername: z.string().trim().max(40).optional(),
   shipModeEnabled: z.boolean().optional(),
   privateMode: z.boolean().optional(),
   linkedinHandle: z.string().trim().max(80).optional(),
   producthuntHandle: z.string().trim().max(60).optional(),
-  appstoreUrl: optionalSafeUrl,
-  jikeUrl: optionalSafeUrl,
-  xiaohongshuUrl: optionalSafeUrl,
-  youtubeUrl: optionalSafeUrl,
+  appstoreUrl: optionalHttpsUrl,
+  jikeUrl: optionalHttpsUrl,
+  xiaohongshuUrl: optionalHttpsUrl,
+  youtubeUrl: optionalHttpsUrl,
   activePlatforms: z
     .array(
       z.enum([
@@ -177,7 +179,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const ok = await mergeVerifiedProfileMeta(prof.username, parsed.data);
+  const { migrateFromUsername, ...metaPatch } = parsed.data;
+  if (
+    migrateFromUsername &&
+    migrateFromUsername.toLowerCase() !== prof.username.toLowerCase()
+  ) {
+    // Only migrate if old handle isn't currently owned by another user
+    const { data: otherOwner } = await supabase
+      .from("profiles")
+      .select("user_id")
+      .eq("username", migrateFromUsername.toLowerCase())
+      .maybeSingle();
+    if (!otherOwner || otherOwner.user_id === auth.user.id) {
+      await migrateVerifiedProfileMeta(migrateFromUsername, prof.username);
+    }
+  }
+
+  const ok = await mergeVerifiedProfileMeta(prof.username, metaPatch);
   if (!ok) {
     return NextResponse.json(
       { error: "Failed to save preferences." },
@@ -185,13 +203,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (typeof parsed.data.privateMode === "boolean") {
-    await setUsernamePrivateFlag(prof.username, parsed.data.privateMode);
+  if (typeof metaPatch.privateMode === "boolean") {
+    await setUsernamePrivateFlag(prof.username, metaPatch.privateMode);
   }
 
   return NextResponse.json({
     ok: true,
     crossPromoEligible,
-    preferences: parsed.data,
+    preferences: metaPatch,
   });
 }

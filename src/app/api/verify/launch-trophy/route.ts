@@ -391,7 +391,7 @@ async function getAuthedUsername(): Promise<{ username?: string; error?: NextRes
   const { data: profile } = await supabase
     .from("profiles")
     .select("username")
-    .eq("id", user.id)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (!profile?.username) {

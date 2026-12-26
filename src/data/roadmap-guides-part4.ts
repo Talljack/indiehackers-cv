@@ -210,7 +210,7 @@ Description:
   {
     slug: "friday-digest-newsletter-retention",
     stageLevel: "Lv.5",
-    stageBadge: { zh: "阶段 5 · 周五战报与邮件留存", en: "Stage 5 · Retention Loop" },
+    stageBadge: { zh: "阶段 5 · 公开周更与邮件留存", en: "Stage 5 · Retention Loop" },
     taskIds: ["gr-4"],
     readTimeMin: 5,
     title: {
@@ -258,7 +258,7 @@ Description:
     },
     templates: [
       {
-        title: { zh: "每周五 X / 即刻 战报万能骨架", en: "Weekly Friday Digest Post Skeleton" },
+        title: { zh: "每周公开复盘 X / 即刻 万能骨架", en: "Weekly Build-in-Public Post Skeleton" },
         lang: "text",
         content: `Week #[N] building [Product] in public 🚀
 

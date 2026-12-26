@@ -442,10 +442,15 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
   const host = normalizeHost(url) || "";
   const isCodeRepo = CODE_HOST_RE.test(host);
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "indiehackers.cv-daily-curator/2.1" },
-      signal: AbortSignal.timeout(4500),
-    });
+    const { safeFetchPublicUrl } = await import("@/lib/auth-guard");
+    const { response: res } = await safeFetchPublicUrl(
+      url,
+      {
+        headers: { "User-Agent": "indiehackers.cv-daily-curator/2.1" },
+        signal: AbortSignal.timeout(4500),
+      },
+      2
+    );
     if (!res.ok) {
       return {
         excerpt: "",

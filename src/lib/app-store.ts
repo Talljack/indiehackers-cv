@@ -204,6 +204,34 @@ export async function mergeVerifiedProfileMeta(
   });
 }
 
+export async function deleteVerifiedProfileMeta(
+  username: string
+): Promise<boolean> {
+  const clean = username.trim().toLowerCase();
+  if (!clean) return false;
+  return deletePrivateJson(`verified-meta/${clean}.json`);
+}
+
+export async function migrateVerifiedProfileMeta(
+  oldUsername: string,
+  newUsername: string
+): Promise<void> {
+  const oldClean = oldUsername.trim().toLowerCase();
+  const newClean = newUsername.trim().toLowerCase();
+  if (!oldClean || !newClean || oldClean === newClean) return;
+  const existing = await getVerifiedProfileMeta(oldClean);
+  if (existing) {
+    await mergeVerifiedProfileMeta(newClean, existing);
+    await deleteVerifiedProfileMeta(oldClean);
+  }
+  const privateSet = await getPrivateUsernames();
+  if (privateSet.has(oldClean)) {
+    privateSet.delete(oldClean);
+    privateSet.add(newClean);
+    await writePrivateJson("private-profiles.json", Array.from(privateSet));
+  }
+}
+
 interface StoredVaultKey {
   encryptedKey: string;
   username: string;

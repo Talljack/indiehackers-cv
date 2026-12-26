@@ -1,14 +1,20 @@
 import { NextResponse } from "next/server";
-import { requireSignedInUser } from "@/lib/auth-guard";
+import {
+  amountToUsd,
+  persistVerifiedMakerRevenue,
+  requireSignedInUser,
+} from "@/lib/auth-guard";
 
 interface CreemSubscription {
   id?: string;
   status?: string;
   product?: {
     price?: number;
+    currency?: string;
     billing_period?: string;
   };
   price?: number;
+  currency?: string;
   billing_period?: string;
 }
 
@@ -24,29 +30,38 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Please provide a valid read-only Creem API key (creem_... or creem_test_...).",
+            "Please provide a valid live read-only Creem API key (creem_...).",
         },
         { status: 400 }
       );
     }
 
-    const baseUrl = apiKey.startsWith("creem_test_")
-      ? "https://test-api.creem.io"
-      : "https://api.creem.io";
+    if (apiKey.startsWith("creem_test_")) {
+      return NextResponse.json(
+        {
+          error:
+            "Test keys (creem_test_...) cannot be used for public revenue verification. Please use a live read-only Creem API key.",
+        },
+        { status: 400 }
+      );
+    }
 
-    const res = await fetch(`${baseUrl}/v1/subscriptions/search?page_size=100`, {
-      headers: {
-        "x-api-key": apiKey,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-    });
+    const res = await fetch(
+      "https://api.creem.io/v1/subscriptions/search?page_size=100",
+      {
+        headers: {
+          "x-api-key": apiKey,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      }
+    );
 
     if (!res.ok) {
       return NextResponse.json(
         {
           error:
-            "Creem rejected this API key. Make sure your Creem API key is valid and active.",
+            "Creem rejected this API key. Make sure your live Creem API key is valid and active.",
         },
         { status: 401 }
       );
@@ -61,9 +76,11 @@ export async function POST(request: Request) {
       (s) => !s.status || s.status === "active" || s.status === "trialing"
     );
 
-    let mrrCents = 0;
+    let mrrUsd = 0;
     for (const sub of activeSubs) {
-      const priceCents = Number(sub.product?.price ?? sub.price ?? 0);
+      const priceMinor = Number(sub.product?.price ?? sub.price ?? 0);
+      const currency = sub.product?.currency || sub.currency || "usd";
+      const priceUsd = amountToUsd(priceMinor, currency);
       const period = (
         sub.product?.billing_period ??
         sub.billing_period ??
@@ -71,23 +88,32 @@ export async function POST(request: Request) {
       ).toLowerCase();
 
       if (period.includes("year")) {
-        mrrCents += priceCents / 12;
+        mrrUsd += priceUsd / 12;
       } else if (period.includes("quarter") || period.includes("3-month")) {
-        mrrCents += priceCents / 3;
+        mrrUsd += priceUsd / 3;
       } else if (period.includes("6-month")) {
-        mrrCents += priceCents / 6;
+        mrrUsd += priceUsd / 6;
       } else {
-        mrrCents += priceCents;
+        mrrUsd += priceUsd;
       }
     }
+
+    const verifiedMrr = Math.round(mrrUsd);
+    const verifiedAt = new Date().toISOString();
+    await persistVerifiedMakerRevenue({
+      userId: auth.userId,
+      revenueSource: "creem_verified",
+      mrrUsd: verifiedMrr,
+      verifiedAt,
+    });
 
     return NextResponse.json({
       verified: true,
       provider: "creem",
       revenueSource: "creem_verified",
-      mrr: Math.round(mrrCents / 100),
+      mrr: verifiedMrr,
       activeSubscriptions: activeSubs.length,
-      verifiedAt: new Date().toISOString(),
+      verifiedAt,
     });
   } catch {
     return NextResponse.json(

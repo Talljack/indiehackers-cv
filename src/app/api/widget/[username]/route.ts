@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeDecodeParam } from "@/lib/auth-guard";
 import { getMakerByUsername } from "@/lib/profiles";
 import { formatMrr } from "@/lib/utils";
 
@@ -7,31 +8,46 @@ export async function GET(
   context: { params: Promise<{ username: string }> }
 ) {
   const { username: rawParam } = await context.params;
-  const cleanUsername = decodeURIComponent(rawParam)
+  const cleanUsername = safeDecodeParam(rawParam)
     .replace(/\.js$/i, "")
     .toLowerCase();
 
   const url = new URL(request.url);
-  const theme = url.searchParams.get("theme") === "light" ? "light" : "dark";
+  const rawTheme = url.searchParams.get("theme");
+  const theme =
+    rawTheme === "light" ? "light" : rawTheme === "auto" ? "auto" : "dark";
   const position =
     url.searchParams.get("position") === "bottom-left"
       ? "bottom-left"
       : "bottom-right";
 
   const maker = await getMakerByUsername(cleanUsername);
+  if (!maker || maker.privateMode) {
+    return new NextResponse("/* private or missing profile */", {
+      status: 200,
+      headers: {
+        "Content-Type": "application/javascript; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
 
   // Authoritative maker metrics from DB/curated store; block URL spoofing of MRR or verified status
-  const name = maker?.name || `@${cleanUsername}`;
-  const mrrNum = Number(maker?.totalMrr ?? 0);
-  const productCount = maker?.products.length ?? 0;
-  const verified = maker ? maker.revenueSource !== "public_reported" : false;
+  const name = maker.name || `@${cleanUsername}`;
+  const showMrr = !maker.shipModeEnabled && Number(maker.totalMrr ?? 0) > 0;
+  const mrrNum = showMrr ? Number(maker.totalMrr) : 0;
+  const productCount = maker.products.filter(
+    (p) => !p.hidden && p.status !== "graveyard"
+  ).length;
+  const verified = showMrr && maker.revenueSource !== "public_reported";
 
   const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || "https://indiehackers.cv"
   ).replace(/\/$/, "");
   const profileUrl = `${siteUrl}/${encodeURIComponent(cleanUsername)}?ref=widget`;
 
-  const mrrLabel = mrrNum > 0 ? `${formatMrr(mrrNum)}/mo` : null;
+  const mrrLabel = showMrr ? `${formatMrr(mrrNum)}/mo` : null;
   const productsLabel =
     productCount > 0 ? `${productCount} shipped` : "Indie Builder";
 
@@ -46,21 +62,29 @@ export async function GET(
     position,
   };
 
+  const safeConfigJson = JSON.stringify(config).replace(/</g, "\\u003c");
+
   const script = `(() => {
   if (window.__IHCV_WIDGET_LOADED__) return;
   window.__IHCV_WIDGET_LOADED__ = true;
-  const cfg = ${JSON.stringify(config)};
+  const cfg = ${safeConfigJson};
   const host = document.createElement("div");
   host.id = "ihcv-live-proof-widget";
-  host.style.cssText = "position:fixed;z-index:2147483000;bottom:16px;" + (cfg.position === "bottom-left" ? "left:16px;" : "right:16px;");
+  host.style.cssText = "position:fixed;z-index:2147483000;bottom:16px;max-width:calc(100vw - 32px);" + (cfg.position === "bottom-left" ? "left:16px;" : "right:16px;");
   const shadow = host.attachShadow({ mode: "open" });
-  const isDark = cfg.theme === "dark";
+  const isDark = cfg.theme === "auto"
+    ? (document.documentElement.classList.contains("dark") || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches))
+    : cfg.theme === "dark";
   const style = document.createElement("style");
   style.textContent = \`
     .wrap {
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      max-width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      box-sizing: border-box;
       padding: 8px 12px;
       border-radius: 9999px;
       font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -91,10 +115,20 @@ export async function GET(
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
+      overflow: hidden;
       color: inherit;
       text-decoration: none;
     }
-    .name { font-weight: 700; }
+    .name {
+      display: inline-block;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
+      font-weight: 700;
+    }
     .sep { opacity: 0.35; }
     .mrr {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

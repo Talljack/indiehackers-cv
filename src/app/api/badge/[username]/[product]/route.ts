@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeDecodeParam } from "@/lib/auth-guard";
 import { getMakerByUsername } from "@/lib/profiles";
 import { formatMrr, slugifyUsername } from "@/lib/utils";
 
@@ -15,24 +16,33 @@ export async function GET(
   context: { params: Promise<{ username: string; product: string }> }
 ) {
   const { username, product: productParam } = await context.params;
-  const maker = await getMakerByUsername(username);
-  const targetSlug = decodeURIComponent(productParam).toLowerCase();
+  const maker = await getMakerByUsername(safeDecodeParam(username));
+  const isPrivate = Boolean(maker?.privateMode);
+  const targetSlug = safeDecodeParam(productParam).toLowerCase();
 
-  const matched = maker?.products.find((p) => {
-    const slug = (p.slug || slugifyUsername(p.name)).toLowerCase();
-    return slug === targetSlug || p.name.toLowerCase() === targetSlug;
-  });
+  const matched = isPrivate
+    ? undefined
+    : maker?.products
+        .filter((p) => !p.hidden)
+        .find((p) => {
+          const slug = (p.slug || slugifyUsername(p.name)).toLowerCase();
+          return slug === targetSlug || p.name.toLowerCase() === targetSlug;
+        });
 
-  const prodName = matched?.name || productParam;
-  const mrr = Number(matched?.mrr ?? 0);
+  const prodName = isPrivate ? "Private" : matched?.name || productParam;
+  const showMrr =
+    !isPrivate && !maker?.shipModeEnabled && Number(matched?.mrr ?? 0) > 0;
+  const mrr = showMrr ? Number(matched?.mrr ?? 0) : 0;
   const isVerified = Boolean(
-    matched?.saleVerified ||
-      (maker && maker.revenueSource !== "public_reported")
+    showMrr &&
+      (matched?.saleVerified ||
+        (maker && maker.revenueSource !== "public_reported"))
   );
 
   const label = `${prodName} · indiehackers.cv`;
-  const value =
-    mrr > 0
+  const value = isPrivate
+    ? "Private Profile"
+    : mrr > 0
       ? isVerified
         ? `✓ ${formatMrr(mrr)}/mo Verified`
         : `${formatMrr(mrr)}/mo Reported`
@@ -59,7 +69,9 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=300, s-maxage=300",
+      "Cache-Control": isPrivate
+        ? "private, no-store"
+        : "public, max-age=300, s-maxage=300",
     },
   });
 }

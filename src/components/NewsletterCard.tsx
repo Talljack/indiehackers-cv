@@ -47,8 +47,8 @@ export function NewsletterCard({
               ? "你已经订阅过啦，每周二准时查收最新赚钱项目拆解！"
               : "You're already subscribed — watch your inbox every Tuesday!"
             : isZh
-              ? "订阅成功！每周免费送你 2 篇真实盈利独立项目拆解与冷启动打法。"
-              : "Subscribed! Expect 2 profitable indie project teardowns every week.",
+              ? "订阅成功！每周二免费送你 2 篇真实盈利独立项目拆解与冷启动打法。"
+              : "Subscribed! Expect 2 profitable indie project teardowns every Tuesday.",
         });
       }
     } catch {
@@ -79,7 +79,7 @@ export function NewsletterCard({
           <h3 className="mt-3 text-xl font-extrabold tracking-tight text-zinc-950 sm:text-2xl dark:text-white">
             {isZh
               ? "每周二，把 2 个真实赚钱的独立项目拆解发到你邮箱"
-              : "Get 2 profitable indie project teardowns in your inbox every week"}
+              : "Get 2 profitable indie project teardowns in your inbox every Tuesday"}
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-zinc-600 sm:text-sm dark:text-zinc-400">
             {isZh
@@ -100,8 +100,8 @@ export function NewsletterCard({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={isZh ? "输入你的常用邮箱..." : "you@domain.com"}
-              aria-label="Email address"
-              className="h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-emerald-500/60 focus:outline-none dark:border-white/15 dark:bg-black/60 dark:text-white dark:placeholder:text-zinc-500"
+              aria-label={isZh ? "输入你的常用邮箱" : "Email address"}
+              className="h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-base text-zinc-950 placeholder:text-zinc-400 focus:border-emerald-500/60 focus:outline-none sm:text-sm dark:border-white/15 dark:bg-black/60 dark:text-white dark:placeholder:text-zinc-500"
             />
           </div>
           <button

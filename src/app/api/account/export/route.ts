@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getVerifiedProfileMeta, readPrivateJson } from "@/lib/app-store";
 import { getServiceSupabase } from "@/lib/billing";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -22,28 +23,27 @@ export async function GET() {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  const username = profile?.username as string | undefined;
+  const username = (profile?.username as string | undefined)?.toLowerCase();
 
-  const [inquiries, events, digests, orders, newsletter] = await Promise.all([
-    username
-      ? admin.from("inquiries").select("*").ilike("profile_username", username)
-      : Promise.resolve({ data: [] }),
-    username
-      ? admin
-          .from("profile_events")
-          .select("event_type, target_label, referrer, created_at")
-          .ilike("profile_username", username)
-          .order("created_at", { ascending: false })
-          .limit(5000)
-      : Promise.resolve({ data: [] }),
-    admin.from("weekly_digests").select("*").eq("user_id", user.id),
-    user.email
-      ? admin.from("orders").select("*").eq("email", user.email)
-      : Promise.resolve({ data: [] }),
-    user.email
-      ? admin.from("newsletter_subscribers").select("*").eq("email", user.email)
-      : Promise.resolve({ data: [] }),
-  ]);
+  const [events, orders, newsletter, verifiedMeta, bookmarks] =
+    await Promise.all([
+      username
+        ? admin
+            .from("profile_events")
+            .select("event_type, target_label, referrer, created_at")
+            .eq("profile_username", username)
+            .order("created_at", { ascending: false })
+            .limit(5000)
+        : Promise.resolve({ data: [] }),
+      user.email
+        ? admin.from("orders").select("*").eq("email", user.email)
+        : Promise.resolve({ data: [] }),
+      user.email
+        ? admin.from("newsletter_subscribers").select("*").eq("email", user.email)
+        : Promise.resolve({ data: [] }),
+      username ? getVerifiedProfileMeta(username) : Promise.resolve(null),
+      readPrivateJson(`user-data/bookmarks/${user.id}.json`, null),
+    ]);
 
   const payload = {
     exportedAt: new Date().toISOString(),
@@ -54,9 +54,9 @@ export async function GET() {
       providers: user.app_metadata?.providers ?? [],
     },
     profile: profile ?? null,
-    inquiries: inquiries.data ?? [],
+    verifiedMeta: verifiedMeta ?? null,
+    bookmarks: bookmarks ?? null,
     analyticsEvents: events.data ?? [],
-    weeklyDigests: digests.data ?? [],
     orders: orders.data ?? [],
     newsletter: newsletter.data ?? [],
   };

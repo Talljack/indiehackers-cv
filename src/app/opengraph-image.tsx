@@ -97,8 +97,8 @@ export default function OpenGraphImage() {
               display: "flex",
             }}
           >
-            Real MRR breakdowns, growth playbooks, verified leaderboards, and
-            automated Friday build-in-public digests.
+            Real MRR breakdowns, founder growth playbooks, 5-second landing page
+            audits, and 6-platform launch toolkits.
           </div>
         </div>
 

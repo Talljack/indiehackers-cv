@@ -1199,7 +1199,8 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     },
     popularityScore: 87000,
     popularityLabel: "★ 22k+ GitHub",
-    installCmd: "gh extension install github/gh-mcp",
+    installCmd:
+      "docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN=<PAT> ghcr.io/github/github-mcp-server",
   },
   {
     id: "mcp-supabase",
@@ -1242,9 +1243,9 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     id: "skill-ui-ux-pro-max",
     category: "skills",
     name: "ui-ux-pro-max",
-    url: "https://skills.sh",
+    url: "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
     badge: { en: "UI/UX Design Skill", zh: "前端设计审美 Skill" },
-    freeTier: { en: "Open Skill · skills.sh", zh: "开源可装" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源可装" },
     summary: {
       en: "50+ visual styles, 161 curated color palettes, 57 font pairings & 99 UX guidelines for Web and iOS.",
       zh: "内置 50+ 设计风格、161 套配色、57 组字体搭配与 99 条 UX 规范，彻底告别廉价 AI 模板感。",
@@ -1255,7 +1256,7 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     },
     popularityScore: 75000,
     popularityLabel: "Top Design Skill",
-    installCmd: "npx skills add ui-ux-pro-max",
+    installCmd: "npx skills add nextlevelbuilder/ui-ux-pro-max-skill",
   },
   {
     id: "skill-vercel-react",
@@ -1354,9 +1355,9 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     id: "skill-seo-audit",
     category: "skills",
     name: "seo-audit",
-    url: "https://skills.sh",
+    url: "https://github.com/coreyhaines31/marketingskills",
     badge: { en: "Technical SEO Skill", zh: "SEO 体检 Skill" },
-    freeTier: { en: "Open Skill · skills.sh", zh: "开源可装" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源可装" },
     summary: {
       en: "Audits meta tags, canonical URLs, sitemaps, structured JSON-LD, Core Web Vitals & internal links.",
       zh: "上线前自动扫描 Meta 标签、Sitemap、JSON-LD 结构化数据与内链缺陷。",
@@ -1367,7 +1368,7 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     },
     popularityScore: 55000,
     popularityLabel: "Top SEO Skill",
-    installCmd: "npx skills add seo-audit",
+    installCmd: "npx skills add coreyhaines31/marketingskills --skill seo-audit",
   },
   {
     id: "skill-systematic-debugging",
@@ -1390,10 +1391,10 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
   {
     id: "skill-humanizer",
     category: "skills",
-    name: "humanizer / humanizer-zh",
-    url: "https://skills.sh",
-    badge: { en: "Anti-AI-Fluff Copy", zh: "中英去 AI 味 Skill" },
-    freeTier: { en: "Open Skill · skills.sh", zh: "开源可装" },
+    name: "blader/humanizer",
+    url: "https://github.com/blader/humanizer",
+    badge: { en: "Anti-AI-Fluff Copy", zh: "去 AI 味写作 Skill" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源可装" },
     summary: {
       en: "Strips corporate AI tells ('delve', 'revolutionary', forced triads) so launch posts sound genuinely human.",
       zh: "专门去除中英文发帖文案里的“翻译腔、排比套话、营销虚词”，像真创始人说话。",
@@ -1404,7 +1405,7 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     },
     popularityScore: 49000,
     popularityLabel: "Top Copy Skill",
-    installCmd: "npx skills add humanizer",
+    installCmd: "npx skills add blader/humanizer",
   },
   {
     id: "skill-verification",
@@ -1443,40 +1444,23 @@ export const TOOLKIT_ITEMS: ToolkitItem[] = [
     popularityLabel: "Multi-IDE Pack",
   },
   {
-    id: "skill-saas-growth",
+    id: "skill-indie-first-dollar",
     category: "skills",
-    name: "saas-indie-growth-playbook",
-    url: "https://indiehackers.cv/launch",
-    badge: { en: "Web SaaS Playbook", zh: "出海 SaaS 全链路" },
-    freeTier: { en: "Indie Playbook Skill", zh: "实战沉淀复用" },
+    name: "Talljack/skills (indie-first-dollar)",
+    url: "https://github.com/Talljack/skills",
+    badge: { en: "$0 -> $1 Audit Skill", zh: "首单转化诊断 Skill" },
+    freeTier: { en: "Open Source · GitHub", zh: "开源免费" },
     summary: {
-      en: "Encodes end-to-end Web SaaS build & launch: Stripe/Creem, legal pages, SEO, cold-start & anti-abuse.",
-      zh: "把出海 Web SaaS 从定位、Stripe/Creem 收款、合规页、SEO 到冷启动全流程沉淀为 Skill。",
+      en: "Runs a 5-second landing page conversion audit, compares real <$2k MRR cases & drafts 6-platform launch copy inside Claude Code / Cursor.",
+      zh: "在 Claude Code / Cursor 里一键跑落地页 5 秒转化体检、匹配 <$2k 真实案例并起草 6 平台首发帖。",
     },
     whenToUse: {
-      en: "Invoke when planning, auditing, or monetizing any new Next.js SaaS.",
-      zh: "每开一个新 Web SaaS 站点时触发，确保零漏项一次上线。",
+      en: "Run right before launching a new Next.js SaaS or iOS app to catch hero & pricing leaks.",
+      zh: "新产品上线发帖前在终端跑一遍，提前堵住首屏定位与信任转化漏斗。",
     },
-    popularityScore: 40000,
-    popularityLabel: "Indie SaaS SOP",
-  },
-  {
-    id: "skill-ios-growth",
-    category: "skills",
-    name: "ios-indie-growth-playbook",
-    url: "https://indiehackers.cv/launch",
-    badge: { en: "iOS Monetization", zh: "iOS 独立变现全链路" },
-    freeTier: { en: "Indie Playbook Skill", zh: "实战沉淀复用" },
-    summary: {
-      en: "Covers StoreKit 2 paywalls, ASO localization, review diversion, Apple 3.1.2/4.3 checks & viral share cards.",
-      zh: "覆盖 StoreKit 2 付费墙、4 国 ASO、爽点好评防差评、苹果防拒审清单与裂变卡片。",
-    },
-    whenToUse: {
-      en: "Invoke before shipping or monetizing any SwiftUI / iOS indie app.",
-      zh: "每次做 iOS 独立 App 上架和加内购前触发，一次过审率极高。",
-    },
-    popularityScore: 39000,
-    popularityLabel: "Indie iOS SOP",
+    popularityScore: 42000,
+    popularityLabel: "Official Indie Skill",
+    installCmd: "npx skills add Talljack/skills --skill indie-first-dollar",
   },
 ];
 
@@ -1674,7 +1658,7 @@ export const CHANNEL_PLAYBOOK: ChannelPlaybookItem[] = [
     url: "https://x.com",
     bestFor: {
       en: "Founder brand, indie community, dev/AI/iOS makers, viral share cards",
-      zh: "个人 IP 沉淀、独立开发圈连接、周五战报与病毒式分享卡片",
+      zh: "个人 IP 沉淀、独立开发圈连接、里程碑复盘与病毒式分享卡片",
     },
     playbook: {
       en: "Post concrete progress with screenshots/metrics (first $1, shipping a fix, real lessons). Reply thoughtfully under larger accounts in your niche daily.",
@@ -1684,7 +1668,7 @@ export const CHANNEL_PLAYBOOK: ChannelPlaybookItem[] = [
       en: "Don't only talk to other indie hackers if your actual buyers are non-tech users.",
       zh: "如果你的付费客户不是开发者，别只困在 #buildinpublic 同温层里自嗨。",
     },
-    cadence: { en: "3–5x/week + Friday Digest", zh: "每周 3–5 条 + 每周五战报" },
+    cadence: { en: "3–5x/week + Weekly Recap", zh: "每周 3–5 条 + 周末进展复盘" },
   },
   {
     id: "ch-seo-aso",

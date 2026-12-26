@@ -2,7 +2,11 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCuratedMaker } from "@/data/curated-makers";
-import { requireSignedInUser } from "@/lib/auth-guard";
+import {
+  isSafePublicUrl,
+  requireSignedInUser,
+  safeFetchPublicUrl,
+} from "@/lib/auth-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { slugifyUsername } from "@/lib/utils";
 
@@ -13,29 +17,6 @@ function makeVerificationToken(username: string): string {
     .digest("hex")
     .slice(0, 10);
   return `ihcv-verify-${digest}`;
-}
-
-function isSafePublicUrl(raw: string): URL | null {
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "::1" ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-      host.endsWith(".local")
-    ) {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
 }
 
 function normalizeHost(raw?: string | null): string | null {
@@ -134,11 +115,30 @@ export async function POST(request: Request) {
         }
       }
 
-      const res = await fetch(safeUrl.toString(), {
-        headers: { "User-Agent": "indiehackers.cv-verifier/1.0" },
-        redirect: "manual",
-        signal: AbortSignal.timeout(8000),
-      });
+      const { response: res, finalUrl } = await safeFetchPublicUrl(
+        safeUrl.toString(),
+        {
+          headers: { "User-Agent": "indiehackers.cv-verifier/1.0" },
+          signal: AbortSignal.timeout(8000),
+        },
+        2
+      );
+      if (curated?.website) {
+        const expectedHost = normalizeHost(curated.website);
+        const finalHost = normalizeHost(finalUrl);
+        if (
+          !expectedHost ||
+          !finalHost ||
+          (finalHost !== expectedHost && !finalHost.endsWith(`.${expectedHost}`))
+        ) {
+          return NextResponse.json(
+            {
+              error: `Redirected host does not match @${username}'s official domain (${expectedHost}).`,
+            },
+            { status: 400 }
+          );
+        }
+      }
       if (!res.ok) {
         return NextResponse.json(
           { error: `Website returned HTTP ${res.status}.` },
@@ -153,6 +153,14 @@ export async function POST(request: Request) {
         message = `Token "${token}" was not found on ${safeUrl.hostname}. Add the meta tag to <head> and try again.`;
       }
     } else if (parsed.data.method === "github_bio") {
+      if (curated && !curated.githubHandle) {
+        return NextResponse.json(
+          {
+            error: `Curated profile @${username} does not have a linked GitHub handle on record. Please verify via Website Meta Tag instead.`,
+          },
+          { status: 400 }
+        );
+      }
       const ghHandle = (parsed.data.githubHandle || username)
         .trim()
         .replace(/^@/, "");
@@ -192,14 +200,11 @@ export async function POST(request: Request) {
       }
       const ghUser = (await res.json()) as { bio?: string; blog?: string };
       const combined = `${ghUser.bio || ""} ${ghUser.blog || ""}`;
-      if (
-        combined.includes(token) ||
-        combined.toLowerCase().includes(`indiehackers.cv/${username}`)
-      ) {
+      if (combined.includes(token)) {
         verified = true;
         message = `Ownership verified via GitHub @${ghHandle}!`;
       } else {
-        message = `Token "${token}" (or indiehackers.cv/${username}) not found in @${ghHandle}'s GitHub bio or website field.`;
+        message = `Token "${token}" not found in @${ghHandle}'s GitHub bio or website field.`;
       }
     } else {
       // x_bio fallback: log claim request for review / instant local confirmation

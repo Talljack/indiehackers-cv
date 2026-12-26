@@ -60,10 +60,6 @@ export async function POST(request: Request) {
             typeof session.customer === "string" ? session.customer : null,
           userId: meta.userId || null,
           username: meta.username || null,
-          sponsorSlotId: meta.sponsorSlotId || null,
-          productId: meta.productId || null,
-          productName: meta.productName || null,
-          productUrl: meta.productUrl || null,
         });
       }
       break;

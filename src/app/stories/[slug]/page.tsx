@@ -6,7 +6,7 @@ import {
 } from "@/lib/stories";
 import { StoryDetailClient } from "@/components/StoryDetailClient";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const FREE_SAMPLE_SLUGS = new Set([
   "pieter-levels-12-startups-to-200k-mrr",
@@ -34,11 +34,8 @@ export async function generateMetadata({
     ? entry.story.summary.zh || entry.story.summary.en
     : entry.story.summary.en;
   const ogParams = new URLSearchParams({
-    title: entry.story.headline.en,
-    maker: entry.maker.name,
-    username: entry.maker.username,
-    category: entry.story.category,
-    mrr: String(entry.maker.totalMrr || 0),
+    slug,
+    lang: isZh ? "zh" : "en",
   });
   const ogUrl = `/api/og/story?${ogParams.toString()}`;
   const basePath = `/stories/${encodeURIComponent(slug)}`;

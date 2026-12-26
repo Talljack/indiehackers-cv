@@ -27,10 +27,15 @@ const CurateSchema = z.object({
 async function fetchPageSnippet(url: string): Promise<string> {
   try {
     const normalized = url.startsWith("http") ? url : `https://${url}`;
-    const res = await fetch(normalized, {
-      headers: { "User-Agent": "indiehackers.cv-curator/1.0" },
-      signal: AbortSignal.timeout(5000),
-    });
+    const { safeFetchPublicUrl } = await import("@/lib/auth-guard");
+    const { response: res } = await safeFetchPublicUrl(
+      normalized,
+      {
+        headers: { "User-Agent": "indiehackers.cv-curator/1.0" },
+        signal: AbortSignal.timeout(5000),
+      },
+      2
+    );
     if (!res.ok) return "";
     const html = await res.text();
     const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || "";

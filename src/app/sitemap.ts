@@ -68,6 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           languages: {
             en: url,
             "zh-CN": `${url}?lang=zh`,
+            "x-default": url,
           },
         },
       };
@@ -84,6 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         languages: {
           en: url,
           "zh-CN": `${url}?lang=zh`,
+          "x-default": url,
         },
       },
     };
@@ -100,6 +102,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         languages: {
           en: url,
           "zh-CN": `${url}?lang=zh`,
+          "x-default": url,
         },
       },
     };

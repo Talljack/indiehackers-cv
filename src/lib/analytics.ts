@@ -124,15 +124,16 @@ export async function trackProfileEvent(params: {
 
 export function aggregateAnalyticsEvents(
   events: LocalAnalyticsEvent[],
-  source: "supabase" | "local"
+  source: "supabase" | "local",
+  windowDays = 7
 ): AnalyticsSummary {
   const now = new Date();
   const days: { key: string; label: string; views: number; clicks: number }[] = [];
-  for (let i = 6; i >= 0; i--) {
+  for (let i = windowDays - 1; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
     const key = d.toISOString().slice(0, 10);
-    const label = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const label = `${d.getMonth() + 1}/${d.getDate()}`;
     days.push({ key, label, views: 0, clicks: 0 });
   }
   const dayMap = new Map(days.map((d) => [d.key, d]));

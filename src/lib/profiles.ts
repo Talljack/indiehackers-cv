@@ -2,6 +2,7 @@ import { CURATED_MAKERS, getCuratedMaker } from "@/data/curated-makers";
 import { getPrivateUsernames, getVerifiedProfileMeta } from "@/lib/app-store";
 import { getMergedStories } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { cache } from "react";
 import type { MakerProfile, MakerProduct, SponsorSlotItem } from "@/types/profile";
 
 interface DbProfileRow {
@@ -196,7 +197,18 @@ export async function getAllMakers(): Promise<MakerProfile[]> {
     if (error || !data) return CURATED_MAKERS;
 
     const privateSet = await getPrivateUsernames();
+    const curatedHandles = new Set(
+      CURATED_MAKERS.map((c) => c.username.toLowerCase())
+    );
     const dbProfiles = (data as DbProfileRow[])
+      .filter((row) => {
+        const handle = row.username.toLowerCase();
+        // Prevent unverified DB rows from hijacking unclaimed Hall-of-Fame curated profiles
+        if (curatedHandles.has(handle) && !row.is_claimed && !row.is_curated) {
+          return false;
+        }
+        return true;
+      })
       .map(mapDbRowToProfile)
       .filter((p) => !privateSet.has(p.username.toLowerCase()));
     const dbUsernames = new Set(dbProfiles.map((p) => p.username.toLowerCase()));
@@ -210,7 +222,7 @@ export async function getAllMakers(): Promise<MakerProfile[]> {
   }
 }
 
-export async function getMakerByUsername(
+export const getMakerByUsername = cache(async function getMakerByUsername(
   username: string
 ): Promise<MakerProfile | null> {
   const normalized = username.toLowerCase();
@@ -224,7 +236,12 @@ export async function getMakerByUsername(
         .maybeSingle();
 
       if (data) {
-        const mapped = mapDbRowToProfile(data as DbProfileRow);
+        const curatedEntry = getCuratedMaker(normalized);
+        const row = data as DbProfileRow;
+        if (curatedEntry && !row.is_claimed && !row.is_curated) {
+          return curatedEntry;
+        }
+        const mapped = mapDbRowToProfile(row);
         const meta = await getVerifiedProfileMeta(normalized);
         if (meta) {
           if (meta.verifiedAt) mapped.verifiedAt = meta.verifiedAt;
@@ -339,33 +356,4 @@ export async function getMakerByUsername(
   }
 
   return null;
-}
-
-export async function getActiveSponsorSlots(): Promise<SponsorSlotItem[]> {
-  try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return [];
-    const { data, error } = await supabase
-      .from("sponsor_slots")
-      .select("id, product_name, tagline, url, icon, badge_text, slot_type, ends_at, clicks")
-      .eq("status", "active")
-      .gt("ends_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
-      .limit(6);
-
-    if (error || !data) return [];
-    return data.map((row) => ({
-      id: String(row.id),
-      productName: String(row.product_name),
-      tagline: String(row.tagline),
-      url: String(row.url),
-      icon: String(row.icon || "🚀"),
-      badgeText: String(row.badge_text || "SPONSOR"),
-      slotType: row.slot_type === "monthly" ? "monthly" : "weekly",
-      endsAt: String(row.ends_at),
-      clicks: Number(row.clicks || 0),
-    }));
-  } catch {
-    return [];
-  }
-}
+});
