@@ -1,0 +1,18 @@
+# KeyBox zero-plaintext project config for indiehackers-cv
+# Safe to commit to Git — contains only KeyBox vault references, never raw secrets.
+# First time on this machine: run `kb trust` once, then `kb run [--env prod] -- <your command>`.
+
+[env]
+ADMIN_EMAILS = "indiehackers-cv/default.admin_emails"
+CRON_SECRET = "indiehackers-cv/default.cron_secret"
+DEEPSEEK_API_KEY = "indiehackers-cv/default.deepseek_api_key"
+GITHUB_TOKEN = "indiehackers-cv/default.github_token"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "indiehackers-cv/default.next_public_supabase_anon_key"
+NEXT_PUBLIC_SUPABASE_URL = "indiehackers-cv/default.next_public_supabase_url"
+RESEND_API_KEY = "indiehackers-cv/default.resend_api_key"
+RESEND_FROM = "indiehackers-cv/default.resend_from"
+STRIPE_SECRET_KEY = "indiehackers-cv/default.stripe_secret_key"
+STRIPE_WEBHOOK_SECRET = "indiehackers-cv/default.stripe_webhook_secret"
+SUPABASE_SERVICE_ROLE_KEY = "indiehackers-cv/default.supabase_service_role_key"
+TAVILY_API_KEY = "indiehackers-cv/default.tavily_api_key"
+VERCEL_OIDC_TOKEN = "indiehackers-cv/default.vercel_oidc_token"
