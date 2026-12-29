@@ -681,6 +681,7 @@ async function runDailyCurate(request: Request) {
   const existingProductKeys = new Set<string>();
   const existingSlugs = new Set<string>();
   const existingProductTerms = new Set<string>();
+  const existingCompactTerms = new Set<string>();
 
   const GENERIC_TERMS = new Set([
     "app",
@@ -711,6 +712,19 @@ async function runDailyCurate(request: Request) {
     "maker",
   ]);
 
+  const toCompactTerm = (raw: string): string =>
+    raw.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  const extractDomainStem = (rawUrl?: string | null): string | null => {
+    const host = normalizeHost(rawUrl);
+    if (!host || CODE_HOST_RE.test(host) || INTERVIEW_HOST_RE.test(host)) {
+      return null;
+    }
+    const stem = host.split(".")[0];
+    if (!stem || stem.length < 4 || GENERIC_TERMS.has(stem)) return null;
+    return stem;
+  };
+
   const registerProductTerm = (raw?: string | null) => {
     if (!raw) return;
     const clean = raw
@@ -730,6 +744,10 @@ async function runDailyCurate(request: Request) {
         const stem = hostOnly.split(".")[0];
         if (stem && stem.length >= 4 && !GENERIC_TERMS.has(stem)) {
           existingProductTerms.add(stem);
+          const compactStem = toCompactTerm(stem);
+          if (compactStem.length >= 5 && !GENERIC_TERMS.has(compactStem)) {
+            existingCompactTerms.add(compactStem);
+          }
         }
       }
       return;
@@ -737,9 +755,10 @@ async function runDailyCurate(request: Request) {
     const normalized = clean.replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
     if (normalized.length >= 4 && !GENERIC_TERMS.has(normalized)) {
       existingProductTerms.add(normalized);
-      const compact = normalized.replace(/[\s-]+/g, "");
+      const compact = toCompactTerm(normalized);
       if (compact.length >= 5 && !GENERIC_TERMS.has(compact)) {
         existingProductTerms.add(compact);
+        existingCompactTerms.add(compact);
       }
     }
   };
@@ -789,8 +808,16 @@ async function runDailyCurate(request: Request) {
   const termRegexes = Array.from(existingProductTerms).map(
     (term) => new RegExp(`(?:^|[^a-z0-9])${escapeRegex(term)}(?:$|[^a-z0-9])`, "i")
   );
-  const mentionsExistingProduct = (text: string) =>
-    termRegexes.some((re) => re.test(text));
+  const mentionsExistingProduct = (text: string) => {
+    if (termRegexes.some((re) => re.test(text))) return true;
+    const compactText = toCompactTerm(text);
+    for (const ct of existingCompactTerms) {
+      if (ct.length >= 7 && compactText.includes(ct)) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   // 2. Fetch candidates (Tavily proven-MRR cases prioritized, then Show HN & Reddit)
   const [tavilyList, hnList, redditList] = await Promise.all([
@@ -804,6 +831,10 @@ async function runDailyCurate(request: Request) {
       const productKey = normalizeProductKey(c.productUrl);
       if (!productKey) return false;
       if (existingProductKeys.has(productKey)) return false;
+      const candStem = extractDomainStem(c.productUrl);
+      if (candStem && existingCompactTerms.has(toCompactTerm(candStem))) {
+        return false;
+      }
       const host = normalizeHost(c.productUrl) || "";
       if (
         INTERVIEW_HOST_RE.test(host) &&
@@ -958,9 +989,28 @@ async function runDailyCurate(request: Request) {
         continue;
       }
       const resolvedKey = normalizeProductKey(cleanUrl);
-      if (resolvedKey && existingProductKeys.has(resolvedKey)) {
+      const resolvedStem = extractDomainStem(cleanUrl);
+      const resolvedCompactStem = resolvedStem ? toCompactTerm(resolvedStem) : "";
+      const aiProductNames = Array.isArray(ai.products)
+        ? (ai.products as { name?: unknown; url?: unknown }[])
+            .map((p) => (typeof p?.name === "string" ? p.name.trim() : ""))
+            .filter(Boolean)
+        : [];
+      const duplicateAiProduct = aiProductNames.find((name) => {
+        const norm = name.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
+        const compact = toCompactTerm(name);
+        return (
+          (norm.length >= 4 && !GENERIC_TERMS.has(norm) && existingProductTerms.has(norm)) ||
+          (compact.length >= 5 && !GENERIC_TERMS.has(compact) && existingCompactTerms.has(compact))
+        );
+      });
+      if (
+        (resolvedKey && existingProductKeys.has(resolvedKey)) ||
+        (resolvedCompactStem && existingCompactTerms.has(resolvedCompactStem)) ||
+        duplicateAiProduct
+      ) {
         rejectedLog.push(
-          `${candidate.title}: product ${cleanUrl} already curated`
+          `${candidate.title}: product ${cleanUrl}${duplicateAiProduct ? ` (${duplicateAiProduct})` : ""} already curated`
         );
         continue;
       }
