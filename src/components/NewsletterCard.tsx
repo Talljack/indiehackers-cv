@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, Loader2, Mail, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { trackFunnelEvent } from "@/lib/track-event";
 import { cn } from "@/lib/utils";
 
 export function NewsletterCard({
@@ -40,6 +41,7 @@ export function NewsletterCard({
         });
       } else {
         setEmail("");
+        trackFunnelEvent("newsletter_subscribed", { source, locale });
         setStatus({
           type: "ok",
           text: data.alreadySubscribed

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "research:pull": "node scripts/pull-indie-makers.mjs",
     "research:daily": "node scripts/daily-research-pipeline.mjs"
   },
@@ -30,6 +31,12 @@
     "@types/react": "^19.0.6",
     "@types/react-dom": "^19.0.4",
     "tailwindcss": "^4.0.9",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": ">=8.5.23"
+    }
   }
 }

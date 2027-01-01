@@ -1,9 +1,10 @@
+import { unstable_cache } from "next/cache";
 import { CURATED_MAKERS, getCuratedMaker } from "@/data/curated-makers";
 import { getPrivateUsernames, getVerifiedProfileMeta } from "@/lib/app-store";
 import { getMergedStories } from "@/lib/stories";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createPublicSupabase } from "@/lib/supabase/public";
 import { cache } from "react";
-import type { MakerProfile, MakerProduct, SponsorSlotItem } from "@/types/profile";
+import type { MakerProfile, MakerProduct } from "@/types/profile";
 
 interface DbProfileRow {
   username: string;
@@ -183,20 +184,22 @@ function mapDbRowToProfile(row: DbProfileRow): MakerProfile {
   };
 }
 
-export async function getAllMakers(): Promise<MakerProfile[]> {
+async function fetchAllMakersUncached(): Promise<MakerProfile[]> {
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createPublicSupabase();
     if (!supabase) return CURATED_MAKERS;
 
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*, products(*)")
-      .order("total_mrr", { ascending: false })
-      .limit(100);
+    const [{ data, error }, privateSet] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("*, products(*)")
+        .order("total_mrr", { ascending: false })
+        .limit(100),
+      getPrivateUsernames(),
+    ]);
 
     if (error || !data) return CURATED_MAKERS;
 
-    const privateSet = await getPrivateUsernames();
     const curatedHandles = new Set(
       CURATED_MAKERS.map((c) => c.username.toLowerCase())
     );
@@ -222,12 +225,22 @@ export async function getAllMakers(): Promise<MakerProfile[]> {
   }
 }
 
+const getCachedAllMakers = unstable_cache(
+  fetchAllMakersUncached,
+  ["ihcv-all-makers-v1"],
+  { revalidate: 120, tags: ["makers"] }
+);
+
+export async function getAllMakers(): Promise<MakerProfile[]> {
+  return getCachedAllMakers();
+}
+
 export const getMakerByUsername = cache(async function getMakerByUsername(
   username: string
 ): Promise<MakerProfile | null> {
   const normalized = username.toLowerCase();
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createPublicSupabase();
     if (supabase) {
       const { data } = await supabase
         .from("profiles")

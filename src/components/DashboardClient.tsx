@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   BadgeCheck,
-  BarChart3,
   Check,
   ChevronDown,
   ChevronUp,
-  Code2,
   Copy,
   CreditCard,
   Crown,
@@ -17,19 +15,15 @@ import {
   ExternalLink,
   GitCommitHorizontal,
   Globe,
-  Image as ImageIcon,
   Loader2,
   Lock,
-  MousePointerClick,
   Plus,
   Save,
   Settings,
-  Share2,
   ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
-  UserCog,
   Eye,
   EyeOff,
   X,
@@ -53,6 +47,10 @@ import { StoryCuratorStudio } from "@/components/StoryCuratorStudio";
 import { LaunchTrophiesStudio } from "@/components/LaunchTrophiesStudio";
 import { LiveCardPreview } from "@/components/LiveCardPreview";
 import { ProductIcon } from "@/components/ProductIcon";
+import { DashboardSettingsTab } from "@/components/dashboard/DashboardSettingsTab";
+import { DashboardAnalyticsTab } from "@/components/dashboard/DashboardAnalyticsTab";
+import { DashboardShareTab } from "@/components/dashboard/DashboardShareTab";
+import { trackFunnelEvent } from "@/lib/track-event";
 import { cn, formatMrr, generateHeatmap, slugifyUsername } from "@/lib/utils";
 
 const LOCAL_PROFILES_KEY = "ihcv_local_profiles_v1";
@@ -145,7 +143,6 @@ export function DashboardClient() {
   );
   const [stackInput, setStackInput] = useState(profile.techStack.join(", "));
   const [savedToast, setSavedToast] = useState(false);
-  const [copiedBadge, setCopiedBadge] = useState(false);
   const [copiedToken, setCopiedToken] = useState(false);
   const [aiPolishing, setAiPolishing] = useState(false);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -220,39 +217,6 @@ export function DashboardClient() {
   // Onboarding: has the maker shared their CV at least once?
   const [hasShared, setHasShared] = useState(false);
   const [onboardingHidden, setOnboardingHidden] = useState(false);
-
-  const [copiedJsonApi, setCopiedJsonApi] = useState(false);
-
-  // Live Proof Embed Widget state
-  const [widgetTheme, setWidgetTheme] = useState<"dark" | "light">("dark");
-  const [widgetPosition, setWidgetPosition] = useState<
-    "bottom-right" | "bottom-left"
-  >("bottom-right");
-  const [copiedWidget, setCopiedWidget] = useState(false);
-
-  // Milestone Card Studio + AI Build-in-Public Post Generator state
-  const [milestoneType, setMilestoneType] = useState<
-    "first_dollar" | "mrr_milestone" | "new_launch" | "graveyard_lesson"
-  >("mrr_milestone");
-  const [milestoneMetric, setMilestoneMetric] = useState("$1,200/mo");
-  const [milestoneHeadline, setMilestoneHeadline] = useState(() =>
-    isZh
-      ? "月经常性收入（MRR）突破新里程碑！"
-      : "Crossed a new monthly recurring revenue milestone!"
-  );
-  const [milestoneSubtext, setMilestoneSubtext] = useState(() =>
-    isZh
-      ? "持续公开构建，每周稳定迭代解决真实痛点的独立产品。"
-      : "Building in public, shipping focused micro-SaaS tools every week."
-  );
-  const [generatingPosts, setGeneratingPosts] = useState(false);
-  const [generatedPosts, setGeneratedPosts] = useState<{
-    x: string;
-    jike: string;
-    xhs: string;
-    provider?: string;
-  } | null>(null);
-  const [copiedPlatform, setCopiedPlatform] = useState<string | null>(null);
 
   const [githubInput, setGithubInput] = useState(profile.githubHandle || "");
   const [githubLoading, setGithubLoading] = useState(false);
@@ -1066,6 +1030,10 @@ export function DashboardClient() {
           loadedUsernameRef.current = updated.username;
           setProfile(syncedProfile);
           setSavedSnapshot(JSON.stringify(syncedProfile));
+          trackFunnelEvent("cv_saved", {
+            products: syncedProfile.products.length,
+            privateMode,
+          });
           savingProfileRef.current = false;
           setSaveMsg({
             type: "ok",
@@ -1354,51 +1322,6 @@ export function DashboardClient() {
       setStripeMsg({ type: "err", text: "Network error verifying revenue." });
     } finally {
       setStripeLoading(false);
-    }
-  };
-
-  const milestoneCardUrl = useMemo(() => {
-    const params = new URLSearchParams({
-      type: milestoneType,
-      username: profile.username || "maker",
-      name: profile.name || "Maker",
-      metric: milestoneMetric,
-      headline: milestoneHeadline,
-      subtext: milestoneSubtext,
-    });
-    return `/api/og/milestone?${params.toString()}`;
-  }, [
-    milestoneType,
-    profile.username,
-    profile.name,
-    milestoneMetric,
-    milestoneHeadline,
-    milestoneSubtext,
-  ]);
-
-  const handleGenerateMilestonePosts = async () => {
-    setGeneratingPosts(true);
-    try {
-      const res = await fetch("/api/ai/milestone-post", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: milestoneType,
-          name: profile.name || "Maker",
-          username: profile.username || "maker",
-          metric: milestoneMetric,
-          headline: milestoneHeadline,
-          subtext: milestoneSubtext,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setGeneratedPosts(data);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setGeneratingPosts(false);
     }
   };
 
@@ -2370,182 +2293,29 @@ export function DashboardClient() {
 
       {/* Settings: privacy mode, ownership claim shortcut, export & account deletion */}
       {activeTab === "settings" && (
-        <div className="mt-6 space-y-4">
-          <div className="rounded-3xl border border-amber-500/25 bg-[#0B0B0F] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-bold text-white">
-                  <Lock className="h-4 w-4 text-amber-400" />
-                  <span>
-                    {isZh ? "私密模式（仅自己可见）" : "Private Mode (Only Visible to You)"}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
-                  {isZh
-                    ? "开启后，你的主页会立即从首页公开广场隐藏，其他人访问你的短链也看不到资料；你仍可正常使用工作台、AI 诊断和数据分析。"
-                    : "When enabled, your page is hidden from the public directory and blocked for non-owners while you use the studio privately."}
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={privateMode}
-                disabled={prefsSaving}
-                onClick={() => {
-                  const next = !privateMode;
-                  setPrivateMode(next);
-                  void handleSaveProfilePreferences({ privateMode: next });
-                }}
-                className={cn(
-                  "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors",
-                  privateMode
-                    ? "border-amber-400 bg-amber-400"
-                    : "border-white/15 bg-white/10"
-                )}
-              >
-                <span
-                  className={cn(
-                    "inline-block h-5 w-5 rounded-full bg-zinc-950 shadow transition-transform",
-                    privateMode ? "translate-x-6" : "translate-x-1"
-                  )}
-                />
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-bold text-white">
-                  <BadgeCheck className="h-4 w-4 text-emerald-400" />
-                  <span>
-                    {isZh ? "主页所有权验证 / 认领名人堂主页" : "Ownership Verification & Claim"}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-zinc-400">
-                  {isZh
-                    ? "仅在需要「本人已认证」徽章或接管平台预收录页面时使用。"
-                    : "Only needed for a Verified Owner badge or claiming a pre-listed curated page."}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowClaimCard(true);
-                  setActiveTab("verify");
-                }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
-              >
-                <span>{isZh ? "去验证所有权 →" : "Open Verification →"}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <UserCog className="h-4 w-4 text-emerald-400" />
-              <span>{isZh ? "账号" : "Account"}</span>
-            </div>
-            <div className="mt-3 grid gap-2 text-xs text-zinc-400 sm:grid-cols-2">
-              <div>
-                {isZh ? "登录邮箱：" : "Signed in as: "}
-                <span className="font-mono text-zinc-200">{userEmail || "—"}</span>
-              </div>
-              <div>
-                {isZh ? "当前方案：" : "Plan: "}
-                <span className="font-mono text-zinc-200">
-                  {(profile.plan || "free").toUpperCase()}
-                </span>
-                {!isPro && (
-                  <Link href="/pricing" className="ml-2 text-emerald-400 hover:underline">
-                    {isZh ? "升级" : "Upgrade"}
-                  </Link>
-                )}
-              </div>
-            </div>
-            {!userEmail && (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="mt-4 inline-flex h-9 items-center rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300"
-              >
-                {isZh ? "登录后管理账号" : "Sign in to manage account"}
-              </button>
-            )}
-          </div>
-
-          {userEmail && (
-            <>
-              <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-bold text-white">
-                      {isZh ? "导出我的数据" : "Export my data"}
-                    </div>
-                    <p className="mt-1 text-[11px] text-zinc-400">
-                      {isZh
-                        ? "下载一份 JSON，包含个人资料、全部产品、偏好设置、访客记录与订单。"
-                        : "Download a JSON file with your profile, products, preferences, analytics and orders."}
-                    </p>
-                  </div>
-                  <a
-                    href="/api/account/export"
-                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>{isZh ? "下载 JSON" : "Download JSON"}</span>
-                  </a>
-                </div>
-              </div>
-
-              <div className="rounded-3xl border border-red-500/25 bg-red-500/[0.04] p-6">
-                <div className="text-sm font-bold text-red-300">
-                  {isZh ? "注销账号" : "Delete account"}
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-                  {isZh
-                    ? `永久删除你的公开 CV（indiehackers.cv/${profile.username}）、全部产品、访客记录、头像和登录账号，无法恢复。已付款订单记录会按财务合规要求匿名保留。`
-                    : `Permanently deletes your public CV (indiehackers.cv/${profile.username}), products, analytics, avatar and login. This cannot be undone. Paid order records are kept anonymized for accounting.`}
-                </p>
-                <label className="mt-3 block text-[11px] text-zinc-400">
-                  {isZh ? "输入 " : "Type "}
-                  <span className="font-mono font-bold text-zinc-200">
-                    {isPublished ? profile.username : userEmail}
-                  </span>
-                  {isZh ? " 以确认" : " to confirm"}
-                </label>
-                <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
-                  <input
-                    type="text"
-                    value={deleteConfirm}
-                    onChange={(e) => setDeleteConfirm(e.target.value)}
-                    className="h-9 flex-1 rounded-xl border border-red-500/25 bg-black/50 px-3 font-mono text-xs text-zinc-100 focus:border-red-400/60 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleDeleteAccount}
-                    disabled={
-                      deletingAccount ||
-                      deleteConfirm.trim().toLowerCase() !==
-                        (isPublished ? profile.username : userEmail || "").toLowerCase()
-                    }
-                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-500 px-4 text-xs font-bold text-white hover:bg-red-400 disabled:opacity-40"
-                  >
-                    {deletingAccount ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-3.5 w-3.5" />
-                    )}
-                    <span>{isZh ? "永久注销" : "Delete forever"}</span>
-                  </button>
-                </div>
-                {accountMsg && (
-                  <p className="mt-2 text-xs font-medium text-red-300">{accountMsg}</p>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+        <DashboardSettingsTab
+          isZh={isZh}
+          isPro={isPro}
+          isPublished={isPublished}
+          profile={profile}
+          userEmail={userEmail}
+          privateMode={privateMode}
+          prefsSaving={prefsSaving}
+          deleteConfirm={deleteConfirm}
+          deletingAccount={deletingAccount}
+          accountMsg={accountMsg}
+          onTogglePrivateMode={(next) => {
+            setPrivateMode(next);
+            void handleSaveProfilePreferences({ privateMode: next });
+          }}
+          onOpenOwnershipVerify={() => {
+            setShowClaimCard(true);
+            setActiveTab("verify");
+          }}
+          onOpenAuthModal={() => setAuthModalOpen(true)}
+          onDeleteConfirmChange={setDeleteConfirm}
+          onDeleteAccount={handleDeleteAccount}
+        />
       )}
 
       {/* Tab 1: My Page (Profile + Products) with Left Editor & Right Sticky Live Card Preview */}
@@ -4594,717 +4364,37 @@ export function DashboardClient() {
 
       {/* Tab 4: Lightweight Profile Analytics */}
       {activeTab === "analytics" && (
-        <div className="mt-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
-            <div>
-              <div className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-emerald-400" />
-                <h2 className="text-base font-bold text-white">
-                  {isZh
-                    ? `近 ${analytics?.daily?.length === 30 ? 30 : 7} 天主页访客与产品转化 (/${profile.username})`
-                    : `${analytics?.daily?.length === 30 ? 30 : 7}-Day Profile Analytics (/${profile.username})`}
-                </h2>
-              </div>
-              <p className="mt-1 text-xs text-zinc-400">
-                {analytics?.source === "supabase"
-                  ? isZh
-                    ? "实时云端统计（Supabase）"
-                    : "Live cloud analytics (Supabase)"
-                  : isZh
-                    ? "本地浏览器实时统计模式 — 打开你的主页并点击产品链接即可看到数据实时增长。"
-                    : "Local real-time preview mode — open your live CV and click product links to watch metrics update instantly."}
-              </p>
-            </div>
-            <Link
-              href={`/${profile.username}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
-            >
-              <span>{isZh ? "打开主页触发统计" : "Visit Live CV"}</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {analyticsLoading ? (
-            <div className="flex h-40 items-center justify-center rounded-3xl border border-white/[0.08] bg-[#0B0B0F]">
-              <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
-            </div>
-          ) : (
-            <>
-              <div className="grid gap-4 sm:grid-cols-4">
-                {[
-                  {
-                    label:
-                      analytics?.daily?.length === 30
-                        ? isZh
-                          ? "30 天浏览量"
-                          : "30d Views"
-                        : isZh
-                          ? "7 天浏览量"
-                          : "7d Views",
-                    value: String(analytics?.views7d ?? 0),
-                    icon: Eye,
-                    accent: "text-emerald-400",
-                  },
-                  {
-                    label: isZh ? "产品外链点击" : "Product Clicks",
-                    value: String(analytics?.productClicks7d ?? 0),
-                    icon: MousePointerClick,
-                    accent: "text-cyan-400",
-                  },
-                  {
-                    label: isZh ? "产品点击率 (CTR)" : "Click-Through Rate",
-                    value: `${analytics?.ctr ?? 0}%`,
-                    icon: BarChart3,
-                    accent: "text-amber-400",
-                  },
-                  {
-                    label: isZh ? "分享 / 复制次数" : "Share Actions",
-                    value: String(analytics?.shareClicks7d ?? 0),
-                    icon: Share2,
-                    accent: "text-purple-400",
-                  },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-2xl border border-white/[0.08] bg-[#0B0B0F] p-5"
-                  >
-                    <div className="flex items-center justify-between text-xs text-zinc-400">
-                      <span>{stat.label}</span>
-                      <stat.icon className={cn("h-4 w-4", stat.accent)} />
-                    </div>
-                    <div className="mt-2 font-mono text-2xl font-extrabold text-white">
-                      {stat.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid gap-5 md:grid-cols-12">
-                {/* 7-Day Activity Bar Chart */}
-                <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-7">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                      {isZh ? "每日浏览与点击趋势" : "Daily Views & Clicks"}
-                    </h3>
-                    <div className="flex items-center gap-3 font-mono text-[10px] text-zinc-400">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-sm bg-emerald-400" />
-                        {isZh ? "浏览" : "Views"}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-sm bg-cyan-400" />
-                        {isZh ? "点击" : "Clicks"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 flex h-36 items-end justify-between gap-1">
-                    {(analytics?.daily ?? []).map((day, idx, arr) => {
-                      const maxVal = Math.max(
-                        1,
-                        ...arr.map((d) => Math.max(d.views, d.clicks))
-                      );
-                      const vPct = Math.round((day.views / maxVal) * 100);
-                      const cPct = Math.round((day.clicks / maxVal) * 100);
-                      const dense = arr.length > 10;
-                      const showLabel =
-                        !dense || idx === 0 || idx === arr.length - 1 || idx % 5 === 0;
-                      return (
-                        <div
-                          key={day.date}
-                          className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
-                        >
-                          <div className="flex h-24 w-full items-end justify-center gap-0.5 sm:gap-1">
-                            <div
-                              title={`${day.date}: ${day.views} views`}
-                              style={{ height: `${Math.max(6, vPct)}%` }}
-                              className={cn(
-                                "rounded-t-md bg-emerald-400/85 transition-all",
-                                dense ? "w-1.5 sm:w-2" : "w-3"
-                              )}
-                            />
-                            <div
-                              title={`${day.date}: ${day.clicks} clicks`}
-                              style={{ height: `${Math.max(4, cPct)}%` }}
-                              className={cn(
-                                "rounded-t-md bg-cyan-400/85 transition-all",
-                                dense ? "w-1.5 sm:w-2" : "w-3"
-                              )}
-                            />
-                          </div>
-                          <span className="h-3.5 whitespace-nowrap font-mono text-[9.5px] text-zinc-500">
-                            {showLabel ? day.date : ""}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Top Clicked Products */}
-                <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    {isZh ? "最受关注的产品链接" : "Top Clicked Products"}
-                  </h3>
-                  {analytics && analytics.topProducts.length > 0 ? (
-                    <div className="mt-4 space-y-2.5">
-                      {analytics.topProducts.map((item) => (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5"
-                        >
-                          <span className="truncate text-xs font-semibold text-zinc-200">
-                            {item.label}
-                          </span>
-                          <span className="font-mono text-xs font-bold text-emerald-400">
-                            {item.clicks} {isZh ? "次点击" : "clicks"}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-xs leading-relaxed text-zinc-500">
-                      {isZh
-                        ? "暂无产品点击记录。去你的公开 CV 页面点一下产品外链，这里会立刻统计出转化排行。"
-                        : "No product clicks recorded yet. Visit your live CV and click a product link to see outbound click rankings here."}
-                    </p>
-                  )}
-                </div>
-
-                {/* Referrer Traffic Attribution */}
-                <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-6">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    {isZh
-                      ? `流量来源归因（近 ${analytics?.daily?.length === 30 ? 30 : 7} 天）`
-                      : `Traffic Sources & Referrers (${analytics?.daily?.length === 30 ? 30 : 7}d)`}
-                  </h3>
-                  {analytics && analytics.topReferrers && analytics.topReferrers.length > 0 ? (
-                    <div className="mt-4 space-y-2.5">
-                      {analytics.topReferrers.map((ref) => (
-                        <div key={ref.source} className="space-y-1">
-                          <div className="flex items-center justify-between font-mono text-xs">
-                            <span className="truncate text-zinc-200">{ref.source}</span>
-                            <span className="text-emerald-400">
-                              {ref.views} ({ref.pct}%)
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                            <div
-                              className="h-full rounded-full bg-emerald-400"
-                              style={{ width: `${Math.max(4, ref.pct)}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-xs leading-relaxed text-zinc-500">
-                      {isZh
-                        ? "把主页链接或 SVG 勋章挂到 X / GitHub / 官网后，这里会自动归因统计每个渠道带来的真实浏览量。"
-                        : "Share your CV link, GitHub badge, or widget to see channel-by-channel traffic attribution here."}
-                    </p>
-                  )}
-                </div>
-
-                {/* $0 Ship Mode + Context-Aware AI Agent Drawer */}
-                <div className="rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6 md:col-span-12">
-                  <div className="flex flex-col justify-between gap-4 border-b border-white/[0.06] pb-4 sm:flex-row sm:items-center">
-                    <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                        {isZh
-                          ? "增长驾驶舱 · $0 交付模式 / AI 诊断"
-                          : "Growth Controls · $0 Ship Mode & AI Diagnosis"}
-                      </h3>
-                      <p className="mt-1 text-xs text-zinc-400">
-                        {isZh
-                          ? "按当前阶段一键切换履历展示重点，或用宽屏 AI Agent 直接诊断本周获客动作。"
-                          : "Tailor your CV for $0 shipping mode or run a context-aware AI growth diagnosis."}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleOpenDashboardAgent}
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-400 px-4 font-mono text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-300"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>
-                        {isZh ? "AI 诊断本周 3 个获客动作" : "AI Weekly Growth Diagnosis"}
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className="mt-4">
-                    {/* $0 Ship-Streak Mode Toggle */}
-                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-xs font-bold text-zinc-100">
-                            {isZh ? "🔥 $0 新手交付模式（Ship Mode）" : "🔥 $0 Ship-Streak Mode"}
-                          </div>
-                          <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-                            {isZh
-                              ? "开启后公开 CV 页隐藏 $0 MRR，改为置顶展示连续交付周数与作品集。"
-                              : "Hides $0 MRR on your public CV and highlights your shipping streak and portfolio."}
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={shipModeEnabled}
-                          disabled={prefsSaving}
-                          onChange={(e) => {
-                            const next = e.target.checked;
-                            setShipModeEnabled(next);
-                            void handleSaveProfilePreferences({ shipModeEnabled: next });
-                          }}
-                          aria-label={isZh ? "开启 $0 新手交付模式" : "Enable $0 Ship Mode"}
-                          className="h-4 w-4 shrink-0 accent-cyan-400"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  {prefsMsg && (
-                    <div className="mt-2 font-mono text-[11px] text-emerald-400">
-                      {prefsMsg}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+        <DashboardAnalyticsTab
+          isZh={isZh}
+          username={profile.username}
+          analytics={analytics}
+          analyticsLoading={analyticsLoading}
+          shipModeEnabled={shipModeEnabled}
+          prefsSaving={prefsSaving}
+          prefsMsg={prefsMsg}
+          onToggleShipMode={(next) => {
+            setShipModeEnabled(next);
+            void handleSaveProfilePreferences({ shipModeEnabled: next });
+          }}
+          onOpenDashboardAgent={handleOpenDashboardAgent}
+        />
       )}
 
       {/* Tab 4: X Share Card */}
       {activeTab === "share" && (
-        <div className="mt-6 rounded-3xl border border-white/[0.08] bg-[#0B0B0F] p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-base font-bold text-white">
-                {dict.dashboard.xCardTitle}
-              </h2>
-              <p className="mt-1 text-xs text-zinc-400">
-                {dict.dashboard.xCardDesc}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={copyProfileLink}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                <span>{isZh ? "复制主页链接" : "Copy link"}</span>
-              </button>
-              <a
-                href={ogCardUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={markShared}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                <span>{dict.dashboard.openImage}</span>
-              </a>
-              <a
-                href={`/api/og/${encodeURIComponent(profile.username || "maker")}?ratio=3x4&lang=${isZh ? "zh" : "en"}`}
-                download={`${profile.username || "maker"}-vertical-card.png`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={markShared}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{isZh ? "3:4 小红书/即刻竖版" : "3:4 Vertical Card"}</span>
-              </a>
-              <button
-                type="button"
-                onClick={postToX}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span>{dict.dashboard.postToX}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-black">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ogCardUrl}
-              alt="Dynamic X share card preview"
-              className="aspect-[1200/630] w-full object-cover"
-            />
-          </div>
-
-          <details className="group mt-5 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 open:pb-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-zinc-300 hover:text-white">
-              <span>
-                {isZh
-                  ? "进阶：网站徽章 / 浮动挂件 / 里程碑卡片 / JSON API"
-                  : "Advanced: badge, website widget, milestone cards & JSON API"}
-              </span>
-              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
-            </summary>
-          {/* Live Embeddable SVG Badge */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-mono text-xs font-semibold text-zinc-300">
-                GitHub README / Footer Badge
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/badge/${encodeURIComponent(profile.username || "maker")}`}
-                alt="Live SVG badge preview"
-                className="h-7"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={async () => {
-                const origin = window.location.origin;
-                const u = encodeURIComponent(profile.username || "maker");
-                const md = `[![${profile.name} on indiehackers.cv](${origin}/api/badge/${u})](${origin}/${u})`;
-                await navigator.clipboard.writeText(md);
-                setCopiedBadge(true);
-                setTimeout(() => setCopiedBadge(false), 1800);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 font-mono text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
-            >
-              {copiedBadge ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <ImageIcon className="h-3.5 w-3.5" />
-              )}
-              <span>{copiedBadge ? "Copied Markdown!" : "Copy README Badge"}</span>
-            </button>
-          </div>
-
-          {/* 1-Line Embeddable Live Proof Website Widget */}
-          <div className="mt-5 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.04] p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  {isZh
-                    ? "1 行代码官网 Live Proof 悬浮挂件"
-                    : "1-Line Website Live Proof Widget"}
-                </h3>
-                <p className="mt-1 text-xs text-zinc-400">
-                  {isZh
-                    ? "贴到你每个 SaaS 产品的官网 HTML 中，展示真实开发者背书并为你的产品矩阵互相导流。"
-                    : "Drop one script tag into your SaaS landing page to show verified builder proof and cross-promote your CV."}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <select
-                  value={widgetTheme}
-                  onChange={(e) =>
-                    setWidgetTheme(e.target.value as "dark" | "light")
-                  }
-                  aria-label="Widget theme"
-                  className="h-8 rounded-lg border border-white/15 bg-black/60 px-2 font-mono text-[11px] text-zinc-200"
-                >
-                  <option value="dark">Dark</option>
-                  <option value="light">Light</option>
-                </select>
-                <select
-                  value={widgetPosition}
-                  onChange={(e) =>
-                    setWidgetPosition(
-                      e.target.value as "bottom-right" | "bottom-left"
-                    )
-                  }
-                  aria-label="Widget position"
-                  className="h-8 rounded-lg border border-white/15 bg-black/60 px-2 font-mono text-[11px] text-zinc-200"
-                >
-                  <option value="bottom-right">Bottom Right</option>
-                  <option value="bottom-left">Bottom Left</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Live Visual Preview of Floating Pill */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 p-4">
-              <div
-                className={cn(
-                  "inline-flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 text-xs shadow-lg",
-                  widgetTheme === "dark"
-                    ? "border-white/15 bg-[#0B0B0F] text-zinc-100"
-                    : "border-zinc-200 bg-white text-zinc-900"
-                )}
-              >
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
-                <span>
-                  Built by <strong>{profile.name}</strong>
-                </span>
-                {!shipModeEnabled && profile.totalMrr > 0 && (
-                  <>
-                    <span className="opacity-35">·</span>
-                    <span className="font-mono font-bold text-emerald-500">
-                      {formatMrr(profile.totalMrr)}/mo
-                    </span>
-                  </>
-                )}
-                <span className="opacity-35">·</span>
-                <span className="font-mono text-[11px] opacity-70">
-                  {
-                    profile.products.filter(
-                      (p) => !p.hidden && p.status !== "graveyard"
-                    ).length
-                  }{" "}
-                  shipped
-                </span>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
-                  indiehackers.cv
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  const origin = window.location.origin;
-                  const u = encodeURIComponent(profile.username || "maker");
-                  const code = `<script async src="${origin}/api/widget/${u}?theme=${widgetTheme}&position=${widgetPosition}"></script>`;
-                  await navigator.clipboard.writeText(code);
-                  setCopiedWidget(true);
-                  setTimeout(() => setCopiedWidget(false), 1800);
-                }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/15 px-3 font-mono text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
-              >
-                {copiedWidget ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {copiedWidget
-                    ? isZh
-                      ? "已复制 Script！"
-                      : "Copied Script!"
-                    : isZh
-                      ? "复制 1 行嵌入代码"
-                      : "Copy 1-Line Script"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Milestone Card Studio + AI Build-in-Public Post Generator */}
-          <div className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.03] p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  {isZh
-                    ? "🎉 里程碑海报工坊 + AI 发帖助手（X / 即刻 / 小红书）"
-                    : "🎉 Milestone Card Studio + AI Build-in-Public Writer"}
-                </h3>
-                <p className="mt-1 text-xs text-zinc-400">
-                  {isZh
-                    ? "每次赚到首笔收入、MRR 破新高或发布新品，30 秒生成庆祝海报与三平台专属文案。"
-                    : "Generate a crisp 1200×630 celebration card + native X, Jike, and Xiaohongshu posts in one click."}
-                </p>
-              </div>
-              <a
-                href={milestoneCardUrl}
-                download={`${profile.username || "maker"}-${milestoneType}.png`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                <span>{isZh ? "下载海报 PNG" : "Download PNG"}</span>
-              </a>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {(
-                [
-                  [
-                    "first_dollar",
-                    isZh ? "首笔 $1 收入" : "First Dollar",
-                    "$1 -> $100",
-                    isZh
-                      ? "赚到了人生第一笔互联网美金收入！"
-                      : "Just made my first internet dollar!",
-                  ],
-                  [
-                    "mrr_milestone",
-                    isZh ? "MRR 新高" : "MRR Milestone",
-                    `${formatMrr(profile.totalMrr)}/mo`,
-                    isZh
-                      ? "月经常性收入（MRR）突破新里程碑！"
-                      : "Crossed a new monthly recurring revenue milestone!",
-                  ],
-                  [
-                    "new_launch",
-                    isZh ? "新品上线" : "New Launch",
-                    "SHIPPED v1.0",
-                    isZh
-                      ? `正式发布新产品 ${profile.products[0]?.name || ""}！`
-                      : `Just launched ${profile.products[0]?.name || "my new product"} in public!`,
-                  ],
-                  [
-                    "graveyard_lesson",
-                    isZh ? "关停复盘" : "Shipped & Learned",
-                    "LESSON LOG",
-                    isZh
-                      ? "果断关停一个试错项目，复盘 3 条真金白银的教训。"
-                      : "Shutting down an experiment & sharing 3 honest lessons.",
-                  ],
-                ] as const
-              ).map(([key, label, defaultMetric, defaultHead]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setMilestoneType(key);
-                    setMilestoneMetric(defaultMetric);
-                    setMilestoneHeadline(defaultHead);
-                  }}
-                  className={cn(
-                    "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
-                    milestoneType === key
-                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                      : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <input
-                type="text"
-                value={milestoneMetric}
-                onChange={(e) => setMilestoneMetric(e.target.value)}
-                placeholder="$1,000/mo"
-                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 font-mono text-base font-bold text-emerald-300 focus:border-emerald-500/50 focus:outline-none sm:text-xs"
-              />
-              <input
-                type="text"
-                value={milestoneHeadline}
-                onChange={(e) => setMilestoneHeadline(e.target.value)}
-                placeholder={
-                  isZh
-                    ? "里程碑主标题（支持中英文高清海报渲染）"
-                    : "Milestone headline"
-                }
-                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-100 focus:border-emerald-500/50 focus:outline-none sm:col-span-2 sm:text-xs"
-              />
-              <input
-                type="text"
-                value={milestoneSubtext}
-                onChange={(e) => setMilestoneSubtext(e.target.value)}
-                placeholder={isZh ? "补充一句收获或背景" : "Short context or takeaway"}
-                className="h-9 rounded-xl border border-white/10 bg-black/50 px-3 text-base text-zinc-300 focus:border-emerald-500/50 focus:outline-none sm:col-span-2 sm:text-xs"
-              />
-              <button
-                type="button"
-                onClick={handleGenerateMilestonePosts}
-                disabled={generatingPosts}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-400 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
-              >
-                {generatingPosts ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {isZh
-                    ? "AI 生成三平台发帖文案"
-                    : "Generate X / Jike / XHS Posts"}
-                </span>
-              </button>
-            </div>
-
-            <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={milestoneCardUrl}
-                alt="Milestone card preview"
-                className="aspect-[1200/630] w-full object-cover"
-              />
-            </div>
-
-            {generatedPosts && (
-              <div className="mt-4 grid gap-3 md:grid-cols-3">
-                {(
-                  [
-                    ["x", "X / Twitter (EN)", generatedPosts.x],
-                    ["jike", "即刻 (中文)", generatedPosts.jike],
-                    ["xhs", "小红书 (中文)", generatedPosts.xhs],
-                  ] as const
-                ).map(([pid, title, body]) => (
-                  <div
-                    key={pid}
-                    className="flex flex-col justify-between rounded-xl border border-white/10 bg-black/50 p-3.5"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[11px] font-bold text-emerald-300">
-                          {title}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await navigator.clipboard.writeText(body);
-                            setCopiedPlatform(pid);
-                            setTimeout(() => setCopiedPlatform(null), 1600);
-                          }}
-                          aria-label={`Copy ${title} post`}
-                          className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-zinc-300 hover:bg-white/10"
-                        >
-                          {copiedPlatform === pid ? (
-                            <Check className="h-3 w-3 text-emerald-400" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
-                          )}
-                          <span>{copiedPlatform === pid ? "Copied" : "Copy"}</span>
-                        </button>
-                      </div>
-                      <p className="mt-2 whitespace-pre-wrap text-[11px] leading-relaxed text-zinc-300">
-                        {body}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {/* Public JSON Resume API for Developers & AI Agents */}
-            <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <Code2 className="h-4 w-4 text-emerald-400" />
-                  <span>
-                    {isZh
-                      ? "开发者专属：公开 JSON 履历 API（适配个人站 / AI Agent）"
-                      : "Developer JSON CV API (For Personal Sites & AI Agents)"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const url = `${window.location.origin}/api/cv/${encodeURIComponent(profile.username || "maker")}`;
-                    await navigator.clipboard.writeText(`curl -s ${url}`);
-                    setCopiedJsonApi(true);
-                    setTimeout(() => setCopiedJsonApi(false), 1800);
-                  }}
-                  aria-label="Copy JSON API curl command"
-                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 font-mono text-[11px] font-semibold text-emerald-300 hover:bg-white/10"
-                >
-                  {copiedJsonApi ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  <span>{copiedJsonApi ? "Copied" : "curl"}</span>
-                </button>
-              </div>
-              <pre className="mt-2 overflow-x-auto rounded-xl border border-white/10 bg-black/70 px-3 py-2 font-mono text-[11px] text-emerald-300/90">
-                {`curl -s https://indiehackers.cv/api/cv/${profile.username || "maker"}`}
-              </pre>
-            </div>
-          </div>
-          </details>
-        </div>
+        <DashboardShareTab
+          isZh={isZh}
+          profile={profile}
+          shipModeEnabled={shipModeEnabled}
+          ogCardUrl={ogCardUrl}
+          xCardTitle={dict.dashboard.xCardTitle}
+          xCardDesc={dict.dashboard.xCardDesc}
+          openImageLabel={dict.dashboard.openImage}
+          postToXLabel={dict.dashboard.postToX}
+          onCopyProfileLink={copyProfileLink}
+          onPostToX={postToX}
+          onMarkShared={markShared}
+        />
       )}
       {/* Centered Sign-In Modal */}
       {authModalOpen && (

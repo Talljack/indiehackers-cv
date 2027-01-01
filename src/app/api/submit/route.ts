@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getAdminEmails } from "@/lib/admin";
 import { isSafePublicUrl } from "@/lib/auth-guard";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getServiceSupabase } from "@/lib/billing";
 import {
   sendSubmissionAlertEmail,
@@ -42,31 +43,6 @@ const MAX_SUBMISSIONS_PER_IP_HOUR = 2;
 const MAX_SUBMISSIONS_PER_CONTACT_24H = 2;
 const DOMAIN_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const ADMIN_EMAIL_HOURLY_CAP = 5;
-
-const ipSubmissionTimestamps = new Map<string, number[]>();
-
-function getClientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) {
-    const first = fwd.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
-
-function checkAndRecordIpLimit(ip: string, nowMs: number): boolean {
-  if (!ip || ip === "unknown") return true;
-  const recent = (ipSubmissionTimestamps.get(ip) || []).filter(
-    (ts) => nowMs - ts < IP_WINDOW_MS
-  );
-  if (recent.length >= MAX_SUBMISSIONS_PER_IP_HOUR) {
-    ipSubmissionTimestamps.set(ip, recent);
-    return false;
-  }
-  recent.push(nowMs);
-  ipSubmissionTimestamps.set(ip, recent);
-  return true;
-}
 
 function normalizeWebsiteAndKey(raw?: string | null): {
   valid: boolean;
@@ -143,18 +119,26 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Per-IP hourly rate limit
+    // 3. Per-IP hourly rate limit (persistent serverless-safe)
     const nowMs = Date.now();
     const clientIp = getClientIp(request);
-    if (!checkAndRecordIpLimit(clientIp, nowMs)) {
-      return NextResponse.json(
-        {
-          error: isZh
-            ? "提交过于频繁，请稍后再试；如果你想立即展示产品，可直接登录认领个人 Maker CV。"
-            : "Too many submissions from this network. Please try again later, or sign in to claim your Maker CV directly.",
-        },
-        { status: 429 }
-      );
+    if (clientIp !== "unknown") {
+      const rl = await consumeRateLimit({
+        scope: "submit",
+        key: clientIp,
+        limit: MAX_SUBMISSIONS_PER_IP_HOUR,
+        windowSeconds: 3600,
+      });
+      if (!rl.allowed) {
+        return NextResponse.json(
+          {
+            error: isZh
+              ? "提交过于频繁，请稍后再试；如果你想立即展示产品，可直接登录认领个人 Maker CV。"
+              : "Too many submissions from this network. Please try again later, or sign in to claim your Maker CV directly.",
+          },
+          { status: 429 }
+        );
+      }
     }
 
     const cleanUsername =

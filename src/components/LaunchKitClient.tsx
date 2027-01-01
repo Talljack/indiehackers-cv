@@ -37,6 +37,7 @@ import {
 } from "@/components/IndieToolkitPanels";
 import { useI18n } from "@/lib/i18n/context";
 import { createClient } from "@/lib/supabase/client";
+import { trackFunnelEvent } from "@/lib/track-event";
 import { cn } from "@/lib/utils";
 
 type SubmissionStatus = "todo" | "submitted" | "live" | "skipped";
@@ -249,6 +250,7 @@ export function LaunchKitClient({
     }
     setRoasting(true);
     setRoastError(null);
+    trackFunnelEvent("roast_started", { locale });
     try {
       const res = await fetch("/api/launch/roast", {
         method: "POST",
@@ -273,6 +275,10 @@ export function LaunchKitClient({
         return;
       }
       setRoastReport(data.report as LandingPageRoastReport);
+      trackFunnelEvent("roast_completed", {
+        score: Number(data.report?.clarityScore ?? 0),
+        pageType: String(data.report?.pageType ?? "saas_product"),
+      });
     } catch {
       setRoastError(isZh ? "网络异常，请重试" : "Network error, please retry");
     } finally {
@@ -478,6 +484,7 @@ export function LaunchKitClient({
       if (data.pack) {
         setCopyPack(data.pack);
         setCopyProvider(data.provider || "deepseek");
+        trackFunnelEvent("copy_generated", { locale });
       }
     } catch {
       setCopyError(
@@ -1466,11 +1473,56 @@ export function LaunchKitClient({
 
               {/* 3 Copy-Paste Hero Rewrites */}
               <div className="rounded-3xl border border-zinc-200 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0B0B0F]">
-                <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  {isZh
-                    ? "✨ 3 套直接可抄的首屏 Hero 标题重写"
-                    : "✨ 3 Copy-Paste Hero Rewrites"}
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    {isZh
+                      ? "✨ 3 套直接可抄的首屏 Hero 标题重写"
+                      : "✨ 3 Copy-Paste Hero Rewrites"}
+                  </h3>
+                  {roastReport.heroRewrites[0] &&
+                    (isPro ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const top = roastReport.heroRewrites[0];
+                          const tsx = `<section className="mx-auto max-w-4xl px-4 py-20 text-center">\n  <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">\n    ${top.headline}\n  </h1>\n  <p className="mx-auto mt-4 max-w-2xl text-base text-zinc-600 dark:text-zinc-400">\n    ${top.subheadline}\n  </p>\n  <div className="mt-8 flex flex-wrap items-center justify-center gap-3">\n    <a href="#pricing" className="rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-zinc-950 hover:bg-emerald-400">\n      ${isZh ? "立即免费试用 →" : "Start Free Trial →"}\n    </a>\n  </div>\n</section>`;
+                          await navigator.clipboard.writeText(tsx);
+                          setCopiedKey("pro-hero-tsx");
+                          trackFunnelEvent("pro_hero_code_copied");
+                          setTimeout(() => setCopiedKey(null), 1800);
+                        }}
+                        className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 font-mono text-[11px] font-bold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                      >
+                        {copiedKey === "pro-hero-tsx" ? (
+                          <Check className="h-3 w-3" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                        <span>
+                          {copiedKey === "pro-hero-tsx"
+                            ? isZh
+                              ? "已复制 Hero TSX"
+                              : "Copied Hero TSX"
+                            : isZh
+                              ? "一键复制优化版 Hero TSX"
+                              : "Copy Optimized Hero TSX"}
+                        </span>
+                      </button>
+                    ) : (
+                      <Link
+                        href="/pricing"
+                        onClick={() => trackFunnelEvent("pro_hero_code_gated")}
+                        className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 font-mono text-[11px] font-bold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+                      >
+                        <Crown className="h-3 w-3" />
+                        <span>
+                          {isZh
+                            ? "Pro 一键导出优化版 Hero TSX →"
+                            : "Pro: Export Optimized Hero TSX →"}
+                        </span>
+                      </Link>
+                    ))}
+                </div>
                 <div className="mt-4 grid gap-3 md:grid-cols-3">
                   {roastReport.heroRewrites.map((rw, idx) => {
                     const copyText = `${rw.headline}\n${rw.subheadline}`;

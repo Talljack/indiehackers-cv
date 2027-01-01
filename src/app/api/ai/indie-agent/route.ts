@@ -16,6 +16,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { recordAgentInteraction } from "@/lib/agent-logs";
 import { readPrivateJson, writePrivateJson } from "@/lib/app-store";
 import { getServiceSupabase } from "@/lib/billing";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getMergedStories, getViewerPlan } from "@/lib/stories";
 import { getLiveCuratedToolkitItems } from "@/lib/toolkit-curator";
@@ -736,12 +737,30 @@ export async function POST(req: NextRequest) {
 
   const today = getUtcDayKey();
   pruneStaleUsage(today);
-  const clientIp =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "guest";
+  const clientIp = getClientIp(req);
   const ipHash = createHash("sha256").update(clientIp).digest("hex").slice(0, 16);
   const usageKey = isGuest ? `guest:${ipHash}:${today}` : `${userId}:${today}`;
+
+  // Serverless burst guard (prevents parallel request storms from bypassing daily quota)
+  if (!isAdmin) {
+    const burst = await consumeRateLimit({
+      scope: "indie_agent_burst",
+      key: isGuest ? ipHash : userId || ipHash,
+      limit: isPro ? 20 : 8,
+      windowSeconds: 60,
+    });
+    if (!burst.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            locale === "zh"
+              ? "提问频率过快，请稍等 1 分钟后再试。"
+              : "Too many requests in a short window. Please wait a minute and try again.",
+        },
+        { status: 429 }
+      );
+    }
+  }
   const quotaFile = `agent-quota/${usageKey.replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
   const activeLimit = isGuest ? GUEST_DAILY_LIMIT : FREE_DAILY_LIMIT;
   let usedBefore = dailyUsage.get(usageKey) || 0;
