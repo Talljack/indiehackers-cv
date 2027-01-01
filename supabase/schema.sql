@@ -485,3 +485,45 @@ alter table public.newsletter_subscribers enable row level security;
 create policy "Anyone can subscribe to newsletter"
   on public.newsletter_subscribers for insert
   with check (true);
+
+-- ============================================================
+-- 10. Serverless Distributed Rate Limits (AI & Public Forms)
+-- ============================================================
+create table if not exists public.api_rate_limits (
+  bucket_key text primary key,
+  count integer not null default 1,
+  expires_at timestamptz not null
+);
+
+alter table public.api_rate_limits enable row level security;
+
+create or replace function public.increment_rate_limit(
+  p_key text,
+  p_window_seconds integer
+)
+returns table(current_count integer, reset_at timestamptz)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now timestamptz := now();
+  v_new_expiry timestamptz := v_now + make_interval(secs => greatest(10, p_window_seconds));
+begin
+  insert into public.api_rate_limits (bucket_key, count, expires_at)
+  values (p_key, 1, v_new_expiry)
+  on conflict (bucket_key) do update
+    set count = case
+          when public.api_rate_limits.expires_at <= v_now then 1
+          else public.api_rate_limits.count + 1
+        end,
+        expires_at = case
+          when public.api_rate_limits.expires_at <= v_now then v_new_expiry
+          else public.api_rate_limits.expires_at
+        end
+  returning public.api_rate_limits.count, public.api_rate_limits.expires_at
+  into current_count, reset_at;
+
+  return next;
+end;
+$$;

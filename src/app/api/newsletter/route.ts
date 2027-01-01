@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getServiceSupabase } from "@/lib/billing";
 import { sendNewsletterWelcomeEmail } from "@/lib/email";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const SubscribeSchema = z.object({
   email: z.string().email().max(160),
@@ -11,34 +12,16 @@ const SubscribeSchema = z.object({
   website: z.string().max(200).optional(), // honeypot
 });
 
-const ipHits = new Map<string, { count: number; resetAt: number }>();
-
-function checkNewsletterRateLimit(ip: string): boolean {
-  const now = Date.now();
-  if (ipHits.size > 2000) {
-    for (const [k, v] of ipHits) {
-      if (v.resetAt <= now) ipHits.delete(k);
-    }
-  }
-  const hit = ipHits.get(ip);
-  if (!hit || hit.resetAt <= now) {
-    ipHits.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
-    return true;
-  }
-  if (hit.count >= 5) return false;
-  hit.count += 1;
-  return true;
-}
-
 export async function POST(request: Request) {
   try {
-    const forwarded = request.headers.get("x-forwarded-for") || "";
-    const clientIp =
-      forwarded.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
-
-    if (!checkNewsletterRateLimit(clientIp)) {
+    const clientIp = getClientIp(request);
+    const rl = await consumeRateLimit({
+      scope: "newsletter",
+      key: clientIp,
+      limit: 5,
+      windowSeconds: 3600,
+    });
+    if (!rl.allowed) {
       return NextResponse.json(
         { error: "Too many subscription attempts. Please try again later." },
         { status: 429 }

@@ -1,7 +1,9 @@
 import { getAllStories, getStoryBySlug } from "@/data/curated-makers";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { generateHeatmap } from "@/lib/utils";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
+import { createPublicSupabase } from "@/lib/supabase/public";
 import type {
   FounderStory,
   LocalizedText,
@@ -140,14 +142,14 @@ function mapDbStoryRow(row: DbCuratedStoryRow): StoryEntry {
   return { maker, story, source: "supabase" };
 }
 
-export async function getMergedStories(): Promise<StoryEntry[]> {
+async function fetchMergedStoriesUncached(): Promise<StoryEntry[]> {
   const staticEntries: StoryEntry[] = getAllStories().map((s) => ({
     ...s,
     source: "curated",
   }));
 
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createPublicSupabase();
     if (!supabase) return staticEntries;
 
     const { data, error } = await supabase
@@ -170,11 +172,21 @@ export async function getMergedStories(): Promise<StoryEntry[]> {
   }
 }
 
+const getCachedMergedStories = unstable_cache(
+  fetchMergedStoriesUncached,
+  ["ihcv-merged-stories-v1"],
+  { revalidate: 120, tags: ["stories"] }
+);
+
+export async function getMergedStories(): Promise<StoryEntry[]> {
+  return getCachedMergedStories();
+}
+
 export const getMergedStoryBySlug = cache(async function getMergedStoryBySlug(
   slug: string
 ): Promise<StoryEntry | null> {
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createPublicSupabase();
     if (supabase) {
       const { data } = await supabase
         .from("curated_stories")

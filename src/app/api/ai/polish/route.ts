@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminEmail } from "@/lib/admin";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { getViewerPlan } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const FREE_DAILY_LIMIT = 10;
 const PRO_DAILY_LIMIT = 80;
-const polishDailyUsage = new Map<string, number>();
 
 const schema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -31,17 +31,6 @@ export async function POST(req: NextRequest) {
   const plan = await getViewerPlan();
   const isPro = isAdmin || plan === "pro" || plan === "lifetime";
   const limit = isPro ? PRO_DAILY_LIMIT : FREE_DAILY_LIMIT;
-  const used = polishDailyUsage.get(usageKey) || 0;
-  if (!isAdmin && used >= limit) {
-    return NextResponse.json(
-      {
-        error: isPro
-          ? `Daily fair-use cap reached (${limit}/day). Please try again tomorrow.`
-          : `Daily free AI polish limit reached (${limit}/day). Upgrade to Pro for higher limits.`,
-      },
-      { status: 429 }
-    );
-  }
 
   const apiKey = process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
@@ -59,6 +48,24 @@ export async function POST(req: NextRequest) {
         { error: "Please enter a brief bio or tagline first." },
         { status: 400 }
       );
+    }
+    if (!isAdmin) {
+      const rl = await consumeRateLimit({
+        scope: "ai_polish",
+        key: usageKey,
+        limit,
+        windowSeconds: 86400,
+      });
+      if (!rl.allowed) {
+        return NextResponse.json(
+          {
+            error: isPro
+              ? `Daily fair-use cap reached (${limit}/day). Please try again tomorrow.`
+              : `Daily free AI polish limit reached (${limit}/day). Upgrade to Pro for higher limits.`,
+          },
+          { status: 429 }
+        );
+      }
     }
 
     const useDeepSeek = Boolean(process.env.DEEPSEEK_API_KEY);
@@ -101,10 +108,6 @@ export async function POST(req: NextRequest) {
     const data = await res.json();
     const content = data.choices?.[0]?.message?.content;
     const result = JSON.parse(content || "{}");
-
-    if (!isAdmin) {
-      polishDailyUsage.set(usageKey, used + 1);
-    }
 
     return NextResponse.json({
       taglineEn: result.taglineEn || parsed.data.draft,

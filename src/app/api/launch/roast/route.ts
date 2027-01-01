@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminEmail } from "@/lib/admin";
 import { isSafePublicUrl, safeFetchPublicUrl } from "@/lib/auth-guard";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getViewerPlan } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -9,16 +10,6 @@ export const maxDuration = 45;
 
 const GUEST_ROAST_DAILY = 1;
 const FREE_ROAST_DAILY = 2;
-const dailyRoastUsage = new Map<string, number>();
-
-function getClientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) {
-    const first = fwd.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
 
 const RoastRequestSchema = z.object({
   url: z.string().trim().min(4).max(300),
@@ -467,28 +458,6 @@ export async function POST(request: Request) {
     dailyLimit = GUEST_ROAST_DAILY;
   }
 
-  const used = dailyRoastUsage.get(usageKey) || 0;
-  if (!isPro && used >= dailyLimit) {
-    if (!auth?.user) {
-      return NextResponse.json(
-        {
-          error:
-            "今日免登录体检次数已用完（1/1），免费登录后每天可再测 2 次！",
-          requiresAuth: true,
-        },
-        { status: 401 }
-      );
-    }
-    return NextResponse.json(
-      {
-        error:
-          "Free tier includes 2 landing page roasts per day. Upgrade to Pro ($29/yr or $39 Lifetime) for unlimited diagnostics.",
-        requiresPro: true,
-      },
-      { status: 402 }
-    );
-  }
-
   const parsed = RoastRequestSchema.safeParse(
     await request.json().catch(() => null)
   );
@@ -508,6 +477,35 @@ export async function POST(request: Request) {
       { error: "Please enter a valid public https:// website URL." },
       { status: 400 }
     );
+  }
+
+  if (!isPro) {
+    const rl = await consumeRateLimit({
+      scope: "launch_roast",
+      key: usageKey,
+      limit: dailyLimit,
+      windowSeconds: 86400,
+    });
+    if (!rl.allowed) {
+      if (!auth?.user) {
+        return NextResponse.json(
+          {
+            error:
+              "今日免登录体检次数已用完（1/1），免费登录后每天可再测 2 次！",
+            requiresAuth: true,
+          },
+          { status: 401 }
+        );
+      }
+      return NextResponse.json(
+        {
+          error:
+            "Free tier includes 2 landing page audits per day. Upgrade to Pro ($29/yr or $39 Lifetime) for unlimited diagnostics.",
+          requiresPro: true,
+        },
+        { status: 402 }
+      );
+    }
   }
 
   let html = "";
@@ -554,10 +552,6 @@ export async function POST(request: Request) {
       },
       { status: 400 }
     );
-  }
-
-  if (!isPro) {
-    dailyRoastUsage.set(usageKey, used + 1);
   }
 
   const snap = extractPageSnapshot(html, finalUrl);

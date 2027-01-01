@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { trackFunnelEvent } from "@/lib/track-event";
 import { cn } from "@/lib/utils";
 
 type BillingCycle = "monthly" | "yearly";
@@ -39,6 +40,7 @@ export function PricingClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan }),
       });
+      trackFunnelEvent("checkout_started", { plan });
       const data = await res.json();
       if (res.status === 401) {
         try {
@@ -81,6 +83,10 @@ export function PricingClient() {
       setLoadingPlan(null);
     }
   };
+
+  useEffect(() => {
+    trackFunnelEvent("pricing_viewed", { locale });
+  }, [locale]);
 
   useEffect(() => {
     const validPlans = new Set(["monthly", "yearly", "lifetime"]);

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminEmail } from "@/lib/admin";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { getViewerPlan } from "@/lib/stories";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const FREE_DAILY_LIMIT = 10;
 const PRO_DAILY_LIMIT = 80;
-const milestoneDailyUsage = new Map<string, number>();
 
 const RequestSchema = z.object({
   type: z.enum([
@@ -48,17 +48,6 @@ export async function POST(request: NextRequest) {
   const plan = await getViewerPlan();
   const isPro = isAdmin || plan === "pro" || plan === "lifetime";
   const limit = isPro ? PRO_DAILY_LIMIT : FREE_DAILY_LIMIT;
-  const used = milestoneDailyUsage.get(usageKey) || 0;
-  if (!isAdmin && used >= limit) {
-    return NextResponse.json(
-      {
-        error: isPro
-          ? `Daily fair-use cap reached (${limit}/day). Please try again tomorrow.`
-          : `Daily free milestone post limit reached (${limit}/day). Upgrade to Pro for higher limits.`,
-      },
-      { status: 429 }
-    );
-  }
 
   try {
     const json = await request.json();
@@ -68,6 +57,24 @@ export async function POST(request: NextRequest) {
         { error: "Please fill in milestone metric and headline." },
         { status: 400 }
       );
+    }
+    if (!isAdmin) {
+      const rl = await consumeRateLimit({
+        scope: "milestone_post",
+        key: usageKey,
+        limit,
+        windowSeconds: 86400,
+      });
+      if (!rl.allowed) {
+        return NextResponse.json(
+          {
+            error: isPro
+              ? `Daily fair-use cap reached (${limit}/day). Please try again tomorrow.`
+              : `Daily free milestone post limit reached (${limit}/day). Upgrade to Pro for higher limits.`,
+          },
+          { status: 429 }
+        );
+      }
     }
 
     const input = parsed.data;
@@ -89,10 +96,6 @@ Return STRICT JSON ONLY with keys:
 - "x": Punchy English X/Twitter post (< 270 chars), include ${link} and 1-2 tags
 - "jike": Natural Chinese Jike (即刻) post for Chinese indie hackers (grounded, conversational, include ${link})
 - "xhs": Engaging Chinese Xiaohongshu (小红书) post with crisp title line, 3 short bullet takeaways, ${link}, and 3-4 hashtags`;
-
-    if (!isAdmin) {
-      milestoneDailyUsage.set(usageKey, used + 1);
-    }
 
     const res = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
