@@ -433,7 +433,12 @@ async function fetchHnItemDetails(objectId: string): Promise<string> {
   }
 }
 
+const PARKED_DOMAIN_RE =
+  /location\.href\s*=\s*["']\/lander|sedoparking|parkingcrew|bodis\.com|afternic\.com|dan\.com\/buy-domain|hugedomains\.com|domain\s+is\s+for\s+sale|buy\s+this\s+domain|this\s+domain\s+may\s+be\s+for\s+sale/i;
+
 async function fetchWebsiteAnalysis(url: string): Promise<{
+  isLive: boolean;
+  isParked: boolean;
   excerpt: string;
   hasMonetizationSignals: boolean;
   signalCount: number;
@@ -453,6 +458,8 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
     );
     if (!res.ok) {
       return {
+        isLive: false,
+        isParked: false,
         excerpt: "",
         hasMonetizationSignals: false,
         signalCount: 0,
@@ -460,6 +467,7 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
       };
     }
     const html = await res.text();
+    const finalUrl = res.url || url;
     const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || "";
     const desc =
       html.match(
@@ -473,9 +481,13 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
       .trim()
       .slice(0, 2200);
 
+    const isParked =
+      /\/lander(?:[/?#]|$)/i.test(finalUrl) ||
+      (PARKED_DOMAIN_RE.test(html) && body.length < 400);
+
     // Never treat code hosting platform chrome (e.g. GitHub's /pricing nav link) as product monetization
     const signals: string[] = [];
-    if (!isCodeRepo) {
+    if (!isCodeRepo && !isParked) {
       if (/href=["'][^"']*\/pricing\b|>\s*pricing\s*</i.test(html)) {
         signals.push("Pricing Page");
       }
@@ -491,6 +503,8 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
     }
 
     return {
+      isLive: true,
+      isParked,
       excerpt: `Website Title: ${title}\nMeta Description: ${desc}\nExcerpt: ${body}`,
       hasMonetizationSignals: signals.length > 0,
       signalCount: signals.length,
@@ -498,6 +512,8 @@ async function fetchWebsiteAnalysis(url: string): Promise<{
     };
   } catch {
     return {
+      isLive: false,
+      isParked: false,
       excerpt: "",
       hasMonetizationSignals: false,
       signalCount: 0,
@@ -985,6 +1001,14 @@ async function runDailyCurate(request: Request) {
       if (!cleanHost || INTERVIEW_HOST_RE.test(cleanHost) || BLOCKED_HOSTS.has(cleanHost)) {
         rejectedLog.push(
           `${candidate.title}: could not resolve real product homepage URL (got ${cleanUrl})`
+        );
+        continue;
+      }
+      const resolvedSite =
+        cleanHost === candidateHost ? site : await fetchWebsiteAnalysis(cleanUrl);
+      if (!resolvedSite.isLive || resolvedSite.isParked) {
+        rejectedLog.push(
+          `${candidate.title}: product URL ${cleanUrl} is ${resolvedSite.isParked ? "parked" : "unreachable"}`
         );
         continue;
       }
